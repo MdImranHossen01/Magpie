@@ -1,0 +1,124 @@
+import { headers } from 'next/headers';
+
+export function resolveRequestHost(headersList: Headers, fallbackDomain?: string): string {
+  const rawHost = headersList.get('x-forwarded-host') || headersList.get('host') || '';
+  const clean = rawHost.split(':')[0].trim().toLowerCase();
+  if (clean && clean !== 'localhost' && clean !== '127.0.0.1' && !/^\d+\.\d+\.\d+\.\d+$/.test(clean)) {
+    return clean;
+  }
+  return fallbackDomain || process.env.NEXT_PUBLIC_ROOT_DOMAIN || 'swapnobaz.com';
+}
+
+export function getProductMeta({
+  name,
+  metaTitle,
+  metaDescription,
+}: {
+  name?: string;
+  metaTitle?: string;
+  metaDescription?: string;
+}) {
+  const safeTitle = (metaTitle?.trim() || name || '').slice(0, 70);
+  let safeDescription = safeTitle;
+
+  const rawDesc = metaDescription?.trim();
+  if (rawDesc && !rawDesc.startsWith('{"type":"doc"')) {
+    const cleaned = rawDesc.replace(/<[^>]*>?/gm, '').trim();
+    if (cleaned) {
+      safeDescription = cleaned.slice(0, 160);
+    }
+  }
+
+  return { safeTitle, safeDescription };
+}
+
+async function getBaseUrl() {
+  const rawSiteUrl =
+    process.env.NEXT_PUBLIC_SITE_URL ||
+    process.env.NEXT_PUBLIC_APP_URL ||
+    process.env.NEXT_PUBLIC_ROOT_DOMAIN ||
+    process.env.NEXTAUTH_URL ||
+    (process.env.VERCEL_PROJECT_PRODUCTION_URL
+      ? `https://${process.env.VERCEL_PROJECT_PRODUCTION_URL}`
+      : 'http://localhost:3000');
+  const baseUrl = rawSiteUrl.startsWith('http') ? rawSiteUrl : `https://${rawSiteUrl}`;
+  return baseUrl;
+}
+
+export async function generateOrganizationSchema(settings: any) {
+  const baseUrl = await getBaseUrl();
+  return {
+    '@context': 'https://schema.org',
+    '@type': 'Organization',
+    name: settings.brandName || process.env.NEXT_PUBLIC_STORE_NAME || 'Store',
+    url: baseUrl,
+    logo: settings.logo,
+    contactPoint: {
+      '@type': 'ContactPoint',
+      telephone: settings.contact?.phone,
+      contactType: 'customer service',
+      email: settings.contact?.email,
+    },
+    address: {
+      '@type': 'PostalAddress',
+      streetAddress: settings.contact?.address,
+    },
+  };
+}
+
+export async function generateProductSchema(product: any) {
+  const price = product.salePrice ?? product.price;
+  const baseUrl = await getBaseUrl();
+
+  return {
+    '@context': 'https://schema.org',
+    '@type': 'Product',
+    name: product.name,
+    image: product.images,
+    description: product.description,
+    sku: product.sku,
+    brand: {
+      '@type': 'Brand',
+      name: process.env.NEXT_PUBLIC_STORE_NAME || 'Store',
+    },
+    offers: {
+      '@type': 'Offer',
+      url: `${baseUrl}/product/${product.slug}`,
+      priceCurrency: 'BDT',
+      price: price,
+      availability: Number.isFinite(product.stock) && product.stock > 0 ? 'https://schema.org/InStock' : 'https://schema.org/OutOfStock',
+      itemCondition: 'https://schema.org/NewCondition',
+    },
+  };
+}
+
+export function generateBreadcrumbSchema(items: { name: string; item: string }[]) {
+  return {
+    '@context': 'https://schema.org',
+    '@type': 'BreadcrumbList',
+    itemListElement: items.map((item, index) => ({
+      '@type': 'ListItem',
+      position: index + 1,
+      name: item.name,
+      item: item.item,
+    })),
+  };
+}
+
+export async function generateBlogSchema(blog: any) {
+  const baseUrl = await getBaseUrl();
+  return {
+    '@context': 'https://schema.org',
+    '@type': 'BlogPosting',
+    headline: blog.title,
+    image: blog.thumbnail ? [blog.thumbnail] : [],
+    datePublished: blog.createdAt,
+    dateModified: blog.updatedAt || blog.createdAt,
+    author: {
+      '@type': 'Organization',
+      name: process.env.NEXT_PUBLIC_STORE_NAME || 'Store',
+    },
+    description: blog.metaDescription || blog.title,
+    url: `${baseUrl}/blog/${blog.slug}`,
+  };
+}

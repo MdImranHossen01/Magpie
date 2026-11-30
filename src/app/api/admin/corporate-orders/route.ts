@@ -1,0 +1,261 @@
+import { NextRequest, NextResponse } from 'next/server';
+import { auth } from '@/auth';
+import dbConnect from '@/lib/db';
+import CorporateOrder from '@/models/CorporateOrder';
+import Quotation from '@/models/Quotation';
+import { logActivity } from '@/lib/activityLogger';
+import {
+  canManageCorporateOrders,
+  canViewFinancialReports,
+  generateCode,
+  getEffectiveRole,
+} from '@/lib/magpiePermissions';
+
+function computeOrderTotals(data: any) {
+  const rawItems = Array.isArray(data.items) ? data.items : [];
+  const items = rawItems.map((it: any) => {
+    const quantity = Math.max(1, Number(it.quantity) || 1);
+    const purchasePrice = Math.max(0, Number(it.purchasePrice) || 0);
+    const sellingPrice = Math.max(0, Number(it.sellingPrice) || 0);
+    return {
+      productId: it.productId || null,
+      productName: String(it.productName || '').trim(),
+      sku: it.sku ? String(it.sku).trim() : '',
+      quantity,
+      purchasePrice,
+      sellingPrice,
+      linePurchaseTotal: Number((quantity * purchasePrice).toFixed(2)),
+      lineSalesTotal: Number((quantity * sellingPrice).toFixed(2)),
+    };
+  });
+
+  const totalSales = items.reduce((s: number, it: any) => s + it.lineSalesTotal, 0);
+  const totalPurchaseCost = items.reduce((s: number, it: any) => s + it.linePurchaseTotal, 0);
+
+  const designCost = Math.max(0, Number(data.designCost) || 0);
+  const printingCost = Math.max(0, Number(data.printingCost) || 0);
+  const packagingCost = Math.max(0, Number(data.packagingCost) || 0);
+  const transportCost = Math.max(0, Number(data.transportCost) || 0);
+  const otherCost = Math.max(0, Number(data.otherCost) || 0);
+
+  const totalExtraExpenses = designCost + printingCost + packagingCost + transportCost + otherCost;
+  const totalCost = totalPurchaseCost + totalExtraExpenses;
+  const netProfit = totalSales - totalCost;
+
+  const customerAdvance = Math.max(0, Number(data.customerAdvance) || 0);
+  const customerPaid = Math.max(customerAdvance, Number(data.customerPaid) || customerAdvance);
+  const customerDue = Math.max(0, totalSales - customerPaid);
+
+  const supplierPaid = Math.max(0, Number(data.supplierPaid) || 0);
+  const supplierPayable = Math.max(0, totalPurchaseCost - supplierPaid);
+
+  return {
+    items,
+    designCost,
+    printingCost,
+    packagingCost,
+    transportCost,
+    otherCost,
+    totalSales: Number(totalSales.toFixed(2)),
+    totalPurchaseCost: Number(totalPurchaseCost.toFixed(2)),
+    totalExtraExpenses: Number(totalExtraExpenses.toFixed(2)),
+    totalCost: Number(totalCost.toFixed(2)),
+    netProfit: Number(netProfit.toFixed(2)),
+    customerAdvance: Number(customerAdvance.toFixed(2)),
+    customerPaid: Number(customerPaid.toFixed(2)),
+    customerDue: Number(customerDue.toFixed(2)),
+    supplierPaid: Number(supplierPaid.toFixed(2)),
+    supplierPayable: Number(supplierPayable.toFixed(2)),
+  };
+}
+
+export async function GET(request: NextRequest) {
+  const session = await auth();
+  if (!canManageCorporateOrders(session) && !canViewFinancialReports(session)) {
+    return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+  }
+
+  await dbConnect();
+  const { searchParams } = new URL(request.url);
+  const status = searchParams.get('status');
+  const search = searchParams.get('search')?.trim();
+
+  const query: any = {};
+  if (status && status !== 'all') query.status = status;
+  if (search) {
+    const rx = new RegExp(search.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), 'i');
+    query.$or = [
+      { orderCode: rx },
+      { customerName: rx },
+      { companyName: rx },
+      { customerPhone: rx },
+    ];
+  }
+
+  const orders = await CorporateOrder.find(query).sort({ orderDate: -1, createdAt: -1 }).limit(300).lean();
+
+  const summary = orders.reduce(
+    (acc, o) => {
+      if (o.status !== 'Cancelled') {
+        acc.totalSales += o.totalSales || 0;
+        acc.totalCost += o.totalCost || 0;
+        acc.netProfit += o.netProfit || 0;
+        acc.totalReceivable += o.customerDue || 0;
+        acc.totalPayable += o.supplierPayable || 0;
+      }
+      return acc;
+    },
+    { totalSales: 0, totalCost: 0, netProfit: 0, totalReceivable: 0, totalPayable: 0 }
+  );
+
+  return NextResponse.json({ success: true, orders, summary });
+}
+
+export async function POST(request: NextRequest) {
+  const session = await auth();
+  if (!canManageCorporateOrders(session)) {
+    return NextResponse.json({ error: 'Forbidden' }, { status: 403 });
+  }
+
+  try {
+    const body = await request.json();
+    if (!body.customerName?.trim() || !body.customerPhone?.trim()) {
+      return NextResponse.json({ error: 'Customer name and phone are required' }, { status: 400 });
+    }
+    if (!Array.isArray(body.items) || body.items.length === 0) {
+      return NextResponse.json({ error: 'At least one order item is required' }, { status: 400 });
+    }
+
+    await dbConnect();
+    const totals = computeOrderTotals(body);
+
+    const order = await CorporateOrder.create({
+      orderCode: generateCode('MGP'),
+      quotationId: body.quotationId || null,
+      quotationCode: body.quotationCode || undefined,
+      orderDate: body.orderDate ? new Date(body.orderDate) : new Date(),
+      deliveryDate: body.deliveryDate ? new Date(body.deliveryDate) : null,
+      customerName: body.customerName.trim(),
+      companyName: body.companyName?.trim() || '',
+      customerPhone: body.customerPhone.trim(),
+      customerEmail: body.customerEmail?.trim()?.toLowerCase() || '',
+      customerAddress: body.customerAddress?.trim() || '',
+      otherCostNote: body.otherCostNote?.trim() || '',
+      supplierId: body.supplierId || null,
+      supplierName: body.supplierName?.trim() || '',
+      status: body.status || 'Confirmed',
+      notes: body.notes?.trim() || '',
+      createdBy: (session?.user as any)?.id || null,
+      createdByEmail: session?.user?.email || undefined,
+      ...totals,
+    });
+
+    if (body.quotationId) {
+      await Quotation.updateOne(
+        { _id: body.quotationId },
+        {
+          $set: {
+            status: 'Converted',
+            convertedOrderId: order._id,
+            convertedOrderCode: order.orderCode,
+          },
+        }
+      );
+    }
+
+    await logActivity({
+      userId: (session?.user as any)?.id,
+      userEmail: session?.user?.email || undefined,
+      role: getEffectiveRole(session),
+      action: 'CREATE_CORPORATE_ORDER',
+      resource: 'CorporateOrder',
+      resourceId: String(order._id),
+      details: {
+        orderCode: order.orderCode,
+        customerName: order.customerName,
+        totalSales: order.totalSales,
+        netProfit: order.netProfit,
+      },
+    });
+
+    return NextResponse.json({ success: true, order }, { status: 201 });
+  } catch (err: any) {
+    console.error('[CorporateOrders POST] Error:', err);
+    return NextResponse.json({ error: err?.message || 'Failed to create corporate order' }, { status: 500 });
+  }
+}
+
+export async function PATCH(request: NextRequest) {
+  const session = await auth();
+  if (!canManageCorporateOrders(session)) {
+    return NextResponse.json({ error: 'Forbidden' }, { status: 403 });
+  }
+
+  try {
+    const body = await request.json();
+    const { orderId } = body;
+    if (!orderId) {
+      return NextResponse.json({ error: 'orderId is required' }, { status: 400 });
+    }
+
+    await dbConnect();
+    const existing = await CorporateOrder.findById(orderId);
+    if (!existing) {
+      return NextResponse.json({ error: 'Order not found' }, { status: 404 });
+    }
+
+    if (existing.isLocked || existing.isProfitDistributed) {
+      return NextResponse.json(
+        { error: 'This order is locked because its profit has already been distributed' },
+        { status: 409 }
+      );
+    }
+
+    const merged = {
+      items: body.items ?? existing.items,
+      designCost: body.designCost ?? existing.designCost,
+      printingCost: body.printingCost ?? existing.printingCost,
+      packagingCost: body.packagingCost ?? existing.packagingCost,
+      transportCost: body.transportCost ?? existing.transportCost,
+      otherCost: body.otherCost ?? existing.otherCost,
+      customerAdvance: body.customerAdvance ?? existing.customerAdvance,
+      customerPaid: body.customerPaid ?? existing.customerPaid,
+      supplierPaid: body.supplierPaid ?? existing.supplierPaid,
+    };
+
+    const totals = computeOrderTotals(merged);
+    Object.assign(existing, totals);
+
+    if (body.status) existing.status = body.status;
+    if (body.deliveryDate !== undefined) {
+      existing.deliveryDate = body.deliveryDate ? new Date(body.deliveryDate) : null;
+    }
+    if (body.supplierName !== undefined) existing.supplierName = String(body.supplierName).trim();
+    if (body.otherCostNote !== undefined) existing.otherCostNote = String(body.otherCostNote).trim();
+    if (body.notes !== undefined) existing.notes = String(body.notes).trim();
+
+    await existing.save();
+
+    await logActivity({
+      userId: (session?.user as any)?.id,
+      userEmail: session?.user?.email || undefined,
+      role: getEffectiveRole(session),
+      action: 'UPDATE_CORPORATE_ORDER',
+      resource: 'CorporateOrder',
+      resourceId: String(existing._id),
+      details: {
+        orderCode: existing.orderCode,
+        status: existing.status,
+        totalSales: existing.totalSales,
+        netProfit: existing.netProfit,
+        customerDue: existing.customerDue,
+        supplierPayable: existing.supplierPayable,
+      },
+    });
+
+    return NextResponse.json({ success: true, order: existing });
+  } catch (err: any) {
+    console.error('[CorporateOrders PATCH] Error:', err);
+    return NextResponse.json({ error: err?.message || 'Failed to update corporate order' }, { status: 500 });
+  }
+}

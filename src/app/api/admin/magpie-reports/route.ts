@@ -1,0 +1,166 @@
+import { NextRequest, NextResponse } from 'next/server';
+import { auth } from '@/auth';
+import dbConnect from '@/lib/db';
+import CorporateOrder from '@/models/CorporateOrder';
+import Partner from '@/models/Partner';
+import PartnerTransaction from '@/models/PartnerTransaction';
+import LedgerAccount from '@/models/LedgerAccount';
+import Expense from '@/models/Expense';
+import BusinessLoan from '@/models/BusinessLoan';
+import { canViewFinancialReports, getEffectiveRole } from '@/lib/magpiePermissions';
+
+export async function GET(request: NextRequest) {
+  const session = await auth();
+  if (!canViewFinancialReports(session)) {
+    return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+  }
+
+  await dbConnect();
+  const { searchParams } = new URL(request.url);
+  const year = parseInt(searchParams.get('year') || String(new Date().getFullYear()), 10);
+  const monthParam = searchParams.get('month'); // optional 1..12
+
+  const startDate =
+    monthParam && monthParam !== 'all'
+      ? new Date(year, parseInt(monthParam, 10) - 1, 1)
+      : new Date(year, 0, 1);
+  const endDate =
+    monthParam && monthParam !== 'all'
+      ? new Date(year, parseInt(monthParam, 10), 0, 23, 59, 59, 999)
+      : new Date(year, 11, 31, 23, 59, 59, 999);
+
+  const [orders, expenses, partners, accounts, partnerTxs, loans] = await Promise.all([
+    CorporateOrder.find({
+      status: { $ne: 'Cancelled' },
+      orderDate: { $gte: startDate, $lte: endDate },
+    })
+      .sort({ orderDate: -1 })
+      .lean(),
+    Expense.find({
+      resellerId: null,
+      date: { $gte: startDate, $lte: endDate },
+    }).lean(),
+    Partner.find().sort({ status: 1, joinedDate: 1 }).lean(),
+    LedgerAccount.find({ resellerId: null }).sort({ type: 1, name: 1 }).lean(),
+    PartnerTransaction.find({
+      approvalStatus: 'approved',
+      effectiveDate: { $gte: startDate, $lte: endDate },
+    }).lean(),
+    BusinessLoan.find({ resellerId: null }).lean(),
+  ]);
+
+  const totalSales = orders.reduce((s, o) => s + (o.totalSales || 0), 0);
+  const totalPurchase = orders.reduce((s, o) => s + (o.totalPurchaseCost || 0), 0);
+  const totalOrderExtraExpense = orders.reduce((s, o) => s + (o.totalExtraExpenses || 0), 0);
+  const totalOperatingExpense = expenses.reduce((s, e: any) => s + (Number(e.amount) || 0), 0);
+  const totalExpense = totalOrderExtraExpense + totalOperatingExpense;
+  const netProfit = totalSales - totalPurchase - totalExpense;
+  const totalReceivable = orders.reduce((s, o) => s + (o.customerDue || 0), 0);
+  const totalPayable = orders.reduce((s, o) => s + (o.supplierPayable || 0), 0);
+
+  const totalCashAndBank = accounts.reduce((s, a: any) => s + (Number(a.balance) || 0), 0);
+  const totalBusinessLoans = loans.reduce(
+    (s, l: any) => s + Math.max(0, (Number(l.totalAmount) || 0) - (Number(l.paidAmount) || 0)),
+    0
+  );
+
+  // Monthly breakdown (Jan..Dec for selected year)
+  const monthlyMap = Array.from({ length: 12 }, (_, idx) => ({
+    month: idx + 1,
+    label: new Date(year, idx, 1).toLocaleString('en-US', { month: 'short' }),
+    sales: 0,
+    purchase: 0,
+    expense: 0,
+    netProfit: 0,
+    orderCount: 0,
+  }));
+
+  for (const o of orders) {
+    const m = new Date(o.orderDate).getMonth();
+    if (monthlyMap[m]) {
+      monthlyMap[m].sales += o.totalSales || 0;
+      monthlyMap[m].purchase += o.totalPurchaseCost || 0;
+      monthlyMap[m].expense += o.totalExtraExpenses || 0;
+      monthlyMap[m].orderCount += 1;
+    }
+  }
+  for (const e of expenses as any[]) {
+    const m = new Date(e.date).getMonth();
+    if (monthlyMap[m]) {
+      monthlyMap[m].expense += Number(e.amount) || 0;
+    }
+  }
+  for (const m of monthlyMap) {
+    m.netProfit = Number((m.sales - m.purchase - m.expense).toFixed(2));
+  }
+
+  const role = getEffectiveRole(session);
+  const userEmail = session?.user?.email?.toLowerCase();
+
+  const partnerSummaries = partners
+    .filter((p) => (role === 'partner' ? p.email?.toLowerCase() === userEmail : true))
+    .map((p) => {
+      const dueProfit = Number(
+        ((p.totalProfitEarned || 0) - (p.totalLossAllocated || 0) - (p.totalProfitPaid || 0)).toFixed(2)
+      );
+      return {
+        _id: p._id,
+        partnerCode: p.partnerCode,
+        name: p.name,
+        email: p.email,
+        status: p.status,
+        profitSharePercent: p.profitSharePercent,
+        lossSharePercent: p.lossSharePercent,
+        capitalBalance: p.capitalBalance || 0,
+        totalInvested: p.totalInvested || 0,
+        totalCapitalWithdrawn: p.totalCapitalWithdrawn || 0,
+        totalProfitEarned: p.totalProfitEarned || 0,
+        totalLossAllocated: p.totalLossAllocated || 0,
+        totalProfitPaid: p.totalProfitPaid || 0,
+        dueProfit,
+        loanBalance: p.loanBalance || 0,
+      };
+    });
+
+  return NextResponse.json({
+    success: true,
+    filters: { year, month: monthParam || 'all' },
+    kpis: {
+      totalSales: Number(totalSales.toFixed(2)),
+      totalPurchase: Number(totalPurchase.toFixed(2)),
+      totalOrderExtraExpense: Number(totalOrderExtraExpense.toFixed(2)),
+      totalOperatingExpense: Number(totalOperatingExpense.toFixed(2)),
+      totalExpense: Number(totalExpense.toFixed(2)),
+      netProfit: Number(netProfit.toFixed(2)),
+      totalReceivable: Number(totalReceivable.toFixed(2)),
+      totalPayable: Number(totalPayable.toFixed(2)),
+      totalCashAndBank: Number(totalCashAndBank.toFixed(2)),
+      totalBusinessLoans: Number(totalBusinessLoans.toFixed(2)),
+      orderCount: orders.length,
+    },
+    accounts: accounts.map((a: any) => ({
+      _id: a._id,
+      name: a.name,
+      type: a.type,
+      balance: a.balance || 0,
+    })),
+    partnerSummaries,
+    orderPnL: orders.map((o) => ({
+      _id: o._id,
+      orderCode: o.orderCode,
+      orderDate: o.orderDate,
+      customerName: o.customerName,
+      companyName: o.companyName,
+      status: o.status,
+      totalSales: o.totalSales,
+      totalPurchaseCost: o.totalPurchaseCost,
+      totalExtraExpenses: o.totalExtraExpenses,
+      netProfit: o.netProfit,
+      customerDue: o.customerDue,
+      supplierPayable: o.supplierPayable,
+      isProfitDistributed: o.isProfitDistributed,
+    })),
+    monthlyBreakdown: monthlyMap,
+    partnerPeriodTxCount: partnerTxs.length,
+  });
+}
