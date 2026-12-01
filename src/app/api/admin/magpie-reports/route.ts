@@ -58,7 +58,7 @@ export async function GET(request: NextRequest) {
   const totalReceivable = orders.reduce((s, o) => s + (o.customerDue || 0), 0);
   const totalPayable = orders.reduce((s, o) => s + (o.supplierPayable || 0), 0);
 
-  const totalCashAndBank = accounts.reduce((s, a: any) => s + (Number(a.balance) || 0), 0);
+  const totalCashAndBank = accounts.reduce((s, a: any) => s + (Number(a.currentBalance) || 0), 0);
   const totalBusinessLoans = loans.reduce(
     (s, l: any) => s + Math.max(0, (Number(l.totalAmount) || 0) - (Number(l.paidAmount) || 0)),
     0
@@ -141,8 +141,8 @@ export async function GET(request: NextRequest) {
     accounts: accounts.map((a: any) => ({
       _id: a._id,
       name: a.name,
-      type: a.type,
-      balance: a.balance || 0,
+      type: a.category || a.type,
+      balance: a.currentBalance || 0,
     })),
     partnerSummaries,
     orderPnL: orders.map((o) => ({

@@ -44,7 +44,7 @@ export async function applyApprovedPartnerTransaction(tx: any) {
     const delta = tx.direction === 'in' ? tx.amount : -tx.amount;
     const updatedAcc = await LedgerAccount.findOneAndUpdate(
       { _id: tx.ledgerAccountId },
-      { $inc: { balance: delta } },
+      { $inc: { currentBalance: delta } },
       { new: true }
     );
 
@@ -56,7 +56,7 @@ export async function applyApprovedPartnerTransaction(tx: any) {
         type: tx.direction === 'in' ? 'credit' : 'debit',
         amount: tx.amount,
         reference: tx.transactionCode,
-        balanceAfter: updatedAcc.balance,
+        balanceAfter: updatedAcc.currentBalance,
         resellerId: null,
       });
     }

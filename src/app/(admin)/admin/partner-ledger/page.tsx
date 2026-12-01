@@ -280,8 +280,8 @@ export default function AdminPartnerLedgerPage() {
                           tx.approvalStatus === 'approved'
                             ? 'default'
                             : tx.approvalStatus === 'rejected'
-                            ? 'destructive'
-                            : 'secondary'
+                              ? 'destructive'
+                              : 'secondary'
                         }
                         className="capitalize text-xs"
                       >
@@ -393,7 +393,7 @@ export default function AdminPartnerLedgerPage() {
                 <option value="">-- Do not link Cash/Bank account --</option>
                 {accounts.map((a) => (
                   <option key={a._id} value={a._id}>
-                    {a.name} ({a.type}) — ৳{(a.balance || 0).toLocaleString()}
+                    {a.name} ({a.category || a.type}) — ৳{(a.currentBalance || 0).toLocaleString()}
                   </option>
                 ))}
               </select>

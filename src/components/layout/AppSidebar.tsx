@@ -117,14 +117,6 @@ const data = {
           url: "/admin/products/new",
         },
         {
-          title: "Upcoming Expire",
-          url: "/admin/upcoming-expiry",
-        },
-        {
-          title: "Low Stock",
-          url: "/admin/low-stock",
-        },
-        {
           title: "Categories",
           url: "/admin/categories",
         },
@@ -135,29 +127,17 @@ const data = {
       ],
     },
     {
-      title: "Sales & Orders",
+      title: "Billing & Challans",
       url: "#",
       icon: FileText,
       items: [
         {
-          title: "All Orders",
-          url: "/admin/orders",
-        },
-        {
-          title: "Abandoned Carts",
-          url: "/admin/abandoned-carts",
-        },
-        {
-          title: "Offers / Quotations",
-          url: "/admin/offers",
+          title: "Client Bills",
+          url: "/admin/bills",
         },
         {
           title: "Delivery Challans",
           url: "/admin/chalans",
-        },
-        {
-          title: "Client Bills",
-          url: "/admin/bills",
         },
       ],
     },
@@ -308,17 +288,6 @@ const data = {
       ],
     },
     {
-      title: "Landing Pages",
-      url: "#",
-      icon: Monitor,
-      items: [
-        {
-          title: "All Landing Pages",
-          url: "/admin/landing-pages",
-        },
-      ],
-    },
-    {
       title: "Blogs",
       url: "#",
       icon: FileText,
@@ -339,24 +308,15 @@ const data = {
       icon: Settings,
       items: [
         {
-          title: "Coupons",
-          url: "/admin/coupons",
+          title: "Audit Logs",
+          url: "/admin/activity-logs",
         },
         {
           title: "General Settings",
           url: "/admin/settings",
         },
         {
-          title: "Marketing Settings",
-          url: "/admin/marketing",
-        },
-        {
-          title: "Subscribers",
-          url: "/admin/subscribers",
-          icon: Mail,
-        },
-        {
-          title: "Infrastructure & Marketing",
+          title: "Infrastructure & Design",
           url: "/admin/system-design",
           superOnly: true
         },

@@ -23,7 +23,7 @@ import { toast } from 'sonner';
 function RequestQuotationContent() {
   const searchParams = useSearchParams();
   const initialProduct = searchParams.get('product') || '';
-  const { settings } = useSettings();
+  const settings = useSettings();
 
   const [submitting, setSubmitting] = useState(false);
   const [submittedCode, setSubmittedCode] = useState<string | null>(null);
@@ -105,11 +105,11 @@ function RequestQuotationContent() {
     }
   };
 
-  const whatsappNum = String((settings as any)?.whatsappNumber || (settings as any)?.phone || '').replace(
+  const whatsappNum = String(settings?.socialLinks?.whatsapp || settings?.contact?.phone || '').replace(
     /\D/g,
     ''
   );
-  const contactEmail = (settings as any)?.email || '';
+  const contactEmail = settings?.contact?.email || '';
 
   return (
     <div className="container mx-auto px-4 py-10 max-w-5xl space-y-8">
