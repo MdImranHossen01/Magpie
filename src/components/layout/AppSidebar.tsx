@@ -22,6 +22,8 @@ import {
   Landmark,
   Rocket,
   LogOut,
+  Pin,
+  PinOff,
 } from "lucide-react"
 import { Logo } from "@/components/ui/logo"
 import { useSettings } from "@/components/SettingsProvider"
@@ -423,7 +425,7 @@ function NavMainCollapsibleItem({
             <SidebarMenuButton
               tooltip={item.title}
               isActive={isParentActive}
-              className={`h-10 rounded-xl px-3 transition-all duration-200 ${
+              className={`h-10 rounded-xl px-3 transition-all duration-200 group-data-[collapsible=icon]:!size-10 group-data-[collapsible=icon]:!p-0 group-data-[collapsible=icon]:justify-center group-data-[collapsible=icon]:mx-auto ${
                 isParentActive
                   ? "!bg-primary !text-white font-bold shadow-md shadow-primary/30 data-active:!bg-primary data-active:!text-white data-[active=true]:!bg-primary data-[active=true]:!text-white"
                   : "text-slate-300 hover:text-white hover:bg-slate-800/60"
@@ -432,10 +434,10 @@ function NavMainCollapsibleItem({
           }
         >
           {item.icon && <item.icon className={`h-5 w-5 shrink-0 ${isParentActive ? "!text-white" : "text-slate-300"}`} />}
-          <span className={`text-sm font-medium tracking-tight ml-1.5 ${isParentActive ? "!text-white font-bold" : "text-slate-200"}`}>
+          <span className={`text-sm font-medium tracking-tight ml-1.5 truncate group-data-[collapsible=icon]:hidden ${isParentActive ? "!text-white font-bold" : "text-slate-200"}`}>
             {item.title}
           </span>
-          <ChevronRight className={`ml-auto h-4 w-4 transition-transform duration-200 group-data-[state=open]/collapsible:rotate-90 group-data-open/collapsible:rotate-90 group-[[data-state=open]]/collapsible:rotate-90 ${isParentActive ? "!text-white opacity-90" : "text-slate-400 opacity-70"}`} />
+          <ChevronRight className={`ml-auto h-4 w-4 transition-transform duration-200 group-data-[collapsible=icon]:hidden group-data-[state=open]/collapsible:rotate-90 group-data-open/collapsible:rotate-90 group-[[data-state=open]]/collapsible:rotate-90 ${isParentActive ? "!text-white opacity-90" : "text-slate-400 opacity-70"}`} />
         </CollapsibleTrigger>
         <CollapsibleContent>
           <SidebarMenuSub className="ml-4 pl-2 border-l border-slate-800/80 my-1 space-y-1">
@@ -551,6 +553,7 @@ function NavMainWithSearchParams({
 export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
   const pathname = usePathname()
   const { data: session } = useSession()
+  const { open, toggleSidebar } = useSidebar()
   const { brandName } = useSettings()
   const role = (session?.user as any)?.role
   const user = session?.user
@@ -568,16 +571,24 @@ export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
   )
 
   return (
-    <Sidebar {...props} className="border-r border-slate-800/80 bg-[#0a152e] text-slate-100">
-      <SidebarHeader className="border-b border-slate-800/80 h-14 px-3 flex flex-row items-center justify-center bg-[#0a152e]">
+    <Sidebar collapsible="icon" expandOnHover {...props} className="border-r border-slate-800/80 bg-[#0a152e] text-slate-100">
+      <SidebarHeader className="border-b border-slate-800/80 h-14 px-3 flex flex-row items-center justify-between gap-1 bg-[#0a152e] group-data-[collapsible=icon]:justify-center group-data-[collapsible=icon]:px-1.5">
         <Logo
           href="/"
-          className="flex items-center justify-center gap-2.5 w-full mx-auto"
+          className="flex items-center justify-center gap-2.5 min-w-0"
           imageClassName="!size-8 shrink-0 rounded-md"
-          textClassName="!text-lg md:!text-xl font-black tracking-tight font-logo truncate max-w-[190px] group-data-[collapsible=icon]:hidden"
+          textClassName="!text-lg md:!text-xl font-black tracking-tight font-logo truncate max-w-[155px] group-data-[collapsible=icon]:hidden"
         >
           {brandDisplay}
         </Logo>
+        <button
+          type="button"
+          onClick={toggleSidebar}
+          className="hidden md:flex items-center justify-center p-1.5 rounded-lg text-slate-400 hover:text-white hover:bg-slate-800/70 transition-colors shrink-0 group-data-[collapsible=icon]:hidden"
+          title={open ? "Unpin sidebar (auto-hide on hover)" : "Pin sidebar open"}
+        >
+          {open ? <PinOff className="h-3.5 w-3.5" /> : <Pin className="h-3.5 w-3.5" />}
+        </button>
       </SidebarHeader>
 
       <SidebarContent className="gap-0 bg-[#0a152e] scrollbar-thin scrollbar-thumb-slate-800">
@@ -586,24 +597,24 @@ export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
         </React.Suspense>
       </SidebarContent>
 
-      <SidebarFooter className="border-t border-slate-800/80 p-3 bg-[#081024]">
+      <SidebarFooter className="border-t border-slate-800/80 p-3 bg-[#081024] group-data-[collapsible=icon]:px-1.5">
         {/* User Profile Mini Footer */}
-        <div className="flex items-center justify-between">
+        <div className="flex items-center justify-between group-data-[collapsible=icon]:justify-center">
           <div className="flex items-center gap-2.5 min-w-0">
-            <Avatar className="h-8 w-8 border border-slate-700">
+            <Avatar className="h-8 w-8 border border-slate-700 shrink-0">
               <AvatarImage src={user?.image || ""} alt={user?.name || "Admin"} />
               <AvatarFallback className="bg-primary text-white font-bold text-xs">
                 {user?.name ? user.name.slice(0, 2).toUpperCase() : "AD"}
               </AvatarFallback>
             </Avatar>
-            <div className="min-w-0">
+            <div className="min-w-0 group-data-[collapsible=icon]:hidden">
               <p className="text-xs font-bold text-slate-100 truncate">{user?.name || "Admin User"}</p>
               <p className="text-[10px] text-slate-400 capitalize">{role || "Administrator"}</p>
             </div>
           </div>
           <button
             onClick={() => handleSignOut('/login')}
-            className="p-1.5 text-slate-400 hover:text-rose-400 hover:bg-slate-800/60 rounded-lg transition-colors"
+            className="p-1.5 text-slate-400 hover:text-rose-400 hover:bg-slate-800/60 rounded-lg transition-colors shrink-0 group-data-[collapsible=icon]:hidden"
             title="Log Out"
           >
             <LogOut className="h-4 w-4" />
