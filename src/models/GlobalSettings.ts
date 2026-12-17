@@ -111,6 +111,30 @@ export interface IGlobalSettings extends Document {
     expiryDate: Date;
     status: 'Active' | 'Expired' | 'Suspended';
   };
+  messagingConfig?: {
+    enabled?: boolean;
+    websiteLiveChat?: boolean;
+    messenger?: boolean;
+    instagram?: boolean;
+    whatsapp?: boolean;
+    aiAutoReply?: boolean;
+    fbCommentAutoReply?: boolean;
+    welcomeMessage?: string;
+    aiSystemPrompt?: string;
+    fbCommentKeywords?: string;
+    fbCommentPublicReply?: string;
+    fbCommentPrivateReply?: string;
+    pusherAppId?: string;
+    pusherKey?: string;
+    pusherSecret?: string;
+    pusherCluster?: string;
+    metaPageId?: string;
+    metaPageAccessToken?: string;
+    metaWebhookVerifyToken?: string;
+    whatsappPhoneNumberId?: string;
+    whatsappAccessToken?: string;
+    quickReplies?: { shortcut: string; text: string }[];
+  };
   footerNavigation?: {
     label: string;
     href: string;
@@ -168,6 +192,23 @@ const GlobalSettingsSchema: Schema<IGlobalSettings> = new Schema(
       expiryDate: { type: Date, index: true },
       status: { type: String, enum: ['Active', 'Expired', 'Suspended'], default: 'Active' },
     },
+    messagingConfig: {
+      type: Object,
+      default: {
+        enabled: false,
+        websiteLiveChat: false,
+        messenger: false,
+        instagram: false,
+        whatsapp: false,
+        aiAutoReply: false,
+        fbCommentAutoReply: false,
+        welcomeMessage: 'আসসালামু আলাইকুম! কীভাবে সাহায্য করতে পারি?',
+        fbCommentKeywords: 'price,dam,দাম,কত,order,অর্ডার,inbox',
+        fbCommentPublicReply: 'ধন্যবাদ! আপনার ইনবক্সে বিস্তারিত ও দাম পাঠানো হয়েছে।',
+        fbCommentPrivateReply: 'আসসালামু আলাইকুম! আমাদের পোস্টে কমেন্ট করার জন্য ধন্যবাদ। কোন প্রোডাক্টটি সম্পর্কে জানতে চান?',
+        pusherCluster: 'ap2',
+      },
+    },
     footerNavigation: [
       {
         label: { type: String },
@@ -202,6 +243,12 @@ const GlobalSettingsSchema: Schema<IGlobalSettings> = new Schema(
             delete ret.paymentConfig.stripe.secretKey;
             delete ret.paymentConfig.stripe.webhookSecret;
           }
+        }
+        if (ret.messagingConfig) {
+          delete ret.messagingConfig.pusherSecret;
+          delete ret.messagingConfig.metaPageAccessToken;
+          delete ret.messagingConfig.metaWebhookVerifyToken;
+          delete ret.messagingConfig.whatsappAccessToken;
         }
         return ret;
       }

@@ -394,8 +394,24 @@ export const getCachedSettings = () => {
 
       // Find the latest available settings record
       const settings = await GlobalSettings.findOne().sort({ updatedAt: -1 }).lean();
+      const serialized = serialize(settings);
+      if (serialized?.messagingConfig) {
+        serialized.messagingConfig = {
+          enabled: Boolean(serialized.messagingConfig.enabled),
+          websiteLiveChat: Boolean(serialized.messagingConfig.websiteLiveChat),
+          messenger: Boolean(serialized.messagingConfig.messenger),
+          instagram: Boolean(serialized.messagingConfig.instagram),
+          whatsapp: Boolean(serialized.messagingConfig.whatsapp),
+          aiAutoReply: Boolean(serialized.messagingConfig.aiAutoReply),
+          fbCommentAutoReply: Boolean(serialized.messagingConfig.fbCommentAutoReply),
+          welcomeMessage: serialized.messagingConfig.welcomeMessage || 'আসসালামু আলাইকুম! কীভাবে সাহায্য করতে পারি?',
+          pusherKey: serialized.messagingConfig.pusherKey || '',
+          pusherCluster: serialized.messagingConfig.pusherCluster || 'ap2',
+          supportOnline: serialized.messagingConfig.supportOnline !== false,
+        };
+      }
 
-      return serialize(settings);
+      return serialized;
     },
     ['global-settings'],
     { tags: [CACHE_TAGS.settings], revalidate: 31536000 }

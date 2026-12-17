@@ -66,6 +66,11 @@ const data = {
         {
           title: "Notifications",
           url: "/admin/notifications",
+        },
+        {
+          title: "Unified Inbox",
+          url: "/admin/inbox",
+          requiresUnifiedInbox: true,
         }
       ],
     },
@@ -471,12 +476,14 @@ function NavMain({
   items,
   pathname,
   searchParams,
-  role
+  role,
+  showUnifiedInbox,
 }: {
   items: typeof data.navMain;
   pathname: string;
   searchParams: ReturnType<typeof useSearchParams> | null;
   role?: string;
+  showUnifiedInbox?: boolean;
 }) {
   const { setOpenMobile, isMobile } = useSidebar()
 
@@ -500,13 +507,15 @@ function NavMain({
     "/admin/blogs",
     "/admin/subscribers",
     "/admin/fraud-checker",
-    "/admin/marketing"
+    "/admin/marketing",
+    "/admin/inbox"
   ];
 
   const filteredItems = items.map(item => ({
     ...item,
     items: item.items.filter((subItem: any) => {
       if (subItem.superOnly && role !== 'super_admin' && role !== 'admin') return false;
+      if (subItem.requiresUnifiedInbox && !showUnifiedInbox) return false;
       if (isLimitedStaff) {
         return allowedPrefixes.some(prefix => subItem.url === prefix || subItem.url.startsWith(prefix + "/") || subItem.url.startsWith(prefix + "?"));
       }
@@ -540,23 +549,47 @@ function NavMain({
 function NavMainWithSearchParams({
   items,
   pathname,
-  role
+  role,
+  showUnifiedInbox,
 }: {
   items: typeof data.navMain;
   pathname: string;
   role?: string;
+  showUnifiedInbox?: boolean;
 }) {
   const searchParams = useSearchParams();
-  return <NavMain items={items} pathname={pathname} searchParams={searchParams} role={role} />;
+  return <NavMain items={items} pathname={pathname} searchParams={searchParams} role={role} showUnifiedInbox={showUnifiedInbox} />;
 }
 
 export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
   const pathname = usePathname()
   const { data: session } = useSession()
   const { open, toggleSidebar } = useSidebar()
-  const { brandName } = useSettings()
+  const settings = useSettings()
+  const { brandName } = settings
   const role = (session?.user as any)?.role
   const user = session?.user
+  const [showUnifiedInbox, setShowUnifiedInbox] = React.useState<boolean>(
+    Boolean(settings?.messagingConfig?.enabled)
+  )
+
+  React.useEffect(() => {
+    setShowUnifiedInbox(Boolean(settings?.messagingConfig?.enabled))
+  }, [settings?.messagingConfig?.enabled])
+
+  React.useEffect(() => {
+    const syncInboxVisibility = async () => {
+      try {
+        const res = await fetch('/api/settings', { cache: 'no-store' })
+        if (res.ok) {
+          const d = await res.json()
+          setShowUnifiedInbox(Boolean(d?.messagingConfig?.enabled))
+        }
+      } catch {}
+    }
+    window.addEventListener('settings-updated', syncInboxVisibility)
+    return () => window.removeEventListener('settings-updated', syncInboxVisibility)
+  }, [])
 
   const rawBrand = (brandName || process.env.NEXT_PUBLIC_STORE_NAME || "SWAPNOBAZ").trim()
   const upperBrand = rawBrand.toUpperCase()
@@ -592,8 +625,8 @@ export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
       </SidebarHeader>
 
       <SidebarContent className="gap-0 bg-[#0a152e] scrollbar-thin scrollbar-thumb-slate-800">
-        <React.Suspense fallback={<NavMain items={data.navMain} pathname={pathname} searchParams={null} role={role} />}>
-          <NavMainWithSearchParams items={data.navMain} pathname={pathname} role={role} />
+        <React.Suspense fallback={<NavMain items={data.navMain} pathname={pathname} searchParams={null} role={role} showUnifiedInbox={showUnifiedInbox} />}>
+          <NavMainWithSearchParams items={data.navMain} pathname={pathname} role={role} showUnifiedInbox={showUnifiedInbox} />
         </React.Suspense>
       </SidebarContent>
 

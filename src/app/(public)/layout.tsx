@@ -4,9 +4,9 @@ import { Marquee } from '@/components/layout/Marquee';
 import { getCachedSettings, getCachedCategories, getCachedBrands } from '@/lib/data-fetching';
 import { ScrollToTop } from '@/components/layout/ScrollToTop';
 import { MobileBottomNavbar } from '@/components/layout/MobileBottomNavbar';
+import { StorefrontLiveChatWidget } from '@/components/chat/StorefrontLiveChatWidget';
 
 export default async function PublicLayout({ children }: { children: React.ReactNode }) {
-
   let settings = null;
   let initialCategories: any[] = [];
   let initialBrands: any[] = [];
@@ -23,9 +23,10 @@ export default async function PublicLayout({ children }: { children: React.React
     console.error('Failed to fetch settings/categories/brands:', error);
   }
 
+  const storeName = settings?.brandName || process.env.NEXT_PUBLIC_STORE_NAME || 'Store';
   const marqueeText = settings?.marqueeText !== undefined
     ? settings.marqueeText
-    : `Welcome to ${settings?.brandName || process.env.NEXT_PUBLIC_STORE_NAME || 'our store'}! Free shipping available.`;
+    : `Welcome to ${storeName}! Free shipping available.`;
   const ui = {
     layout: settings?.uiTemplates?.layout || 'v1',
     navbar: settings?.uiTemplates?.navbar || 'v1',
@@ -41,8 +42,17 @@ export default async function PublicLayout({ children }: { children: React.React
         <Footer style={ui.footer} />
       </div>
       <ScrollToTop />
+      {settings?.messagingConfig?.enabled && settings?.messagingConfig?.websiteLiveChat && (
+        <StorefrontLiveChatWidget
+          brandName={storeName}
+          welcomeMessage={settings?.messagingConfig?.welcomeMessage}
+          pusherKey={settings?.messagingConfig?.pusherKey}
+          pusherCluster={settings?.messagingConfig?.pusherCluster}
+          supportOnline={settings?.messagingConfig?.supportOnline}
+          side="left"
+        />
+      )}
       <MobileBottomNavbar />
     </>
   );
 }
-

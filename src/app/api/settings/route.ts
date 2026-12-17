@@ -3,6 +3,7 @@ import { revalidateTag, revalidatePath } from 'next/cache';
 import connectToDatabase from '@/lib/db';
 import GlobalSettings from '@/models/GlobalSettings';
 import { auth } from '@/auth';
+import { encrypt } from '@/lib/encryption';
 import { purgeCloudflareCache } from '@/lib/cloudflareCache';
 
 // Helper to return settings without masking sensitive data or fallback to environment variables
@@ -30,7 +31,13 @@ const getMaskedSettings = (raw: any, masked: any) => ({
     ...masked.aiConfig,
     geminiApiKey: masked.aiConfig.geminiApiKey || null,
     openRouterApiKey: masked.aiConfig.openRouterApiKey || null,
-  } : masked.aiConfig
+  } : masked.aiConfig,
+  messagingConfig: masked.messagingConfig ? {
+    ...masked.messagingConfig,
+    pusherSecret: masked.messagingConfig.pusherSecret ? '********************' : '',
+    metaPageAccessToken: masked.messagingConfig.metaPageAccessToken ? '********************' : '',
+    whatsappAccessToken: masked.messagingConfig.whatsappAccessToken ? '********************' : '',
+  } : masked.messagingConfig
 });
 
 // GET global settings
@@ -141,6 +148,7 @@ export async function POST(req: NextRequest) {
       'superAdminNote'
     ];
 
+    const isSuperAdmin = (session.user as any).role === 'super_admin';
     const canManageSystemFields = ['super_admin', 'admin'].includes((session.user as any).role);
     const allowedBody: any = {};
 
@@ -151,7 +159,20 @@ export async function POST(req: NextRequest) {
       if (superAdminFields.includes(key) && canManageSystemFields) {
         allowedBody[key] = body[key];
       }
+      if (key === 'messagingConfig' && isSuperAdmin) {
+        allowedBody[key] = body[key];
+      }
     });
+
+    if (allowedBody.messagingConfig && typeof allowedBody.messagingConfig === 'object') {
+      const mc = { ...allowedBody.messagingConfig };
+      for (const secretField of ['pusherSecret', 'metaPageAccessToken', 'whatsappAccessToken']) {
+        if (mc[secretField] && mc[secretField] !== '********************') {
+          mc[secretField] = encrypt(String(mc[secretField]).trim());
+        }
+      }
+      allowedBody.messagingConfig = mc;
+    }
 
     if (Object.keys(allowedBody).length === 0) {
       return NextResponse.json({ message: 'No valid fields provided for update' }, { status: 400 });

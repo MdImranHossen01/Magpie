@@ -44,6 +44,18 @@ interface SettingsContextType {
     phone?: string;
     address?: string;
   };
+  messagingConfig?: {
+    enabled?: boolean;
+    websiteLiveChat?: boolean;
+    messenger?: boolean;
+    instagram?: boolean;
+    whatsapp?: boolean;
+    aiAutoReply?: boolean;
+    fbCommentAutoReply?: boolean;
+    welcomeMessage?: string;
+    pusherKey?: string;
+    pusherCluster?: string;
+  };
 }
 
 const SettingsContext = createContext<SettingsContextType | undefined>(undefined);
