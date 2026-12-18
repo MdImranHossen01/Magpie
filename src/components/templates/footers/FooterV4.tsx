@@ -1,4 +1,4 @@
-﻿/* eslint-disable @typescript-eslint/no-explicit-any */
+/* eslint-disable @typescript-eslint/no-explicit-any */
 'use client';
 
 import Link from 'next/link';
@@ -27,7 +27,7 @@ export default function FooterV4() {
    const hasSocialLinks = Object.values(socialLinks).some(v => v);
 
    return (
-      <footer className="bg-[#fdfdfd] dark:bg-[#050505] pt-32 pb-16 px-6 border-t border-neutral-100 dark:border-neutral-900">
+      <footer className="bg-[#fdfdfd] dark:bg-[#050505] pt-32 pb-16 px-4 border-t border-neutral-100 dark:border-neutral-900">
          <div className="container mx-auto">
             <div className="grid grid-cols-1 md:grid-cols-12 gap-20 items-start mb-24">
 

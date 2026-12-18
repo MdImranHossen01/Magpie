@@ -1429,6 +1429,12 @@ function OrdersContent() {
                     <TableCell>
                       <div className="flex flex-col items-start gap-1">
                         {getStatusBadge(order.status)}
+                        {Boolean((order as any).metaTracking?.purchaseEventSent || (order as any).purchaseEventSent) && (
+                          <span className="inline-flex items-center gap-1 text-[10px] font-semibold text-emerald-600 dark:text-emerald-400">
+                            <CheckCircle className="h-3 w-3 shrink-0" />
+                            FB Purchase Sent
+                          </span>
+                        )}
                       </div>
                     </TableCell>
                     <TableCell className="text-right">
@@ -1598,9 +1604,17 @@ function OrdersContent() {
                             <WhatsAppIcon className="h-3.5 w-3.5" />
                           </a>
                         </div>
-                        <span className="text-[10px] text-muted-foreground">
-                          {order.createdAt ? format(new Date(order.createdAt), 'dd MMM, p') : ''}
-                        </span>
+                        <div className="flex items-center gap-2">
+                          {Boolean((order as any).metaTracking?.purchaseEventSent || (order as any).purchaseEventSent) && (
+                            <span className="inline-flex items-center gap-1 text-[10px] font-semibold text-emerald-600 dark:text-emerald-400">
+                              <CheckCircle className="h-3 w-3 shrink-0" />
+                              FB Sent
+                            </span>
+                          )}
+                          <span className="text-[10px] text-muted-foreground">
+                            {order.createdAt ? format(new Date(order.createdAt), 'dd MMM, p') : ''}
+                          </span>
+                        </div>
                       </div>
                     )}
                   </div>

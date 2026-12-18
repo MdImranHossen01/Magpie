@@ -26,7 +26,7 @@ export default function FooterV3() {
    const hasSocialLinks = Object.values(socialLinks).some(v => v);
 
    return (
-      <footer className="bg-[#0f1111] text-white border-t-2 border-white/5 py-24 px-6 font-mono">
+      <footer className="bg-[#0f1111] text-white border-t-2 border-white/5 py-24 px-4 font-mono">
          <div className="container mx-auto">
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-16 mb-24">
 

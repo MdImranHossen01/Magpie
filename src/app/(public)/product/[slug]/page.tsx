@@ -168,7 +168,7 @@ export default async function ProductDetailsPage({ params }: { params: Promise<{
   }
 
   return (
-    <div className="w-full max-w-7xl px-2.5 sm:px-4 md:px-6 mx-auto pt-2 pb-10">
+    <div className="container mx-auto px-4 pt-2 pb-10">
 
       <div className="w-full">
         {/* Track View */}

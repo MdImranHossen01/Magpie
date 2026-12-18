@@ -247,7 +247,7 @@ export default function ShopClient({ initialProducts, initialCategories }: ShopC
   );
 
   return (
-    <div className="container mx-auto px-4 md:px-0 py-10">
+    <div className="container mx-auto px-4 py-10">
       <div className="flex flex-col gap-8 md:flex-row">
         {/* Desktop Sidebar */}
         <aside className="hidden w-64 shrink-0 md:block sticky top-20 self-start h-fit max-h-[calc(100vh-5.5rem)] overflow-y-auto pr-2 scrollbar-thin scrollbar-thumb-muted-foreground/15 hover:scrollbar-thumb-muted-foreground/30 overscroll-contain">

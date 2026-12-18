@@ -24,7 +24,7 @@ export function FAQSection({ faqs }: { faqs: FAQItem[] }) {
         <section className="py-12 md:py-20 relative overflow-hidden bg-muted/20">
 
 
-            <div className="container mx-auto px-4 md:px-0 relative z-10">
+            <div className="container mx-auto px-4 relative z-10">
                 {/* Section Header */}
                 <div className="flex flex-col md:flex-row items-center md:items-end justify-between mb-16 gap-6">
                     <div className="flex flex-col items-center md:items-start text-center md:text-left space-y-4">
