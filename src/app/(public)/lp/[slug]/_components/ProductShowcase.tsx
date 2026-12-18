@@ -1,8 +1,9 @@
 'use client'; 
 
-import { useEffect } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { CheckCircle2, Star } from 'lucide-react';
 import Image from 'next/image';
+import { generateHtml } from '@/lib/server-html';
 import { useAppDispatch } from '@/store/hooks';
 import { addToCart } from '@/store/slices/cartSlice';
 import { toast } from 'sonner';
@@ -11,6 +12,22 @@ import { ttEvent } from '@/lib/tiktok';
 
 export default function ProductShowcase({ content, productShowcaseCount }: { content: any; productShowcaseCount?: number }) {
   const dispatch = useAppDispatch();
+  const [descExpanded, setDescExpanded] = useState(false);
+  const [descOverflows, setDescOverflows] = useState(false);
+  const descRef = useRef<HTMLDivElement | null>(null);
+
+  const rawDesc = content.shortDescription || content.description || '';
+  const renderedDescHtml = useMemo(() => (rawDesc ? generateHtml(rawDesc) : ''), [rawDesc]);
+
+  useEffect(() => {
+    setDescExpanded(false);
+  }, [rawDesc]);
+
+  useEffect(() => {
+    const el = descRef.current;
+    if (!el || descExpanded) return;
+    setDescOverflows(el.scrollHeight > el.clientHeight + 2);
+  }, [renderedDescHtml, descExpanded]);
 
   useEffect(() => {
     if (content.productId) {
@@ -32,14 +49,25 @@ export default function ProductShowcase({ content, productShowcaseCount }: { con
         {/* Product Image */}
         <div className="relative group">
           <div className="absolute -inset-4 bg-primary/10 rounded-[3rem] blur-2xl group-hover:bg-primary/20 transition-all" />
-          <Image 
-            src={content.image || '/assets/product-placeholder.webp'} 
-            alt={content.title}
-            width={600}
-            height={600}
-            priority
-            className="relative w-full h-auto rounded-[2rem] shadow-2xl object-cover"
-          />
+          {(() => {
+            const rawImg = content.image || content.productImage || '';
+            const resolvedImg = rawImg && !String(rawImg).includes('product-placeholder') ? rawImg : '';
+            return resolvedImg ? (
+              <Image
+                src={resolvedImg}
+                alt={content.title || 'Product'}
+                width={600}
+                height={600}
+                priority
+                unoptimized
+                className="relative w-full h-auto rounded-[2rem] shadow-2xl object-cover"
+              />
+            ) : (
+              <div className="relative w-full aspect-square rounded-[2rem] shadow-2xl bg-muted flex items-center justify-center text-muted-foreground text-sm font-semibold">
+                No Product Image
+              </div>
+            );
+          })()}
           {content.price > 0 && content.salePrice && content.salePrice < content.price && (
             <div className="absolute top-6 right-6 bg-red-600 text-white font-black px-6 py-2 rounded-full shadow-xl rotate-3">
               -{Math.round(((content.price - content.salePrice) / content.price) * 100)}% OFF
@@ -59,7 +87,7 @@ export default function ProductShowcase({ content, productShowcaseCount }: { con
                {[1,2,3,4,5].map(i => <Star key={i} className="h-4 w-4 fill-current" />)}
                <span className="text-xs font-bold text-muted-foreground ml-2">(4.9/5 Based on 120+ Reviews)</span>
             </div>
-            <h2 className="text-4xl md:text-5xl font-black tracking-tighter leading-tight text-gray-900">
+            <h2 className="text-xl md:text-2xl font-bold tracking-tight leading-snug text-foreground">
               {content.title}
             </h2>
             <div className="flex items-baseline gap-4">
@@ -70,9 +98,31 @@ export default function ProductShowcase({ content, productShowcaseCount }: { con
             </div>
           </div>
 
-          <p className="text-lg text-gray-600 leading-relaxed line-clamp-3">
-            {content.shortDescription || content.description}
-          </p>
+          {renderedDescHtml && (
+            <div className="space-y-1.5">
+              <div className="relative">
+                <div
+                  ref={descRef}
+                  className={`ProseMirror !px-0 !py-0 max-w-none text-base md:text-lg text-muted-foreground leading-relaxed ${
+                    descExpanded ? '' : 'max-h-[4.9rem] overflow-hidden'
+                  }`}
+                  dangerouslySetInnerHTML={{ __html: renderedDescHtml }}
+                />
+                {!descExpanded && descOverflows && (
+                  <div className="pointer-events-none absolute inset-x-0 bottom-0 h-6 bg-gradient-to-t from-background to-transparent" />
+                )}
+              </div>
+              {(descOverflows || descExpanded) && (
+                <button
+                  type="button"
+                  onClick={() => setDescExpanded((v) => !v)}
+                  className="text-sm font-bold text-primary hover:underline cursor-pointer"
+                >
+                  {descExpanded ? 'Show less' : 'More'}
+                </button>
+              )}
+            </div>
+          )}
 
           {Array.isArray(content.benefits) && content.benefits.length > 0 && (
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">

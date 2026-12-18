@@ -2,6 +2,7 @@ import { Metadata } from 'next';
 import { notFound } from 'next/navigation';
 import connectToDatabase from '@/lib/db';
 import LandingPage from '@/models/LandingPage';
+import Product from '@/models/Product';
 import { getCachedSettings } from '@/lib/data-fetching';
 
 // We will build these components next
@@ -46,7 +47,9 @@ export default async function PublicLandingPage({ params }: { params: Promise<{ 
     .catch(err => console.error('Failed to track view:', err));
 
   // Ensure there is always a Direct Order Form on the page (at the very bottom by default)
-  const sections = [...(page.sections || [])];
+  const sections = (page.sections || []).map((s: any) =>
+    typeof s?.toObject === 'function' ? s.toObject() : { ...s }
+  );
   const hasOrderForm = sections.some((s: any) => s.type === 'order_form');
   
   if (!hasOrderForm) {
@@ -96,6 +99,56 @@ export default async function PublicLandingPage({ params }: { params: Promise<{ 
   }
 
   const productShowcaseCount = sections.filter((s: any) => s.type === 'product_showcase').length;
+
+  // Hydrate missing product image & isFreeDelivery server-side from linked Product
+  const lpProductIds = Array.from(
+    new Set(
+      sections
+        .map((s: any) => s?.content?.productId)
+        .filter((id: any) => typeof id === 'string' && /^[0-9a-fA-F]{24}$/.test(id))
+    )
+  );
+  if (lpProductIds.length > 0) {
+    const prodDocs = await Product.find({ _id: { $in: lpProductIds } })
+      .select('_id isFreeDelivery images')
+      .lean();
+    const prodMap = new Map<string, { isFreeDelivery: boolean; firstImage: string }>(
+      prodDocs.map((p: any) => [
+        String(p._id),
+        {
+          isFreeDelivery: Boolean(p.isFreeDelivery),
+          firstImage: Array.isArray(p.images) && p.images[0] ? String(p.images[0]) : '',
+        },
+      ])
+    );
+    const isMissingImg = (u?: string) => !u || !String(u).trim() || String(u).includes('product-placeholder');
+    for (let i = 0; i < sections.length; i++) {
+      const pid = sections[i]?.content?.productId;
+      const meta = pid ? prodMap.get(String(pid)) : undefined;
+      if (meta) {
+        const curContent = sections[i].content || {};
+        const validExisting = !isMissingImg(curContent.image)
+          ? curContent.image
+          : !isMissingImg(curContent.productImage)
+          ? curContent.productImage
+          : '';
+        const fallbackImg = validExisting || meta.firstImage;
+        sections[i] = {
+          ...sections[i],
+          content: {
+            ...curContent,
+            isFreeDelivery: meta.isFreeDelivery,
+            ...(sections[i].type === 'product_showcase' && isMissingImg(curContent.image) && fallbackImg
+              ? { image: fallbackImg }
+              : {}),
+            ...(sections[i].type === 'order_form' && isMissingImg(curContent.productImage) && fallbackImg
+              ? { productImage: fallbackImg }
+              : {}),
+          },
+        };
+      }
+    }
+  }
 
   return (
     <div className="min-h-screen bg-white pb-20 md:pb-24">

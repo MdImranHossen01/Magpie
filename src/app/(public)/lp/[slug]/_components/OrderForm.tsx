@@ -85,13 +85,18 @@ function ProductSummaryCard({
   return (
     <>
       <div className="flex gap-4">
-        <div className="h-20 w-20 relative bg-slate-50 rounded-2xl overflow-hidden border border-slate-100 shrink-0">
-          <Image 
-            src={selectedProduct.productImage || '/assets/product-placeholder.webp'} 
-            alt={selectedProduct.productName || 'Product'} 
-            fill 
-            className="object-cover"
-          />
+        <div className="h-20 w-20 relative bg-slate-50 rounded-2xl overflow-hidden border border-slate-100 shrink-0 flex items-center justify-center">
+          {selectedProduct.productImage && !String(selectedProduct.productImage).includes('product-placeholder') ? (
+            <Image
+              src={selectedProduct.productImage}
+              alt={selectedProduct.productName || 'Product'}
+              fill
+              unoptimized
+              className="object-cover"
+            />
+          ) : (
+            <ShoppingCart className="h-6 w-6 text-muted-foreground/50" />
+          )}
         </div>
         <div className="flex-1 space-y-1">
           <h3 className="font-bold text-slate-800 dark:text-zinc-100 text-sm leading-tight line-clamp-2">
