@@ -13,7 +13,7 @@ import { Badge } from '@/components/ui/badge';
 import { Separator } from '@/components/ui/separator';
 import { Button } from '@/components/ui/button';
 import { 
-  Loader2, Mail, Phone, MapPin, CreditCard, Calendar, Truck, 
+  Loader2, Mail, Phone, MapPin, CreditCard, Calendar, Truck, Copy,
   Printer, ExternalLink, Edit, X, MessageSquare, Lock, Tag, Trash2, Store, PlusCircle, Package
 } from 'lucide-react';
 import { format, isValid } from 'date-fns';
@@ -99,6 +99,10 @@ function getOrderSellingStore(order: any) {
   };
 }
 
+let cachedResellerDialogSettings: any = null;
+let cachedResellerDialogSettingsAt = 0;
+const SETTINGS_CACHE_TTL_MS = 30 * 60 * 1000;
+
 export default function ResellerOrderDetailsDialog({
   orderId,
   open,
@@ -176,9 +180,11 @@ export default function ResellerOrderDetailsDialog({
     const fetchData = async () => {
       setLoading(true);
       try {
+        const now = Date.now();
+        const hasFreshSettings = cachedResellerDialogSettings && now - cachedResellerDialogSettingsAt < SETTINGS_CACHE_TTL_MS;
         const [orderRes, settingsRes] = await Promise.all([
           fetch(`/api/reseller/orders/${orderId}`, { signal: controller.signal }),
-          fetch(`/api/settings`, { signal: controller.signal })
+          hasFreshSettings ? Promise.resolve(null) : fetch(`/api/settings`, { signal: controller.signal })
         ]);
 
         if (!orderRes.ok) {
@@ -189,10 +195,21 @@ export default function ResellerOrderDetailsDialog({
 
         const orderData = await orderRes.json();
         setOrder(orderData);
+        if (orderData?.fraudCheck) {
+          setFraudData(orderData.fraudCheck);
+        } else if (orderData?.customer?.phone) {
+          fetchFraudData(orderData.customer.phone);
+        }
 
-        if (settingsRes.ok) {
+        if (hasFreshSettings) {
+          setSettings(cachedResellerDialogSettings);
+        } else if (settingsRes && settingsRes.ok) {
           const settingsData = await settingsRes.json().catch(() => null);
-          setSettings(settingsData);
+          if (settingsData) {
+            cachedResellerDialogSettings = settingsData;
+            cachedResellerDialogSettingsAt = Date.now();
+            setSettings(settingsData);
+          }
         }
         
         setEditForm({
@@ -224,10 +241,6 @@ export default function ResellerOrderDetailsDialog({
           status: orderData.status || 'Order Placed',
           paymentStatus: orderData.paymentStatus || 'Pending',
         });
-
-        if (orderData?.customer?.phone) {
-          fetchFraudData(orderData.customer.phone);
-        }
       } catch (error: any) {
         if (error.name !== 'AbortError') {
           console.error('Fetch error:', error);
@@ -381,7 +394,7 @@ export default function ResellerOrderDetailsDialog({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="sm:max-w-[720px] max-h-[90vh] overflow-y-auto">
+      <DialogContent className="w-[calc(100vw-1rem)] max-w-[calc(100vw-1rem)] sm:max-w-[720px] max-h-[90vh] overflow-y-auto overflow-x-hidden p-4 sm:p-6">
         <DialogHeader>
           <div className="flex items-center justify-between pr-6">
             <DialogTitle className="text-xl font-bold">
@@ -1082,33 +1095,73 @@ export default function ResellerOrderDetailsDialog({
                   <span>Shipping Management</span>
                 </h3>
                 
-                {order.shippingDetails?.trackingId ? (
-                  <div className="bg-primary/5 border border-primary/10 rounded-lg p-4 space-y-3">
-                    <div className="flex justify-between items-start">
-                      <div>
+                {order.shippingDetails?.trackingId || order.shippingDetails?.consignmentId ? (
+                  <div className="bg-primary/5 border border-primary/10 rounded-lg p-3 sm:p-4 space-y-3">
+                    <div className="flex justify-between items-start gap-2 flex-wrap">
+                      <div className="min-w-0">
                         <p className="text-xs text-muted-foreground">Courier Service</p>
                         <p className="font-bold text-sm">{order.shippingDetails.courierName}</p>
                       </div>
-                      <Badge variant="outline" className="bg-white">
+                      <Badge variant="outline" className="bg-background shrink-0">
                         {order.shippingDetails.courierStatus || 'Processing'}
                       </Badge>
                     </div>
-                    <div className="flex justify-between items-center">
-                      <div>
-                        <p className="text-xs text-muted-foreground">Tracking ID</p>
-                        <code className="text-sm font-mono font-bold">{order.shippingDetails.trackingId}</code>
-                      </div>
-                      {order.shippingDetails.trackingUrl && (
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1 border-t border-primary/10">
+                      {order.shippingDetails.trackingId && (
+                        <div className="min-w-0">
+                          <p className="text-xs text-muted-foreground">Tracking ID</p>
+                          <div className="flex items-center gap-1.5 mt-0.5">
+                            <code className="text-xs sm:text-sm font-mono font-bold break-all">
+                              {order.shippingDetails.trackingId}
+                            </code>
+                            <button
+                              type="button"
+                              onClick={() => {
+                                navigator.clipboard.writeText(order.shippingDetails.trackingId);
+                                toast.success('Tracking ID copied');
+                              }}
+                              className="p-1 rounded hover:bg-primary/10 text-muted-foreground hover:text-primary transition-colors shrink-0"
+                              title="Copy Tracking ID"
+                            >
+                              <Copy className="h-3.5 w-3.5" />
+                            </button>
+                          </div>
+                        </div>
+                      )}
+                      {order.shippingDetails.consignmentId && (
+                        <div className="min-w-0">
+                          <p className="text-xs text-muted-foreground">Consignment ID</p>
+                          <div className="flex items-center gap-1.5 mt-0.5">
+                            <code className="text-xs sm:text-sm font-mono font-bold break-all">
+                              {order.shippingDetails.consignmentId}
+                            </code>
+                            <button
+                              type="button"
+                              onClick={() => {
+                                navigator.clipboard.writeText(order.shippingDetails.consignmentId);
+                                toast.success('Consignment ID copied');
+                              }}
+                              className="p-1 rounded hover:bg-primary/10 text-muted-foreground hover:text-primary transition-colors shrink-0"
+                              title="Copy Consignment ID"
+                            >
+                              <Copy className="h-3.5 w-3.5" />
+                            </button>
+                          </div>
+                        </div>
+                      )}
+                    </div>
+                    {order.shippingDetails.trackingUrl && (
+                      <div className="pt-1">
                         <a 
                           href={order.shippingDetails.trackingUrl} 
                           target="_blank" 
                           rel="noreferrer"
-                          className="text-xs font-bold text-primary hover:underline flex items-center gap-1"
+                          className="text-xs font-bold text-primary hover:underline inline-flex items-center gap-1"
                         >
                           Track Status <ExternalLink className="h-3 w-3" />
                         </a>
-                      )}
-                    </div>
+                      </div>
+                    )}
                   </div>
                 ) : (
                   <div className="flex flex-col gap-3">
@@ -1121,52 +1174,52 @@ export default function ResellerOrderDetailsDialog({
                         ) : (
                           <>
                             {/* Courier Selection Tabs */}
-                            <div className="flex items-center gap-2 p-1 bg-muted/40 rounded-xl border border-border">
+                            <div className="grid grid-cols-3 gap-1.5 p-1 bg-muted/40 rounded-xl border border-border">
                               <button
                                 type="button"
                                 onClick={() => setSelectedCourier('steadfast')}
-                                className={`flex-1 py-2 px-3 rounded-lg text-xs font-bold transition-all flex items-center justify-center gap-1.5 ${
+                                className={`py-2 px-1.5 sm:px-3 rounded-lg text-[11px] sm:text-xs font-bold transition-all flex flex-wrap items-center justify-center gap-1 min-w-0 ${
                                   selectedCourier === 'steadfast'
                                     ? 'bg-primary text-primary-foreground shadow-xs'
                                     : 'text-muted-foreground hover:text-foreground hover:bg-muted/60'
                                 }`}
                               >
-                                <Truck className="h-3.5 w-3.5" />
-                                Steadfast
+                                <Truck className="h-3.5 w-3.5 shrink-0" />
+                                <span className="truncate">Steadfast</span>
                                 {!isSteadfastConfigured && (
-                                  <span className="text-[9px] bg-red-100 text-red-700 px-1.5 py-0.2 rounded-full font-normal">Unconfigured</span>
+                                  <span className="text-[9px] bg-red-100 text-red-700 px-1 py-0.2 rounded-full font-normal">Unconfigured</span>
                                 )}
                               </button>
 
                               <button
                                 type="button"
                                 onClick={() => setSelectedCourier('pathao')}
-                                className={`flex-1 py-2 px-3 rounded-lg text-xs font-bold transition-all flex items-center justify-center gap-1.5 ${
+                                className={`py-2 px-1.5 sm:px-3 rounded-lg text-[11px] sm:text-xs font-bold transition-all flex flex-wrap items-center justify-center gap-1 min-w-0 ${
                                   selectedCourier === 'pathao'
                                     ? 'bg-primary text-primary-foreground shadow-xs'
                                     : 'text-muted-foreground hover:text-foreground hover:bg-muted/60'
                                 }`}
                               >
-                                <Truck className="h-3.5 w-3.5 text-rose-500" />
-                                Pathao
+                                <Truck className="h-3.5 w-3.5 text-rose-500 shrink-0" />
+                                <span className="truncate">Pathao</span>
                                 {!isPathaoConfigured && (
-                                  <span className="text-[9px] bg-red-100 text-red-700 px-1.5 py-0.2 rounded-full font-normal">Unconfigured</span>
+                                  <span className="text-[9px] bg-red-100 text-red-700 px-1 py-0.2 rounded-full font-normal">Unconfigured</span>
                                 )}
                               </button>
 
                               <button
                                 type="button"
                                 onClick={() => setSelectedCourier('redx')}
-                                className={`flex-1 py-2 px-3 rounded-lg text-xs font-bold transition-all flex items-center justify-center gap-1.5 ${
+                                className={`py-2 px-1.5 sm:px-3 rounded-lg text-[11px] sm:text-xs font-bold transition-all flex flex-wrap items-center justify-center gap-1 min-w-0 ${
                                   selectedCourier === 'redx'
                                     ? 'bg-primary text-primary-foreground shadow-xs'
                                     : 'text-muted-foreground hover:text-foreground hover:bg-muted/60'
                                 }`}
                               >
-                                <Truck className="h-3.5 w-3.5 text-red-500" />
-                                RedX
+                                <Truck className="h-3.5 w-3.5 text-red-500 shrink-0" />
+                                <span className="truncate">RedX</span>
                                 {!isRedxConfigured && (
-                                  <span className="text-[9px] bg-red-100 text-red-700 px-1.5 py-0.2 rounded-full font-normal">Unconfigured</span>
+                                  <span className="text-[9px] bg-red-100 text-red-700 px-1 py-0.2 rounded-full font-normal">Unconfigured</span>
                                 )}
                               </button>
                             </div>

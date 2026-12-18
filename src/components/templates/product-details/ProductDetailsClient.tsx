@@ -51,6 +51,7 @@ import {
 import { fbEvent } from '@/lib/fpixel';
 import { ttEvent } from '@/lib/tiktok';
 import { validateAndAddToCart } from '@/lib/cart-seller';
+import { useSettings } from '@/components/SettingsProvider';
 
 const CURRENCY_SYMBOL = '৳';
 
@@ -80,7 +81,8 @@ export default function ProductDetailsClient({ product }: ProductDetailsClientPr
   const [eligibility, setEligibility] = useState<any>(null);
   const [activeTab, setActiveTab] = useState('description');
   const [isShareOpen, setIsShareOpen] = useState(false);
-  const [whatsappNumber, setWhatsappNumber] = useState<string | null>(null);
+  const settings = useSettings();
+  const whatsappNumber = settings?.socialLinks?.whatsapp || null;
 
   // Derive available options from variants
   const uniqueColors = useMemo(() =>
@@ -182,21 +184,6 @@ export default function ProductDetailsClient({ product }: ProductDetailsClientPr
     checkEligibility();
     return () => controller.abort();
   }, [product?._id, session]);
-
-  useEffect(() => {
-    const fetchSettings = async () => {
-      try {
-        const res = await fetch('/api/settings');
-        if (res.ok) {
-          const data = await res.json();
-          setWhatsappNumber(data.socialLinks?.whatsapp || null);
-        }
-      } catch (err) {
-        console.error('Error fetching settings:', err);
-      }
-    };
-    fetchSettings();
-  }, []);
 
   const handleWriteReview = () => {
     setActiveTab('reviews');

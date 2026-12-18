@@ -66,6 +66,7 @@ export async function POST(request: NextRequest) {
       salePrice,
       purchasePrice,
       stock,
+      weight,
       isShared,
       metaTitle,
       metaDescription,
@@ -80,6 +81,8 @@ export async function POST(request: NextRequest) {
     const numSalePrice = salePrice !== undefined && salePrice !== '' ? Number(salePrice) : undefined;
     const numPurchasePrice = Number(purchasePrice || 0);
     const numStock = Number(stock || 0);
+    const parsedWeight = parseFloat(weight);
+    const numWeight = Number.isFinite(parsedWeight) && parsedWeight > 0 ? parsedWeight : undefined;
     const numDiscountRate = discountRate !== undefined && discountRate !== '' ? Number(discountRate) : undefined;
 
     const currentSlug = slug || slugify(name);
@@ -105,9 +108,15 @@ export async function POST(request: NextRequest) {
         purchasePrice: vPurchase,
         resellerPrice: vResellerPrice,
         stock: Number.isFinite(parseInt(v.stock, 10)) ? parseInt(v.stock, 10) : 0,
+        weight: Number.isFinite(parseFloat(v.weight)) && parseFloat(v.weight) > 0 ? parseFloat(v.weight) : undefined,
         discountRate: Number.isFinite(parseFloat(v.discountRate)) ? parseFloat(v.discountRate) : undefined,
       };
     });
+
+    const derivedWeight =
+      coercedVariants.length > 0
+        ? coercedVariants.find((v: any) => v.weight !== undefined)?.weight
+        : numWeight;
 
     // Create the Product document
     const product = await Product.create({
@@ -122,6 +131,7 @@ export async function POST(request: NextRequest) {
       sku,
       barcode: barcode?.trim() || undefined,
       stock: numStock,
+      weight: derivedWeight,
       categories: categories || [],
       tags: tags || [],
       images: images || [],
@@ -222,6 +232,7 @@ export async function PATCH(request: NextRequest) {
       salePrice,
       purchasePrice,
       stock,
+      weight,
       isShared,
       metaTitle,
       metaDescription,
@@ -268,6 +279,7 @@ export async function PATCH(request: NextRequest) {
           purchasePrice: vPurchase,
           resellerPrice: vResellerPrice,
           stock: Number.isFinite(parseInt(v.stock, 10)) ? parseInt(v.stock, 10) : 0,
+          weight: Number.isFinite(parseFloat(v.weight)) && parseFloat(v.weight) > 0 ? parseFloat(v.weight) : undefined,
           discountRate: Number.isFinite(parseFloat(v.discountRate)) ? parseFloat(v.discountRate) : undefined,
         };
       });
@@ -285,6 +297,14 @@ export async function PATCH(request: NextRequest) {
     }
     if (discountRate !== undefined) product.discountRate = discountRate !== '' ? Number(discountRate) : undefined;
     if (stock !== undefined) product.stock = Number(stock);
+    if (weight !== undefined || variants !== undefined) {
+      if (Array.isArray(product.variants) && product.variants.length > 0) {
+        product.weight = product.variants.find((v: any) => v.weight !== undefined)?.weight;
+      } else if (weight !== undefined) {
+        const w = parseFloat(weight);
+        product.weight = Number.isFinite(w) && w > 0 ? w : undefined;
+      }
+    }
     if (isShared !== undefined) product.isShared = Boolean(isShared);
 
     await product.save();

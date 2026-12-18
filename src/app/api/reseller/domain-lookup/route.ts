@@ -39,13 +39,27 @@ export async function GET(request: NextRequest) {
     }
 
     if (reseller && (reseller as any).subdomain) {
-      return NextResponse.json({
-        found: true,
-        subdomain: (reseller as any).subdomain,
-      });
+      return NextResponse.json(
+        {
+          found: true,
+          subdomain: (reseller as any).subdomain,
+        },
+        {
+          headers: {
+            'Cache-Control': 'public, s-maxage=86400, stale-while-revalidate=31536000',
+          },
+        }
+      );
     }
 
-    return NextResponse.json({ found: false });
+    return NextResponse.json(
+      { found: false },
+      {
+        headers: {
+          'Cache-Control': 'public, s-maxage=60, stale-while-revalidate=300',
+        },
+      }
+    );
   } catch (error: any) {
     console.error('Domain lookup error:', error);
     return NextResponse.json({ found: false, error: error.message }, { status: 500 });

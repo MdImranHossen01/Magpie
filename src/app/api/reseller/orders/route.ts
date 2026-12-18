@@ -1,7 +1,8 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
-import { NextRequest, NextResponse } from 'next/server';
+import { NextRequest, NextResponse, after } from 'next/server';
 import { auth } from '@/auth';
 import dbConnect from '@/lib/db';
+import { attachFraudCheckToOrders, ensureFraudCheckCached } from '@/lib/fraudCheck';
 import ResellerOrder from '@/models/ResellerOrder';
 import Order from '@/models/Order';
 import Reseller from '@/models/Reseller';
@@ -304,7 +305,8 @@ export async function GET(request: NextRequest) {
     });
     statusCounts.paid = paidOrdersCount;
 
-    return NextResponse.json({ orders: processedOrders, total, page, limit, statusCounts });
+    const enrichedOrders = await attachFraudCheckToOrders(processedOrders);
+    return NextResponse.json({ orders: enrichedOrders, total, page, limit, statusCounts });
   } catch (error: any) {
     return NextResponse.json({ error: error.message }, { status: 500 });
   }
@@ -846,6 +848,10 @@ export async function POST(request: NextRequest) {
     } catch (notifErr) {
       console.error('[Manual Order Notif Error]', notifErr);
     }
+
+    after(async () => {
+      await ensureFraudCheckCached(customerPhone);
+    });
 
     return NextResponse.json({
       success: true,

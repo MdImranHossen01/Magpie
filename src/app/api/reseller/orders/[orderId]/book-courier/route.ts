@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import mongoose from 'mongoose';
 import Order from '@/models/Order';
+import '@/models/Product';
 import ResellerOrder from '@/models/ResellerOrder';
 import GlobalSettings from '@/models/GlobalSettings';
 import Reseller from '@/models/Reseller';
@@ -9,6 +10,47 @@ import { PathaoProvider } from '@/lib/shipping/providers/pathao';
 import { RedXProvider } from '@/lib/shipping/providers/redx';
 import { auth } from '@/auth';
 import connectToDatabase from '@/lib/db';
+
+function computeResellerOrderWeight(
+  items: Array<{
+    quantity?: number;
+    color?: string;
+    size?: string;
+    productId?: { weight?: number; variants?: Array<{ color?: string; size?: string; weight?: number }> } | unknown;
+  }> = []
+): number {
+  let total = 0;
+  let hasExplicitWeight = false;
+  for (const item of items) {
+    const qty = Math.max(1, Number(item.quantity) || 1);
+    const prod =
+      item.productId && typeof item.productId === 'object'
+        ? (item.productId as { weight?: number; variants?: Array<{ color?: string; size?: string; weight?: number }> })
+        : null;
+    let unitWeight: number | undefined;
+    if (prod && Array.isArray(prod.variants) && prod.variants.length > 0) {
+      const matched = prod.variants.find(
+        (v) =>
+          (!item.color || String(v.color || '').trim().toLowerCase() === String(item.color).trim().toLowerCase()) &&
+          (!item.size || String(v.size || '').trim().toLowerCase() === String(item.size).trim().toLowerCase())
+      );
+      if (matched && Number(matched.weight) > 0) {
+        unitWeight = Number(matched.weight);
+      }
+    }
+    if (unitWeight === undefined && prod && Number(prod.weight) > 0) {
+      unitWeight = Number(prod.weight);
+    }
+    if (unitWeight !== undefined && unitWeight > 0) {
+      hasExplicitWeight = true;
+      total += unitWeight * qty;
+    } else {
+      total += 0.5 * qty;
+    }
+  }
+  if (!hasExplicitWeight || total <= 0) return 0.5;
+  return Math.round(total * 100) / 100;
+}
 
 async function getResellerId(userId: string) {
   await connectToDatabase();
@@ -37,7 +79,7 @@ export async function POST(
     // Fetch the reseller order and populate the mother products to check uploadedBy
     const resellerOrder = await ResellerOrder.findOne({ _id: orderId, resellerId }).populate({
       path: 'items.productId',
-      select: 'uploadedBy'
+      select: 'uploadedBy weight variants'
     });
 
     if (!resellerOrder) {
@@ -226,7 +268,7 @@ export async function POST(
       city_id: body.city_id || 1,
       zone_id: body.zone_id || 1,
       area_id: body.area_id || 1,
-      item_weight: body.item_weight || body.weight || 0.5,
+      item_weight: Number(body.item_weight || body.weight) > 0 ? Number(body.item_weight || body.weight) : computeResellerOrderWeight(resellerOrder.items),
     };
 
     let provider: any = null;

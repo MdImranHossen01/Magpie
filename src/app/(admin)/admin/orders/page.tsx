@@ -69,12 +69,34 @@ import { printStickerInvoice } from '@/lib/sticker-generator';
 const fraudCache: { [phone: string]: { success_ratio: number; total_parcel: number } | null } = {};
 const fraudPendingRequests: { [phone: string]: Promise<any> | null } = {};
 
-function FraudCheckBadge({ phone }: { phone?: string }) {
-  const [data, setData] = useState<any>(null);
+function FraudCheckBadge({ phone, initialData }: { phone?: string; initialData?: any }) {
+  const [data, setData] = useState<any>(() => {
+    if (initialData?.status === 'success' && initialData?.data?.summary) {
+      const summary = initialData.data.summary;
+      const total = Number(summary.total_parcel) || 0;
+      const delivered = Number(summary.success_parcel) || 0;
+      const calculatedRatio = total > 0 ? Math.round((delivered / total) * 1000) / 10 : (summary.success_ratio || 0);
+      const parsed = { success_ratio: calculatedRatio, total_parcel: total };
+      if (phone) fraudCache[phone] = parsed;
+      return parsed;
+    }
+    return phone && fraudCache[phone] !== undefined ? fraudCache[phone] : null;
+  });
   const [loading, setLoading] = useState(false);
 
   useEffect(() => {
     if (!phone) return;
+
+    if (initialData?.status === 'success' && initialData?.data?.summary) {
+      const summary = initialData.data.summary;
+      const total = Number(summary.total_parcel) || 0;
+      const delivered = Number(summary.success_parcel) || 0;
+      const calculatedRatio = total > 0 ? Math.round((delivered / total) * 1000) / 10 : (summary.success_ratio || 0);
+      const parsed = { success_ratio: calculatedRatio, total_parcel: total };
+      fraudCache[phone] = parsed;
+      setData(parsed);
+      return;
+    }
 
     if (fraudCache[phone] !== undefined) {
       setData(fraudCache[phone]);
@@ -1207,7 +1229,7 @@ function OrdersContent() {
                           </div>
                           {order.shippingAddress?.phone && (
                             <div className="mt-0.5">
-                              <FraudCheckBadge phone={order.shippingAddress.phone} />
+                              <FraudCheckBadge phone={order.shippingAddress.phone} initialData={order.fraudCheck} />
                             </div>
                           )}
                           <span className="text-muted-foreground text-xs truncate max-w-[170px]">{order.user?.email || 'No Email'}</span>
@@ -1343,7 +1365,63 @@ function OrdersContent() {
                         )}
                       </div>
                     </TableCell>
-                    <TableCell>{getStatusBadge(order.status)}</TableCell>
+                    <TableCell>
+                      <div className="flex flex-col items-start gap-1">
+                        {getStatusBadge(order.status)}
+                        {(order.shippingDetails?.trackingId || order.shippingDetails?.consignmentId) && (
+                          <div className="mt-1 flex flex-col gap-0.5 text-[10px] bg-muted/50 border border-border/60 rounded-md px-2 py-1 max-w-[190px]">
+                            {order.shippingDetails.courierName && (
+                              <span className="font-bold text-foreground flex items-center gap-1">
+                                <Truck className="h-2.5 w-2.5 text-primary shrink-0" />
+                                {order.shippingDetails.courierName}
+                              </span>
+                            )}
+                            {order.shippingDetails.trackingId && (
+                              <div className="flex items-center gap-1 text-muted-foreground">
+                                <span className="shrink-0">TRK:</span>
+                                <code className="font-mono font-semibold text-foreground truncate" title={order.shippingDetails.trackingId}>
+                                  {order.shippingDetails.trackingId}
+                                </code>
+                                <button
+                                  type="button"
+                                  onClick={() => {
+                                    navigator.clipboard?.writeText(String(order.shippingDetails.trackingId)).then(
+                                      () => toast.success('Tracking ID copied!'),
+                                      () => toast.error('Failed to copy')
+                                    );
+                                  }}
+                                  className="hover:text-primary shrink-0"
+                                  title="Copy Tracking ID"
+                                >
+                                  <Copy className="h-2.5 w-2.5" />
+                                </button>
+                              </div>
+                            )}
+                            {order.shippingDetails.consignmentId && (
+                              <div className="flex items-center gap-1 text-muted-foreground">
+                                <span className="shrink-0">CID:</span>
+                                <code className="font-mono font-semibold text-foreground truncate" title={String(order.shippingDetails.consignmentId)}>
+                                  {order.shippingDetails.consignmentId}
+                                </code>
+                                <button
+                                  type="button"
+                                  onClick={() => {
+                                    navigator.clipboard?.writeText(String(order.shippingDetails.consignmentId)).then(
+                                      () => toast.success('Consignment ID copied!'),
+                                      () => toast.error('Failed to copy')
+                                    );
+                                  }}
+                                  className="hover:text-primary shrink-0"
+                                  title="Copy Consignment ID"
+                                >
+                                  <Copy className="h-2.5 w-2.5" />
+                                </button>
+                              </div>
+                            )}
+                          </div>
+                        )}
+                      </div>
+                    </TableCell>
                     <TableCell className="text-right">
                       <div className="flex items-center justify-end gap-1.5">
                         {order.paymentMethod === 'Manual' && order.paymentStatus === 'Pending' && order.status !== 'Cancelled' && (
@@ -1612,6 +1690,68 @@ function OrdersContent() {
                   {order.systemNote && (
                     <div className="text-[9px] bg-muted/60 text-muted-foreground px-1.5 py-0.5 rounded border border-border font-mono truncate">
                       ⚙️ {order.systemNote}
+                    </div>
+                  )}
+
+                  {(order.shippingDetails?.trackingId || order.shippingDetails?.consignmentId) && (
+                    <div className="rounded-lg bg-primary/5 border border-primary/15 px-2.5 py-2 space-y-1 text-[11px]">
+                      <div className="flex items-center justify-between gap-2">
+                        <span className="font-bold text-foreground flex items-center gap-1.5">
+                          <Truck className="h-3.5 w-3.5 text-primary shrink-0" />
+                          {order.shippingDetails.courierName || 'Courier'}
+                        </span>
+                        {order.shippingDetails.courierStatus && (
+                          <Badge variant="outline" className="text-[9px] px-1.5 py-0 h-4 bg-background">
+                            {order.shippingDetails.courierStatus}
+                          </Badge>
+                        )}
+                      </div>
+                      {order.shippingDetails.trackingId && (
+                        <div className="flex items-center justify-between gap-2 text-muted-foreground">
+                          <span className="shrink-0">Tracking ID</span>
+                          <div className="flex items-center gap-1 min-w-0">
+                            <code className="font-mono font-bold text-foreground truncate">
+                              {order.shippingDetails.trackingId}
+                            </code>
+                            <button
+                              type="button"
+                              onClick={() => {
+                                navigator.clipboard?.writeText(String(order.shippingDetails.trackingId)).then(
+                                  () => toast.success('Tracking ID copied!'),
+                                  () => toast.error('Failed to copy')
+                                );
+                              }}
+                              className="p-0.5 hover:text-primary shrink-0"
+                              title="Copy Tracking ID"
+                            >
+                              <Copy className="h-3 w-3" />
+                            </button>
+                          </div>
+                        </div>
+                      )}
+                      {order.shippingDetails.consignmentId && (
+                        <div className="flex items-center justify-between gap-2 text-muted-foreground">
+                          <span className="shrink-0">Consignment ID</span>
+                          <div className="flex items-center gap-1 min-w-0">
+                            <code className="font-mono font-bold text-foreground truncate">
+                              {order.shippingDetails.consignmentId}
+                            </code>
+                            <button
+                              type="button"
+                              onClick={() => {
+                                navigator.clipboard?.writeText(String(order.shippingDetails.consignmentId)).then(
+                                  () => toast.success('Consignment ID copied!'),
+                                  () => toast.error('Failed to copy')
+                                );
+                              }}
+                              className="p-0.5 hover:text-primary shrink-0"
+                              title="Copy Consignment ID"
+                            >
+                              <Copy className="h-3 w-3" />
+                            </button>
+                          </div>
+                        </div>
+                      )}
                     </div>
                   )}
 

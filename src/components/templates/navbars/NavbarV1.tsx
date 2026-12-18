@@ -3,6 +3,7 @@
 import { BecomeResellerButton } from '@/components/storefront/BecomeResellerButton';
 import React, { useState, useEffect, useRef } from 'react';
 import { useRouter, usePathname } from 'next/navigation';
+import { fetchCachedJson } from '@/lib/clientFetchCache';
 import Link from 'next/link';
 import Image from 'next/image';
 import {
@@ -169,19 +170,11 @@ export default function NavbarV1({ initialCategories = [], initialBrands = [] }:
     const controller = new AbortController();
 
     if (status === 'authenticated') {
-      fetch('/api/user/profile', { signal: controller.signal })
-        .then(res => {
-          if (!res.ok) return null;
-          return res.json();
-        })
+      fetchCachedJson('/api/user/profile')
         .then(data => {
           if (isMounted && data) setProfile(data);
         })
-        .catch(err => {
-          if (err.name !== 'AbortError') {
-            console.warn('Could not load user profile data');
-          }
-        });
+        .catch(() => {});
     } else {
       const timer = setTimeout(() => {
         if (isMounted) {

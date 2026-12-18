@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { auth } from '@/auth';
 import dbConnect from '@/lib/db';
+import { getCachedFraudCheck } from '@/lib/fraudCheck';
 import ResellerOrder from '@/models/ResellerOrder';
 import Reseller from '@/models/Reseller';
 import Order from '@/models/Order';
@@ -203,6 +204,8 @@ export async function GET(
       }
     }
 
+    const fraudCheck = await getCachedFraudCheck((order as any)?.customer?.phone);
+
     return NextResponse.json({
       ...order,
       items: finalItems,
@@ -212,6 +215,7 @@ export async function GET(
       disbursement,
       fullOrderValue: finalOrderValue,
       sellingStore: sellingStoreInfo,
+      fraudCheck,
     });
   } catch (error: any) {
     console.error('Error fetching reseller order:', error);

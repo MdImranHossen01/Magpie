@@ -78,7 +78,7 @@ export async function PUT(
     // Whitelist allowed fields to prevent mass-assignment
     const allowedFields = [
       'name', 'slug', 'description', 'price', 'salePrice', 'purchasePrice', 'resellerPrice', 'discountRate',
-      'sku', 'barcode', 'stock', 'categories', 'brand', 'tags', 'images', 'batches',
+      'sku', 'barcode', 'stock', 'weight', 'categories', 'brand', 'tags', 'images', 'batches',
       'attributes', 'variants', 'isFeatured', 'isNewArrival', 'isFlashSale', 'isPublished', 'isShared', 'isMotherProduct', 'isApprovedByAdmin', 'deliveryCharge',
       'metaTitle', 'metaDescription', 'videoUrl'
     ];
@@ -105,12 +105,15 @@ export async function PUT(
         }
 
         // Numeric coercion for main fields
-        if (['price', 'salePrice', 'purchasePrice', 'resellerPrice', 'stock', 'discountRate'].includes(key)) {
+        if (['price', 'salePrice', 'purchasePrice', 'resellerPrice', 'stock', 'discountRate', 'weight'].includes(key)) {
           if (value === '' || value === undefined || value === null) {
-            value = (key === 'salePrice' || key === 'purchasePrice' || key === 'resellerPrice' || key === 'discountRate') ? undefined : 0;
+            value = (key === 'salePrice' || key === 'purchasePrice' || key === 'resellerPrice' || key === 'discountRate' || key === 'weight') ? undefined : 0;
           } else {
             const parsed = key === 'stock' ? parseInt(value, 10) : parseFloat(value);
-            value = Number.isFinite(parsed) ? parsed : ((key === 'salePrice' || key === 'purchasePrice' || key === 'resellerPrice' || key === 'discountRate') ? undefined : 0);
+            value = Number.isFinite(parsed) ? parsed : ((key === 'salePrice' || key === 'purchasePrice' || key === 'resellerPrice' || key === 'discountRate' || key === 'weight') ? undefined : 0);
+          }
+          if (key === 'weight' && typeof value === 'number' && value <= 0) {
+            value = undefined;
           }
           // Strict Rule: If salePrice <= 0, treat as NO DISCOUNT
           if (key === 'salePrice' && typeof value === 'number' && value <= 0) {
@@ -143,6 +146,7 @@ export async function PUT(
               resellerPrice: Number.isFinite(parseFloat(v.resellerPrice)) ? parseFloat(v.resellerPrice) : undefined,
               salePrice: vSalePrice,
               stock: Number.isFinite(parseInt(v.stock, 10)) ? parseInt(v.stock, 10) : 0,
+              weight: Number.isFinite(parseFloat(v.weight)) && parseFloat(v.weight) > 0 ? parseFloat(v.weight) : undefined,
               discountRate: vDiscountRate,
               batches: Array.isArray(v.batches) ? v.batches.map((b: any) => ({
                 batchNumber: b.batchNumber,

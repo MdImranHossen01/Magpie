@@ -2,8 +2,50 @@ import { NextRequest, NextResponse } from 'next/server';
 import { auth } from '@/auth';
 import connectToDatabase from '@/lib/db';
 import Order from '@/models/Order';
+import '@/models/Product';
 import GlobalSettings from '@/models/GlobalSettings';
 import { PathaoProvider } from '@/lib/shipping/providers/pathao';
+
+function computeOrderWeight(
+  items: Array<{
+    quantity?: number;
+    color?: string;
+    size?: string;
+    product?: { weight?: number; variants?: Array<{ color?: string; size?: string; weight?: number }> } | unknown;
+  }> = []
+): number {
+  let total = 0;
+  let hasExplicitWeight = false;
+  for (const item of items) {
+    const qty = Math.max(1, Number(item.quantity) || 1);
+    const prod =
+      item.product && typeof item.product === 'object'
+        ? (item.product as { weight?: number; variants?: Array<{ color?: string; size?: string; weight?: number }> })
+        : null;
+    let unitWeight: number | undefined;
+    if (prod && Array.isArray(prod.variants) && prod.variants.length > 0) {
+      const matched = prod.variants.find(
+        (v) =>
+          (!item.color || String(v.color || '').trim().toLowerCase() === String(item.color).trim().toLowerCase()) &&
+          (!item.size || String(v.size || '').trim().toLowerCase() === String(item.size).trim().toLowerCase())
+      );
+      if (matched && Number(matched.weight) > 0) {
+        unitWeight = Number(matched.weight);
+      }
+    }
+    if (unitWeight === undefined && prod && Number(prod.weight) > 0) {
+      unitWeight = Number(prod.weight);
+    }
+    if (unitWeight !== undefined && unitWeight > 0) {
+      hasExplicitWeight = true;
+      total += unitWeight * qty;
+    } else {
+      total += 0.5 * qty;
+    }
+  }
+  if (!hasExplicitWeight || total <= 0) return 0.5;
+  return Math.round(total * 100) / 100;
+}
 
 export async function GET(req: NextRequest) {
   try {
@@ -93,7 +135,7 @@ export async function POST(req: NextRequest) {
 
     for (const orderId of orderIds) {
       try {
-        const order = await Order.findById(orderId);
+        const order = await Order.findById(orderId).populate('items.product', 'weight variants');
         if (!order) {
           results.push({ id: orderId, success: false, message: 'Order not found' });
           continue;
@@ -129,7 +171,7 @@ export async function POST(req: NextRequest) {
           city_id: city_id || 1,
           zone_id: zone_id || 1,
           area_id: area_id,
-          item_weight: weight || 0.5,
+          item_weight: Number(weight) > 0 ? Number(weight) : computeOrderWeight(order.items),
           item_quantity: (order.items || []).reduce((acc: number, i: any) => acc + (i.quantity || 1), 0) || 1,
           item_description: itemsSummary.slice(0, 100) || 'Parcel',
         };

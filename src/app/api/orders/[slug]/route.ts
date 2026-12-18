@@ -2,6 +2,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import mongoose from 'mongoose';
 import connectToDatabase from '@/lib/db';
+import { getCachedFraudCheck } from '@/lib/fraudCheck';
 import Order from '@/models/Order';
 import User from '@/models/User';
 import GlobalSettings from '@/models/GlobalSettings';
@@ -256,6 +257,10 @@ export async function GET(
       } catch (revErr) {
         console.error('Error enriching order items with reviews:', revErr);
       }
+    }
+
+    if (isAdmin && orderObj?.shippingAddress?.phone) {
+      orderObj.fraudCheck = await getCachedFraudCheck(orderObj.shippingAddress.phone);
     }
 
     return NextResponse.json(orderObj);

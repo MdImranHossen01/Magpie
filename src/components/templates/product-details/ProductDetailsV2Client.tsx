@@ -18,6 +18,7 @@ import ShareDialog from '@/components/storefront/ShareDialog';
 import { fbEvent } from '@/lib/fpixel';
 import { ttEvent } from '@/lib/tiktok';
 import { validateAndAddToCart } from '@/lib/cart-seller';
+import { useSettings } from '@/components/SettingsProvider';
 import ProductVideoThumbnailModal from '@/components/storefront/ProductVideoThumbnailModal';
 
 interface ProductDetailsV2ClientProps {
@@ -42,7 +43,8 @@ export default function ProductDetailsV2Client({ product }: ProductDetailsV2Clie
   const [isShareOpen, setIsShareOpen] = useState(false);
   const [descriptionDrawerOpen, setDescriptionDrawerOpen] = useState(false);
   const [reviewsDrawerOpen, setReviewsDrawerOpen] = useState(false);
-  const [whatsappNumber, setWhatsappNumber] = useState<string | null>(null);
+  const settings = useSettings();
+  const whatsappNumber = settings?.socialLinks?.whatsapp || null;
   const [prevProductId, setPrevProductId] = useState<string | null>(null);
   const [prevSelectedColor, setPrevSelectedColor] = useState<string | null>(null);
 
@@ -243,21 +245,6 @@ export default function ProductDetailsV2Client({ product }: ProductDetailsV2Clie
       router.push('/checkout');
     }
   };
-
-  useEffect(() => {
-    const fetchSettings = async () => {
-      try {
-        const res = await fetch('/api/settings');
-        if (res.ok) {
-          const data = await res.json();
-          setWhatsappNumber(data.socialLinks?.whatsapp || null);
-        }
-      } catch (err) {
-        console.error('Error fetching settings:', err);
-      }
-    };
-    fetchSettings();
-  }, []);
 
   const handleWhatsAppOrder = () => {
     if (!whatsappNumber) return;

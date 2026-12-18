@@ -17,7 +17,11 @@ export async function GET(req: NextRequest) {
     }
 
     const brands = await Brand.find(filter).sort({ name: 1 }).lean();
-    return NextResponse.json(brands);
+    return NextResponse.json(brands, {
+      headers: {
+        'Cache-Control': 'public, s-maxage=300, stale-while-revalidate=86400',
+      },
+    });
   } catch (error: any) {
     console.error('Error fetching brands:', error);
     return NextResponse.json({ message: 'Internal Server Error' }, { status: 500 });

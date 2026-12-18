@@ -1,6 +1,7 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
-import { NextRequest, NextResponse } from 'next/server';
+import { NextRequest, NextResponse, after } from 'next/server';
 import connectToDatabase from '@/lib/db';
+import { attachFraudCheckToOrders, ensureFraudCheckCached } from '@/lib/fraudCheck';
 import Order, { IOrderItem } from '@/models/Order';
 import Product from '@/models/Product';
 import User from '@/models/User';
@@ -877,6 +878,11 @@ export async function POST(req: NextRequest) {
       console.error('[Order Notification Error]', notifErr);
     }
 
+    // Auto-fetch & save BD Courier fraud score once on order placement (guaranteed to complete on Vercel Serverless)
+    after(async () => {
+      await ensureFraudCheckCached(shippingAddress?.phone);
+    });
+
     return NextResponse.json(newOrder, { status: 201 });
 
   } catch (error: any) {
@@ -1431,6 +1437,7 @@ export async function GET(req: NextRequest) {
     }
 
     if (fetchAll && isAdmin) {
+      processedOrders = await attachFraudCheckToOrders(processedOrders);
       return NextResponse.json({
         orders: processedOrders,
         totalCount,

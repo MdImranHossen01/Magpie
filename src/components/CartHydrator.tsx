@@ -116,6 +116,11 @@ export function CartHydrator({ children }: { children: React.ReactNode }) {
     // Check if we already merged in this browser session to prevent reappearing items on refresh
     const sessionSynced = typeof window !== 'undefined' && sessionStorage.getItem('cartSynced') === 'true';
 
+    if (sessionSynced) {
+      authSyncAttempted.current = true;
+      return;
+    }
+
     if (status === 'authenticated' && cart.isHydrated && !authSyncAttempted.current && !isSyncingRef.current) {
 
       const syncCart = async () => {

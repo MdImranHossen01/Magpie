@@ -7,6 +7,7 @@ import Image from "next/image"
 import { usePathname, useSearchParams } from "next/navigation"
 import { useSession, signOut } from "next-auth/react"
 import { handleSignOut } from "@/lib/logout"
+import { fetchCachedJson } from "@/lib/clientFetchCache"
 import {
   ChevronRight,
   LayoutDashboard,
@@ -340,8 +341,7 @@ export function ResellerAppSidebar({ basePath, ...props }: React.ComponentProps<
 
   useEffect(() => {
     let isMounted = true
-    fetch("/api/reseller/settings")
-      .then((res) => res.json())
+    fetchCachedJson("/api/reseller/settings")
       .then((data) => {
         if (isMounted && data?.reseller) {
           if (data.reseller.logoUrl) setStoreLogo(data.reseller.logoUrl)

@@ -221,9 +221,11 @@ export async function POST(req: NextRequest) {
     }
 
     const { name, slug, description, sku, barcode, categories, brand, tags, images, attributes, variants, batches, isFeatured, isNewArrival, isFlashSale, isPublished, isShared, discountRate, metaTitle, metaDescription, videoUrl } = body;
-    const { price, salePrice, purchasePrice, resellerPrice, stock } = body;
+    const { price, salePrice, purchasePrice, resellerPrice, stock, weight } = body;
 
     // Numeric validation and coercion
+    const rawWeight = parseFloat(weight);
+    const parsedWeight = Number.isFinite(rawWeight) && rawWeight > 0 ? rawWeight : undefined;
     const rawPrice = parseFloat(price);
     const parsedPrice = Number.isFinite(rawPrice) ? rawPrice : 0;
 
@@ -277,6 +279,7 @@ export async function POST(req: NextRequest) {
         purchasePrice: Number.isFinite(parseFloat(v.purchasePrice)) ? parseFloat(v.purchasePrice) : undefined,
         resellerPrice: Number.isFinite(parseFloat(v.resellerPrice)) ? parseFloat(v.resellerPrice) : undefined,
         stock: Number.isFinite(parseInt(v.stock, 10)) ? parseInt(v.stock, 10) : 0,
+        weight: Number.isFinite(parseFloat(v.weight)) && parseFloat(v.weight) > 0 ? parseFloat(v.weight) : undefined,
         discountRate: vDiscountRate,
         batches: Array.isArray(v.batches) ? v.batches.map((b: any) => ({
           batchNumber: b.batchNumber,
@@ -292,6 +295,7 @@ export async function POST(req: NextRequest) {
     let finalPurchasePrice = parsedPurchasePrice;
     let finalResellerPrice = parsedResellerPrice;
     let finalStock = parsedStock;
+    let finalWeight = parsedWeight;
 
     // Strict Rule: If product has variants, root pricing MUST be derived strictly from the first variant (ignore main pricing)
     if (coercedVariants.length > 0) {
@@ -302,6 +306,7 @@ export async function POST(req: NextRequest) {
       finalPurchasePrice = firstV.purchasePrice;
       finalResellerPrice = firstV.resellerPrice;
       finalStock = coercedVariants.reduce((sum: number, v: any) => sum + (v.stock || 0), 0);
+      finalWeight = firstV.weight;
     }
 
     const sanitizedBatches = Array.isArray(batches) ? batches.map((b: any) => ({
@@ -334,6 +339,7 @@ export async function POST(req: NextRequest) {
           sku,
           barcode: barcode?.trim() || undefined,
           stock: finalStock,
+          weight: finalWeight,
           categories: categories || [],
           brand: brand || undefined,
           tags: tags || [],

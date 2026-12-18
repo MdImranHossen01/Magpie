@@ -4,6 +4,7 @@ import React, { useState, useEffect, useRef } from 'react';
 import Link from 'next/link';
 import Image from 'next/image';
 import { usePathname, useRouter } from 'next/navigation';
+import { fetchCachedJson } from '@/lib/clientFetchCache';
 import {
   Home,
   ShoppingBag,
@@ -188,12 +189,13 @@ export function MobileBottomNavbar() {
   };
 
   useEffect(() => {
+    let isMounted = true;
     if (session) {
-      fetch('/api/user/profile')
-        .then(res => res.json())
-        .then(data => setProfile(data))
-        .catch(err => console.error('Failed to fetch profile', err));
+      fetchCachedJson('/api/user/profile')
+        .then(data => { if (isMounted && data) setProfile(data); })
+        .catch(() => {});
     }
+    return () => { isMounted = false; };
   }, [session]);
 
   const navItems = [

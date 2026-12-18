@@ -3,6 +3,7 @@
 import { useState, useEffect } from 'react';
 import { useSession, signOut } from 'next-auth/react';
 import { handleSignOut } from '@/lib/logout';
+import { fetchCachedJson } from '@/lib/clientFetchCache';
 import { User, LogOut, Store } from 'lucide-react';
 import Image from 'next/image';
 import { Button } from '@/components/ui/button';
@@ -27,8 +28,7 @@ export default function ResellerTopbar() {
 
   useEffect(() => {
     let isMounted = true;
-    fetch('/api/reseller/settings')
-      .then(res => res.json())
+    fetchCachedJson('/api/reseller/settings')
       .then(data => {
         if (isMounted && data?.reseller) {
           if (data.reseller.logoUrl) setStoreLogo(data.reseller.logoUrl);

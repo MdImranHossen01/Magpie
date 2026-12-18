@@ -11,7 +11,7 @@ import {
 } from '@/components/ui/dialog';
 import { Badge } from '@/components/ui/badge';
 import { Separator } from '@/components/ui/separator';
-import { Loader2, Mail, Phone, MapPin, CreditCard, Calendar, Truck, ExternalLink, FileText, Printer, Trash2, PlusCircle, Edit, X, MessageSquare, Lock, Tag, Store, Package } from 'lucide-react';
+import { Loader2, Mail, Phone, MapPin, CreditCard, Calendar, Truck, ExternalLink, FileText, Printer, Trash2, PlusCircle, Edit, X, MessageSquare, Lock, Tag, Store, Package, Copy } from 'lucide-react';
 import { format, isValid } from 'date-fns';
 import { toast } from 'sonner';
 import { generateInvoicePDF } from '@/lib/invoice-generator';
@@ -28,6 +28,10 @@ interface OrderDetailsDialogProps {
   onOpenChange: (open: boolean) => void;
   onUpdate: () => void;
 }
+
+let cachedAdminDialogSettings: any = null;
+let cachedAdminDialogSettingsAt = 0;
+const ADMIN_SETTINGS_CACHE_TTL_MS = 30 * 60 * 1000;
 
 export default function OrderDetailsDialog({
   orderId,
@@ -116,9 +120,11 @@ export default function OrderDetailsDialog({
     const fetchData = async () => {
       setLoading(true);
       try {
+        const now = Date.now();
+        const hasFreshSettings = cachedAdminDialogSettings && now - cachedAdminDialogSettingsAt < ADMIN_SETTINGS_CACHE_TTL_MS;
         const [orderRes, settingsRes] = await Promise.all([
             fetch(`/api/orders/${orderId}`, { signal: controller.signal }),
-            fetch(`/api/settings`, { signal: controller.signal })
+            hasFreshSettings ? Promise.resolve(null) : fetch(`/api/settings`, { signal: controller.signal })
         ]);
 
         if (!orderRes.ok) {
@@ -127,19 +133,26 @@ export default function OrderDetailsDialog({
           return;
         }
 
-        if (!settingsRes.ok) {
+        if (settingsRes && !settingsRes.ok) {
           const errData = await settingsRes.json().catch(() => ({}));
           toast.error(errData.message || `Failed to load settings: ${settingsRes.statusText || settingsRes.status}`);
           return;
         }
 
-        const [orderData, settingsData] = await Promise.all([
-          orderRes.json(),
-          settingsRes.json()
-        ]);
+        const orderData = await orderRes.json();
+        const settingsData = hasFreshSettings
+          ? cachedAdminDialogSettings
+          : await settingsRes!.json();
+
+        if (!hasFreshSettings && settingsData) {
+          cachedAdminDialogSettings = settingsData;
+          cachedAdminDialogSettingsAt = Date.now();
+        }
         
         setOrder(orderData);
-        if (orderData?.shippingAddress?.phone) {
+        if (orderData?.fraudCheck) {
+          setFraudData(orderData.fraudCheck);
+        } else if (orderData?.shippingAddress?.phone) {
           fetchFraudData(orderData.shippingAddress.phone);
         }
         setSettings(settingsData);
@@ -754,7 +767,7 @@ export default function OrderDetailsDialog({
                 </div>
              </div>
           ) : (
-          <div className="space-y-6 pt-4">
+          <div className="space-y-6 pt-4 min-w-0 w-full">
             {/* Reseller Store Card */}
             {order.resellerId && (
               <div className="bg-indigo-50/80 dark:bg-indigo-950/30 border border-indigo-200 dark:border-indigo-900/60 rounded-xl p-3.5 flex items-center justify-between gap-3">
@@ -784,16 +797,17 @@ export default function OrderDetailsDialog({
 
             {/* Customer Info */}
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-              <div className="space-y-3">
+              <div className="space-y-3 min-w-0">
                 <h3 className="text-sm font-bold uppercase text-muted-foreground">Customer</h3>
-                <div className="flex items-center gap-2 text-sm">
-                  <div className="h-8 w-8 rounded-full bg-primary/10 flex items-center justify-center font-bold text-primary">
+                <div className="flex items-center gap-2 text-sm min-w-0">
+                  <div className="h-8 w-8 shrink-0 rounded-full bg-primary/10 flex items-center justify-center font-bold text-primary">
                     {order.user?.name?.[0] || 'G'}
                   </div>
-                  <div className="flex flex-col">
-                    <span className="font-medium">{order.user?.name || 'Guest User'}</span>
-                    <span className="text-xs text-muted-foreground flex items-center gap-1">
-                      <Mail className="h-3 w-3" /> {order.user?.email || 'No Email'}
+                  <div className="flex flex-col min-w-0">
+                    <span className="font-medium truncate">{order.user?.name || 'Guest User'}</span>
+                    <span className="text-xs text-muted-foreground flex items-center gap-1 min-w-0">
+                      <Mail className="h-3 w-3 shrink-0" />
+                      <span className="truncate">{order.user?.email || 'No Email'}</span>
                     </span>
                   </div>
                 </div>
@@ -988,33 +1002,73 @@ export default function OrderDetailsDialog({
                 <span>Shipping Management</span>
               </h3>
               
-              {order.shippingDetails?.trackingId ? (
+              {(order.shippingDetails?.trackingId || order.shippingDetails?.consignmentId) ? (
                 <div className="bg-primary/5 border border-primary/10 rounded-lg p-4 space-y-3">
-                  <div className="flex justify-between items-start">
+                  <div className="flex justify-between items-start gap-2">
                     <div>
                       <p className="text-xs text-muted-foreground">Courier Service</p>
-                      <p className="font-bold text-sm">{order.shippingDetails.courierName}</p>
+                      <p className="font-bold text-sm">{order.shippingDetails.courierName || 'Courier'}</p>
                     </div>
-                    <Badge variant="outline" className="bg-white">
+                    <Badge variant="outline" className="bg-background shrink-0">
                       {order.shippingDetails.courierStatus || 'Processing'}
                     </Badge>
                   </div>
-                  <div className="flex justify-between items-center">
-                    <div>
-                      <p className="text-xs text-muted-foreground">Tracking ID</p>
-                      <code className="text-sm font-mono font-bold">{order.shippingDetails.trackingId}</code>
+                  {order.shippingDetails.trackingId && (
+                    <div className="flex justify-between items-center gap-2">
+                      <div className="min-w-0">
+                        <p className="text-xs text-muted-foreground">Tracking ID</p>
+                        <div className="flex items-center gap-1.5">
+                          <code className="text-sm font-mono font-bold break-all">{order.shippingDetails.trackingId}</code>
+                          <button
+                            type="button"
+                            onClick={() => {
+                              navigator.clipboard?.writeText(String(order.shippingDetails.trackingId)).then(
+                                () => toast.success('Tracking ID copied!'),
+                                () => toast.error('Failed to copy')
+                              );
+                            }}
+                            className="p-1 rounded hover:bg-muted text-muted-foreground hover:text-primary shrink-0"
+                            title="Copy Tracking ID"
+                          >
+                            <Copy className="h-3.5 w-3.5" />
+                          </button>
+                        </div>
+                      </div>
+                      {order.shippingDetails.trackingUrl && (
+                        <a 
+                          href={order.shippingDetails.trackingUrl} 
+                          target="_blank" 
+                          rel="noreferrer"
+                          className="text-xs font-bold text-primary hover:underline flex items-center gap-1 shrink-0"
+                        >
+                          Track Status <ExternalLink className="h-3 w-3" />
+                        </a>
+                      )}
                     </div>
-                    {order.shippingDetails.trackingUrl && (
-                      <a 
-                        href={order.shippingDetails.trackingUrl} 
-                        target="_blank" 
-                        rel="noreferrer"
-                        className="text-xs font-bold text-primary hover:underline flex items-center gap-1"
-                      >
-                        Track Status <ExternalLink className="h-3 w-3" />
-                      </a>
-                    )}
-                  </div>
+                  )}
+                  {order.shippingDetails.consignmentId && (
+                    <div className="flex justify-between items-center gap-2 pt-2 border-t border-primary/10">
+                      <div className="min-w-0">
+                        <p className="text-xs text-muted-foreground">Consignment ID</p>
+                        <div className="flex items-center gap-1.5">
+                          <code className="text-sm font-mono font-bold break-all">{order.shippingDetails.consignmentId}</code>
+                          <button
+                            type="button"
+                            onClick={() => {
+                              navigator.clipboard?.writeText(String(order.shippingDetails.consignmentId)).then(
+                                () => toast.success('Consignment ID copied!'),
+                                () => toast.error('Failed to copy')
+                              );
+                            }}
+                            className="p-1 rounded hover:bg-muted text-muted-foreground hover:text-primary shrink-0"
+                            title="Copy Consignment ID"
+                          >
+                            <Copy className="h-3.5 w-3.5" />
+                          </button>
+                        </div>
+                      </div>
+                    </div>
+                  )}
                 </div>
               ) : (
                 <div className="flex flex-col gap-3">
@@ -1025,52 +1079,58 @@ export default function OrderDetailsDialog({
                   ) : (
                     <>
                       {/* Courier Selection Tabs */}
-                      <div className="flex items-center gap-2 p-1 bg-muted/40 rounded-xl border border-border">
+                      <div className="grid grid-cols-3 gap-1.5 p-1 bg-muted/40 rounded-xl border border-border w-full">
                         <button
                           type="button"
                           onClick={() => setSelectedCourier('steadfast')}
-                          className={`flex-1 py-2 px-3 rounded-lg text-xs font-bold transition-all flex items-center justify-center gap-1.5 ${
+                          className={`py-2 px-1.5 sm:px-3 rounded-lg text-[11px] sm:text-xs font-bold transition-all flex flex-col sm:flex-row items-center justify-center gap-1 min-w-0 ${
                             selectedCourier === 'steadfast'
                               ? 'bg-primary text-primary-foreground shadow-xs'
                               : 'text-muted-foreground hover:text-foreground hover:bg-muted/60'
                           }`}
                         >
-                          <Truck className="h-3.5 w-3.5" />
-                          Steadfast
+                          <span className="flex items-center gap-1">
+                            <Truck className="h-3.5 w-3.5 shrink-0" />
+                            Steadfast
+                          </span>
                           {!isSteadfastConfigured && (
-                            <span className="text-[9px] bg-red-100 text-red-700 px-1.5 py-0.2 rounded-full font-normal">Unconfigured</span>
+                            <span className="text-[8px] sm:text-[9px] bg-red-100 text-red-700 px-1.5 py-0.2 rounded-full font-normal">Unconfigured</span>
                           )}
                         </button>
 
                         <button
                           type="button"
                           onClick={() => setSelectedCourier('pathao')}
-                          className={`flex-1 py-2 px-3 rounded-lg text-xs font-bold transition-all flex items-center justify-center gap-1.5 ${
+                          className={`py-2 px-1.5 sm:px-3 rounded-lg text-[11px] sm:text-xs font-bold transition-all flex flex-col sm:flex-row items-center justify-center gap-1 min-w-0 ${
                             selectedCourier === 'pathao'
                               ? 'bg-primary text-primary-foreground shadow-xs'
                               : 'text-muted-foreground hover:text-foreground hover:bg-muted/60'
                           }`}
                         >
-                          <Truck className="h-3.5 w-3.5 text-rose-500" />
-                          Pathao
+                          <span className="flex items-center gap-1">
+                            <Truck className="h-3.5 w-3.5 shrink-0 text-rose-500" />
+                            Pathao
+                          </span>
                           {!isPathaoConfigured && (
-                            <span className="text-[9px] bg-red-100 text-red-700 px-1.5 py-0.2 rounded-full font-normal">Unconfigured</span>
+                            <span className="text-[8px] sm:text-[9px] bg-red-100 text-red-700 px-1.5 py-0.2 rounded-full font-normal">Unconfigured</span>
                           )}
                         </button>
 
                         <button
                           type="button"
                           onClick={() => setSelectedCourier('redx')}
-                          className={`flex-1 py-2 px-3 rounded-lg text-xs font-bold transition-all flex items-center justify-center gap-1.5 ${
+                          className={`py-2 px-1.5 sm:px-3 rounded-lg text-[11px] sm:text-xs font-bold transition-all flex flex-col sm:flex-row items-center justify-center gap-1 min-w-0 ${
                             selectedCourier === 'redx'
                               ? 'bg-primary text-primary-foreground shadow-xs'
                               : 'text-muted-foreground hover:text-foreground hover:bg-muted/60'
                           }`}
                         >
-                          <Truck className="h-3.5 w-3.5 text-red-500" />
-                          RedX
+                          <span className="flex items-center gap-1">
+                            <Truck className="h-3.5 w-3.5 shrink-0 text-red-500" />
+                            RedX
+                          </span>
                           {!isRedxConfigured && (
-                            <span className="text-[9px] bg-red-100 text-red-700 px-1.5 py-0.2 rounded-full font-normal">Unconfigured</span>
+                            <span className="text-[8px] sm:text-[9px] bg-red-100 text-red-700 px-1.5 py-0.2 rounded-full font-normal">Unconfigured</span>
                           )}
                         </button>
                       </div>
@@ -1201,8 +1261,8 @@ export default function OrderDetailsDialog({
                     ? `/product/${encodeURIComponent(String(productSlugOrId))}`
                     : `/shop?search=${encodeURIComponent(item.name || '')}`;
                   return (
-                  <div key={item._id || item.id || i} className="flex items-center justify-between text-sm gap-4">
-                    <div className="flex items-center gap-3 flex-1">
+                  <div key={item._id || item.id || i} className="flex items-center justify-between text-sm gap-3 min-w-0">
+                    <div className="flex items-center gap-3 flex-1 min-w-0">
                       <Link href={itemHref} target="_blank" rel="noopener noreferrer" className="h-12 w-12 rounded border overflow-hidden bg-muted flex-shrink-0 hover:opacity-80 transition-opacity">
                          {item.image ? (
                              <Image src={item.image} alt={item.name} width={48} height={48} className="h-full w-full object-cover" />
@@ -1210,7 +1270,7 @@ export default function OrderDetailsDialog({
                              <div className="h-full w-full flex items-center justify-center text-xs text-muted-foreground">No Img</div>
                          )}
                       </Link>
-                      <div className="flex flex-col">
+                      <div className="flex flex-col min-w-0 flex-1">
                         <Link
                           href={itemHref}
                           target="_blank"

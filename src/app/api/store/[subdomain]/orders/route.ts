@@ -1,5 +1,6 @@
-import { NextRequest, NextResponse } from 'next/server';
+import { NextRequest, NextResponse, after } from 'next/server';
 import dbConnect from '@/lib/db';
+import { ensureFraudCheckCached } from '@/lib/fraudCheck';
 import Reseller from '@/models/Reseller';
 import ResellerProduct from '@/models/ResellerProduct';
 import ResellerOrder from '@/models/ResellerOrder';
@@ -767,6 +768,11 @@ export async function POST(
       } catch (notifErr) {
         console.error('[Reseller Store Order Notification Error]', notifErr);
       }
+
+      // Auto-fetch & save BD Courier fraud score once on reseller storefront order placement (guaranteed on Vercel)
+      after(async () => {
+        await ensureFraudCheckCached(customer?.phone);
+      });
 
       return NextResponse.json({
         success: true,

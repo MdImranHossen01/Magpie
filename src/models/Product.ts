@@ -16,6 +16,7 @@ export interface IProduct extends Document {
   sku: string;
   barcode?: string;
   stock: number;
+  weight?: number;
   categories: mongoose.Types.ObjectId[];
   brand?: mongoose.Types.ObjectId;
   tags: string[];
@@ -39,6 +40,7 @@ export interface IProduct extends Document {
     resellerPrice?: number;
     discountRate?: number;
     stock: number;
+    weight?: number;
     sku?: string;
     barcode?: string;
     image?: string;
@@ -102,6 +104,7 @@ const ProductSchema: Schema<IProduct> = new Schema(
       trim: true,
     },
     stock: { type: Number, required: true, default: 0, min: [0, 'Stock cannot be negative'] },
+    weight: { type: Number, min: [0, 'Weight cannot be negative'] },
     categories: [{ type: Schema.Types.ObjectId, ref: 'Category' }],
     brand: { type: Schema.Types.ObjectId, ref: 'Brand' },
     tags: [{ type: String }],
@@ -129,6 +132,7 @@ const ProductSchema: Schema<IProduct> = new Schema(
         resellerPrice: { type: Number, min: [0, 'Reseller price cannot be negative'] },
         discountRate: { type: Number },
         stock: { type: Number, required: true, default: 0, min: [0, 'Stock cannot be negative'] },
+        weight: { type: Number, min: [0, 'Weight cannot be negative'] },
         sku: { type: String },
         barcode: { type: String, trim: true },
         image: { type: String },
