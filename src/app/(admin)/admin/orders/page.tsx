@@ -748,19 +748,27 @@ function OrdersContent() {
     }
   };
 
-  const handleCancelOrder = async (orderId: string) => {
+  const handleCancelOrder = async (orderId: string, existingNote?: string) => {
     const result = await Swal.fire({
-      title: 'Cancel Order?',
-      text:"Are you sure you want to cancel this order?",
-      icon: 'question',
+      title: 'Cancel Order',
+      text: 'Please provide an internal note explaining the reason for cancelling this order:',
+      input: 'textarea',
+      inputValue: existingNote || '',
+      inputPlaceholder: 'Enter reason (e.g. Customer unreachable, duplicate order, customer cancelled)...',
       showCancelButton: true,
       confirmButtonColor: '#d33',
-      cancelButtonColor: '#aaa',
-      confirmButtonText: 'Yes, cancel it!',
+      cancelButtonColor: '#6b7280',
+      confirmButtonText: 'Cancel Order',
+      inputValidator: (value) => {
+        if (!value || !value.trim()) {
+          return 'You must provide a reason to cancel this order!';
+        }
+        return null;
+      }
     });
 
-    if (result.isConfirmed) {
-      await updateStatus(orderId, 'Cancelled');
+    if (result.isConfirmed && result.value) {
+      await updateStatus(orderId, 'Cancelled', { internalNote: result.value.trim() });
     }
   };
 

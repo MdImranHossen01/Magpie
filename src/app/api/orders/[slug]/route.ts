@@ -338,12 +338,12 @@ export async function PATCH(
             message: `Invalid status. Allowed values: ${allowedStatuses.join(', ')}`
           }, { status: 400 });
         }
-        if (status === 'Hold') {
+        if (status === 'Hold' || status === 'Cancelled') {
           const finalInternalNote = internalNote !== undefined ? internalNote : order.internalNote;
           if (!finalInternalNote || !finalInternalNote.trim()) {
             await dbSession.abortTransaction();
             return NextResponse.json({
-              message: 'Internal note is mandatory when setting order status to Hold'
+              message: `Internal note is mandatory when setting order status to ${status}`
             }, { status: 400 });
           }
         }
