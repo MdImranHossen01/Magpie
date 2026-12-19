@@ -225,10 +225,12 @@ function OrdersContent() {
         setStatusCounts(data.counts);
       }
 
-      // Also fetch settings for the invoice generator
-      const settingsRes = await fetch('/api/settings');
-      if (settingsRes.ok) {
-        setSettings(await settingsRes.json());
+      // Also fetch settings once for the invoice generator
+      if (!settings) {
+        const settingsRes = await fetch('/api/settings');
+        if (settingsRes.ok) {
+          setSettings(await settingsRes.json());
+        }
       }
     } catch (error: any) {
       toast.error(error.message || 'Failed to load orders');

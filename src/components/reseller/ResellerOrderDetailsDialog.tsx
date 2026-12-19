@@ -197,8 +197,6 @@ export default function ResellerOrderDetailsDialog({
         setOrder(orderData);
         if (orderData?.fraudCheck) {
           setFraudData(orderData.fraudCheck);
-        } else if (orderData?.customer?.phone) {
-          fetchFraudData(orderData.customer.phone);
         }
 
         if (hasFreshSettings) {

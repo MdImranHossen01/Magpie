@@ -520,7 +520,7 @@ export function ResellerCheckout({ subdomain, storeInfo, resellerId }: Props) {
             name: values.fullName,
             phone: normalizedPhone,
             email: values.email?.trim() || customerProfile?.email || undefined,
-            address: { street: values.street, city: values.deliveryArea === 'inside' ? 'Dhaka' : 'Outside Dhaka' },
+            address: { street: values.street, city: '' },
           },
           items: cart,
           deliveryArea: values.deliveryArea,
