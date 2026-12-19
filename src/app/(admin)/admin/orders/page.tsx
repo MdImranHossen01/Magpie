@@ -66,91 +66,19 @@ import { generateInvoicePDF } from '@/lib/invoice-generator';
 import { printStickerInvoice } from '@/lib/sticker-generator';
 
 
-const fraudCache: { [phone: string]: { success_ratio: number; total_parcel: number } | null } = {};
-const fraudPendingRequests: { [phone: string]: Promise<any> | null } = {};
-
 function FraudCheckBadge({ phone, initialData }: { phone?: string; initialData?: any }) {
-  const [data, setData] = useState<any>(() => {
-    if (initialData?.status === 'success' && initialData?.data?.summary) {
-      const summary = initialData.data.summary;
-      const total = Number(summary.total_parcel) || 0;
-      const delivered = Number(summary.success_parcel) || 0;
-      const calculatedRatio = total > 0 ? Math.round((delivered / total) * 1000) / 10 : (summary.success_ratio || 0);
-      const parsed = { success_ratio: calculatedRatio, total_parcel: total };
-      if (phone) fraudCache[phone] = parsed;
-      return parsed;
-    }
-    return phone && fraudCache[phone] !== undefined ? fraudCache[phone] : null;
-  });
-  const [loading, setLoading] = useState(false);
-
-  useEffect(() => {
-    if (!phone) return;
-
-    if (initialData?.status === 'success' && initialData?.data?.summary) {
-      const summary = initialData.data.summary;
-      const total = Number(summary.total_parcel) || 0;
-      const delivered = Number(summary.success_parcel) || 0;
-      const calculatedRatio = total > 0 ? Math.round((delivered / total) * 1000) / 10 : (summary.success_ratio || 0);
-      const parsed = { success_ratio: calculatedRatio, total_parcel: total };
-      fraudCache[phone] = parsed;
-      setData(parsed);
-      return;
-    }
-
-    if (fraudCache[phone] !== undefined) {
-      setData(fraudCache[phone]);
-      return;
-    }
-
-    const fetchFraud = async () => {
-      setLoading(true);
-      try {
-        let promise = fraudPendingRequests[phone];
-        if (!promise) {
-          promise = fetch(`/api/admin/courier/fraud-check?phone=${phone}`).then(res => {
-            if (res.ok) return res.json();
-            throw new Error('Failed');
-          });
-          fraudPendingRequests[phone] = promise;
-        }
-        
-        const json = await promise;
-        if (json?.status === 'success' && json?.data?.summary) {
-          const summary = json.data.summary;
-          const total = Number(summary.total_parcel) || 0;
-          const delivered = Number(summary.success_parcel) || 0;
-          const calculatedRatio = total > 0 ? Math.round((delivered / total) * 1000) / 10 : (summary.success_ratio || 0);
-          fraudCache[phone] = {
-            success_ratio: calculatedRatio,
-            total_parcel: total
-          };
-        } else {
-          fraudCache[phone] = null;
-        }
-      } catch (e) {
-        fraudCache[phone] = null;
-      } finally {
-        setData(fraudCache[phone]);
-        setLoading(false);
-        delete fraudPendingRequests[phone];
-      }
-    };
-
-    fetchFraud();
-  }, [phone]);
-
-  if (loading) {
-    return <span className="text-[10px] text-muted-foreground ml-1.5 animate-pulse">Checking...</span>;
+  if (!phone || initialData?.status !== 'success' || !initialData?.data?.summary) {
+    return null;
   }
 
-  if (!data) return null;
-
-  const ratio = data.success_ratio;
+  const summary = initialData.data.summary;
+  const total = Number(summary.total_parcel) || 0;
+  const delivered = Number(summary.success_parcel) || 0;
+  const ratio = total > 0 ? Math.round((delivered / total) * 1000) / 10 : (summary.success_ratio || 0);
   const colorClass = ratio >= 70 ? 'text-green-600 font-extrabold' : ratio >= 50 ? 'text-yellow-600 font-extrabold' : 'text-red-600 font-extrabold';
 
   return (
-    <span className={`text-xs px-1.5 py-0.5 rounded bg-slate-100 dark:bg-zinc-800 font-bold inline-block ${colorClass}`} title={`${data.total_parcel} total parcels`}>
+    <span className={`text-xs px-1.5 py-0.5 rounded bg-slate-100 dark:bg-zinc-800 font-bold inline-block ${colorClass}`} title={`${total} total parcels`}>
       {ratio}% Success
     </span>
   );
