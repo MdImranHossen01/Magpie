@@ -139,8 +139,11 @@ export async function generateInvoicePDF(orderOrOrders: any | any[], settings: a
 
     const customerName = order.shippingAddress?.fullName || order.customerName || order.customer?.name || "Customer";
     const customerStreet = order.shippingAddress?.street || order.customer?.address?.street || "";
-    const customerCity = order.shippingAddress?.city || order.customer?.address?.city || "";
-    const customerZip = order.shippingAddress?.zipCode || order.customer?.address?.zipCode || "";
+    const customerCityRaw = String(order.shippingAddress?.city || order.customer?.address?.city || "").trim();
+    const customerCity = customerCityRaw && customerCityRaw !== 'Inside Dhaka' && customerCityRaw !== 'Outside Dhaka' ? customerCityRaw : "";
+    const customerZipRaw = String(order.shippingAddress?.zipCode || order.customer?.address?.zipCode || "").trim();
+    const customerZip = customerZipRaw && customerZipRaw !== '0000' ? customerZipRaw : "";
+    const customerCityZipLine = [customerCity, customerZip].filter(Boolean).join(', ');
     const customerPhone = order.shippingAddress?.phone || order.customerPhone || order.customer?.phone || "";
 
     const isPaid = String(order.paymentStatus || '').toLowerCase() === 'paid';
@@ -172,7 +175,7 @@ export async function generateInvoicePDF(orderOrOrders: any | any[], settings: a
             <h3>Bill To</h3>
             <p><strong>${customerName}</strong></p>
             ${customerStreet ? `<p>${customerStreet}</p>` : ''}
-            <p>${customerCity}${customerZip ? `, ${customerZip}` : ""}</p>
+            ${customerCityZipLine ? `<p>${customerCityZipLine}</p>` : ''}
             <p>Phone: ${customerPhone}</p>
           </div>
           <div class="order-info">

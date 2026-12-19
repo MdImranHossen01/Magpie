@@ -106,12 +106,22 @@ export async function printStickerInvoice(orderOrOrders: any | any[], settings: 
     const district = order.shippingAddress?.district || order.shippingAddress?.division || order.customer?.address?.division || '';
     const city = order.shippingAddress?.city || order.customer?.address?.city || '';
 
+    const seenParts = new Set<string>();
     const addrParts = [
       street,
       area && area !== 'Inside Dhaka' && area !== 'Outside Dhaka' ? area : '',
       thana,
       district || (city !== 'Inside Dhaka' && city !== 'Outside Dhaka' ? city : '')
-    ].filter(Boolean);
+    ]
+      .map((p) => String(p || '').trim())
+      .filter((p) => {
+        if (!p) return false;
+        const lower = p.toLowerCase();
+        if (lower === 'inside dhaka' || lower === 'outside dhaka' || lower === '0000') return false;
+        if (seenParts.has(lower)) return false;
+        seenParts.add(lower);
+        return true;
+      });
 
     let fullAddress = addrParts.join(', ').replace(/,?\s*(Outside Dhaka|Inside Dhaka)/gi, '').trim();
     if (fullAddress.endsWith(',')) fullAddress = fullAddress.slice(0, -1).trim();

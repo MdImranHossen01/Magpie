@@ -217,8 +217,8 @@ export default function OrderDetailsDialog({
   const handleSaveChanges = async () => {
     if (!editForm || !editForm.shippingAddress) return;
     
-    if (!editForm.shippingAddress.fullName || !editForm.shippingAddress.phone || !editForm.shippingAddress.street || !editForm.shippingAddress.city || !editForm.shippingAddress.state) {
-      toast.error('All shipping address fields except division, zip code, and country are required');
+    if (!editForm.shippingAddress.fullName || !editForm.shippingAddress.phone || !editForm.shippingAddress.street) {
+      toast.error('Full name, phone number, and street address are required');
       return;
     }
 
