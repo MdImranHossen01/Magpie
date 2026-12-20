@@ -8,7 +8,7 @@ export async function GET(req: NextRequest) {
     const session = await auth();
     const userRole = (session?.user as any)?.role;
 
-    if (!session || !session.user || !['admin', 'super_admin', 'manager', 'reseller'].includes(userRole)) {
+    if (!session || !session.user || !['admin', 'super_admin', 'manager'].includes(userRole)) {
       return NextResponse.json({ message: 'Unauthorized' }, { status: 401 });
     }
 
@@ -21,20 +21,6 @@ export async function GET(req: NextRequest) {
     const next30Days = new Date(today);
     next30Days.setDate(next30Days.getDate() + 30);
     next30Days.setHours(23, 59, 59, 999);
-
-    const queryConditions: any[] = [
-      { 'batches.expiryDate': { $exists: true } },
-      { 'variants.batches.expiryDate': { $exists: true } }
-    ];
-
-    // If reseller, filter by reseller's uploaded products
-    if (userRole === 'reseller') {
-      const Reseller = (await import('@/models/Reseller')).default;
-      const reseller = await Reseller.findOne({ userId: (session.user as any).id }).lean();
-      if (reseller) {
-        queryConditions.push({ uploadedBy: reseller._id });
-      }
-    }
 
     const products = await Product.find({
       $or: [

@@ -15,14 +15,7 @@ export async function POST(req: NextRequest) {
     }
 
     await connectToDatabase();
-    let order = orderId ? await Order.findOne({ _id: orderId }) : null;
-    if (!order && resellerOrderId) {
-      const ResellerOrder = (await import('@/models/ResellerOrder')).default;
-      const ro = await ResellerOrder.findById(resellerOrderId);
-      if (ro?.motherOrderId) {
-        order = await Order.findById(ro.motherOrderId);
-      }
-    }
+    const order = orderId ? await Order.findOne({ _id: orderId }) : null;
 
     if (!order) {
       return NextResponse.json({ message: 'Order not found' }, { status: 404 });

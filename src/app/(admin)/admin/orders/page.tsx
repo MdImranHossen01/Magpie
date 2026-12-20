@@ -243,18 +243,6 @@ function OrdersContent() {
     fetchOrders(currentPage);
   }, [currentPage, debouncedSearchTerm, statusFilter, dateFilter.from, dateFilter.to, resellerFilter, commissionFilter]);
 
-  // Fetch resellers for filter
-  useEffect(() => {
-    fetch('/api/admin/resellers')
-      .then(res => res.json())
-      .then(data => {
-        if (data.resellers) {
-          setResellers(data.resellers);
-        }
-      })
-      .catch(console.error);
-  }, []);
-
   useEffect(() => {
     const pageFromParams = Math.max(1, parseInt(searchParams.get('page') || '1'));
     if (pageFromParams !== currentPage) {

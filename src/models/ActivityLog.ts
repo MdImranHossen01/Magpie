@@ -4,8 +4,8 @@ export interface IActivityLog extends Document {
   userId?: mongoose.Types.ObjectId;
   userEmail?: string;
   role?: string;
-  action: string;                            // e.g. 'CREATE_PRODUCT', 'UPDATE_ORDER_STATUS'
-  resource: string;                          // e.g. 'Product', 'Order'
+  action: string;
+  resource: string;
   resourceId?: string;
   details?: Record<string, unknown>;
   ip?: string;
@@ -38,8 +38,16 @@ ActivityLogSchema.index({ userId: 1, createdAt: -1 });
 ActivityLogSchema.index({ action: 1 });
 ActivityLogSchema.index({ createdAt: -1 });
 
-// Auto-delete logs older than 90 days
-ActivityLogSchema.index({ createdAt: 1 }, { expireAfterSeconds: 60 * 60 * 24 * 90 });
+// Immutable Audit Log enforcement: block any update or deletion of historical audit entries
+const blockMutation = function () {
+  throw new Error('Audit logs are immutable and cannot be modified or deleted.');
+};
+ActivityLogSchema.pre('updateOne', blockMutation);
+ActivityLogSchema.pre('updateMany', blockMutation);
+ActivityLogSchema.pre('findOneAndUpdate', blockMutation);
+ActivityLogSchema.pre('deleteOne', blockMutation);
+ActivityLogSchema.pre('deleteMany', blockMutation);
+ActivityLogSchema.pre('findOneAndDelete', blockMutation);
 
 const ActivityLog: Model<IActivityLog> =
   mongoose.models.ActivityLog ||

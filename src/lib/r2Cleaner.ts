@@ -8,7 +8,6 @@ import Banner from '@/models/Banner';
 import Slider from '@/models/Slider';
 import Blog from '@/models/Blog';
 import User from '@/models/User';
-import Reseller from '@/models/Reseller';
 import GlobalSettings from '@/models/GlobalSettings';
 import LandingPage from '@/models/LandingPage';
 
@@ -104,7 +103,6 @@ export async function scanOrphanR2Images(options?: {
     sliders,
     blogs,
     users,
-    resellers,
     settings,
     landingPages,
   ] = await Promise.all([
@@ -115,7 +113,6 @@ export async function scanOrphanR2Images(options?: {
     Slider.find({}, { image: 1, mobileImage: 1 }).lean().catch(() => []),
     Blog.find({}, { featuredImage: 1, content: 1 }).lean().catch(() => []),
     User.find({}, { image: 1, avatar: 1 }).lean().catch(() => []),
-    Reseller.find({}, { logo: 1, banner: 1, nidImages: 1 }).lean().catch(() => []),
     GlobalSettings.find({}).lean().catch(() => []),
     LandingPage.find({}).lean().catch(() => []),
   ]);
@@ -129,7 +126,6 @@ export async function scanOrphanR2Images(options?: {
     sliders,
     blogs,
     users,
-    resellers,
     settings,
     landingPages,
   });

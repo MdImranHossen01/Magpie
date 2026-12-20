@@ -2,7 +2,10 @@ import { NextRequest, NextResponse } from 'next/server';
 import { auth } from '@/auth';
 import dbConnect from '@/lib/db';
 import PartnerTransaction from '@/models/PartnerTransaction';
-import { applyApprovedPartnerTransaction } from '@/lib/partnerLedgerHelper';
+import {
+  applyApprovedPartnerTransaction,
+  validateCapitalReturnSafety,
+} from '@/lib/partnerLedgerHelper';
 import { logActivity } from '@/lib/activityLogger';
 import { canApproveFinancials, getEffectiveRole } from '@/lib/magpiePermissions';
 
@@ -38,6 +41,24 @@ export async function POST(
         { error: 'This financial record is already finalized and locked against modification' },
         { status: 409 }
       );
+    }
+
+    if (
+      decision === 'approved' &&
+      (tx.transactionType === 'capital_return' || tx.transactionType === 'capital_withdrawal')
+    ) {
+      const liquidityCheck = await validateCapitalReturnSafety(String(tx.partnerId), tx.amount);
+      if (!liquidityCheck.safe && !body.forceOverride) {
+        return NextResponse.json(
+          {
+            error:
+              liquidityCheck.warnings[0] ||
+              'Capital return blocked by Outstanding Liability & Cash Flow check',
+            liquidityCheck,
+          },
+          { status: 400 }
+        );
+      }
     }
 
     tx.approvalStatus = decision;

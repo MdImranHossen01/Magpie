@@ -75,21 +75,7 @@ export async function PATCH(req: NextRequest) {
       }
 
       const Product = (await import('@/models/Product')).default;
-      const ResellerOrder = (await import('@/models/ResellerOrder')).default;
       const becomesValid = (['Confirmed', 'Paid', 'Delivered'].includes(status || '') || paymentStatus === 'Paid') && status !== 'Cancelled';
-
-      const resellerOrderUpdate: any = {};
-      if (status) {
-        resellerOrderUpdate.status = status;
-        if (status === 'Cancelled') {
-          resellerOrderUpdate.commissionStatus = 'cancelled';
-        } else if (status === 'Delivered' || status === 'Paid') {
-          resellerOrderUpdate.commissionStatus = 'cleared';
-        }
-      }
-      if (paymentStatus) {
-        resellerOrderUpdate.paymentStatus = paymentStatus;
-      }
 
       const allAffectedProductIds = new Set<string>();
 
@@ -149,14 +135,6 @@ export async function PATCH(req: NextRequest) {
           }
         }
 
-        // Sync linked ResellerOrder and clear/cancel commissions & wallet balance
-        const { syncResellerCommissionForMotherOrder } = await import('@/lib/resellerCommissionSync');
-        await syncResellerCommissionForMotherOrder({
-          motherOrderId: id,
-          newStatus: status,
-          newPaymentStatus: paymentStatus,
-          session: dbSession,
-        });
       }
 
       await dbSession.commitTransaction();
@@ -223,23 +201,6 @@ export async function DELETE(req: NextRequest) {
       { _id: { $in: ids } },
       { $set: { deletedAt: new Date() } }
     );
-
-    // Also soft-delete associated ResellerOrders
-    try {
-      const ResellerOrder = (await import('@/models/ResellerOrder')).default;
-      const shortIds = ordersToDelete.map((o: any) => o.shortId).filter(Boolean);
-      await ResellerOrder.updateMany(
-        {
-          $or: [
-            { motherOrderId: { $in: ids } },
-            { shortId: { $in: shortIds } }
-          ]
-        },
-        { $set: { deletedAt: new Date() } }
-      );
-    } catch (roErr) {
-      console.error('[Bulk Delete] Error soft-deleting reseller orders:', roErr);
-    }
 
     // Inventory Protection Rule:
     // Only restock products for orders that were NEVER Paid and NEVER Delivered!

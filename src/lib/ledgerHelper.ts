@@ -581,22 +581,7 @@ export async function logPayoutToLedger(payoutTx: any, reseller?: any) {
 /**
  * Backfill any cleared payouts that haven't been logged to the ledger yet
  */
-export async function backfillPayoutsToLedger() {
-  try {
-    await connectToDatabase();
-    const ResellerWalletTransaction = (await import('@/models/ResellerWalletTransaction')).default;
-    const clearedPayouts = await ResellerWalletTransaction.find({
-      type: 'payout_released',
-      status: 'cleared',
-    }).populate('resellerId', 'storeName');
-
-    for (const payout of clearedPayouts) {
-      await logPayoutToLedger(payout, payout.resellerId);
-    }
-  } catch (error) {
-    console.error('[Ledger] Error backfilling payouts to ledger:', error);
-  }
-}
+export async function backfillPayoutsToLedger() { return; }
 
 /**
  * Sync active bills to ledger: ensures Bill Generated AR debit entry and upfront cash entries exist.
@@ -726,8 +711,6 @@ export async function syncOrdersToLedger(force: boolean = false) {
       const Order = (await import('@/models/Order')).default;
       const LedgerAccount = (await import('@/models/LedgerAccount')).default;
       const Expense = (await import('@/models/Expense')).default;
-      const ResellerOrder = (await import('@/models/ResellerOrder')).default;
-
       const [arAccount, bankAccount, cashAccount] = await Promise.all([
         LedgerAccount.findOne({
           code: 'AR',
@@ -773,10 +756,7 @@ export async function syncOrdersToLedger(force: boolean = false) {
           },
           { $set: { resellerCommission: 0 } }
         ),
-        ResellerOrder.find({
-          resellerCommission: { $gt: 0 },
-          deletedAt: null
-        }).select('shortId resellerCommission commissionStatus').lean()
+        Promise.resolve([] as any[])
       ]);
 
       const commBulkOps: any[] = resellerOrdersWithComm
@@ -1169,9 +1149,7 @@ export async function syncPayablesToLedger(force: boolean = false) {
   return runDeduplicatedSync('payables', force, async () => {
     try {
       await connectToDatabase();
-      await import('@/models/Reseller');
-      const ResellerOrder = (await import('@/models/ResellerOrder')).default;
-      const SupplierBill = (await import('@/models/SupplierBill')).default;
+            const SupplierBill = (await import('@/models/SupplierBill')).default;
       const LedgerAccount = (await import('@/models/LedgerAccount')).default;
 
       const apAccount = await LedgerAccount.findOne({
@@ -1181,24 +1159,14 @@ export async function syncPayablesToLedger(force: boolean = false) {
       if (!apAccount) return;
 
       const [activeResellerOrders, dueSupplierBills, paidOrZeroSupplierBills, cancelledOrders, apTransactions] = await Promise.all([
-        ResellerOrder.find({
-          $or: [
-            { status: { $nin: ['Cancelled', 'Failed'] }, deletedAt: null },
-            { commissionStatus: 'cleared' },
-            { status: 'Delivered' }
-          ]
-        } as any).populate('resellerId', 'storeName').lean(),
+        Promise.resolve([] as any[]),
         SupplierBill.find({
           status: 'Due'
         }).populate('supplier', 'name companyName').lean(),
         SupplierBill.find({
           $or: [{ status: 'Paid' }, { dueAmount: { $lte: 0 } }]
         }).select('billNo').lean(),
-        ResellerOrder.find({
-          $or: [{ status: 'Cancelled' }, { status: 'Failed' }, { deletedAt: { $ne: null } }],
-          status: { $ne: 'Delivered' },
-          commissionStatus: { $ne: 'cleared' }
-        } as any).select('shortId').lean(),
+        Promise.resolve([] as any[]),
         LedgerTransaction.find({ account: apAccount._id })
       ]);
 
@@ -1333,9 +1301,7 @@ export async function cleanOrphanLedgerTransactions() {
     const Bill = (await import('@/models/Bill')).default;
     const Expense = (await import('@/models/Expense')).default;
     const Order = (await import('@/models/Order')).default;
-    const ResellerOrder = (await import('@/models/ResellerOrder')).default;
-    const ResellerWalletTransaction = (await import('@/models/ResellerWalletTransaction')).default;
-    const BusinessLoan = (await import('@/models/BusinessLoan')).default;
+        const BusinessLoan = (await import('@/models/BusinessLoan')).default;
     const SupplierBill = (await import('@/models/SupplierBill')).default;
     const mongoose = (await import('mongoose')).default;
 
@@ -1357,14 +1323,8 @@ export async function cleanOrphanLedgerTransactions() {
       }, { _id: 1, shortId: 1 }).lean(),
       BusinessLoan.find({}, { loanId: 1 }).lean(),
       SupplierBill.find({}, { billNo: 1 }).lean(),
-      ResellerWalletTransaction.find({ type: 'payout_released' }, { _id: 1 }).lean(),
-      ResellerOrder.find({
-        $or: [
-          { status: { $nin: ['Cancelled', 'Failed'] }, deletedAt: null },
-          { commissionStatus: 'cleared' },
-          { status: 'Delivered' }
-        ]
-      } as any, { shortId: 1 }).lean(),
+      Promise.resolve([] as any[]),
+      Promise.resolve([] as any[]),
     ]);
 
     const validBillInvoices = new Set(bills.map((b: any) => (b.invoiceNo || '').toUpperCase()));
@@ -1688,280 +1648,6 @@ export async function logResellerPayoutDepositToAccount(payoutTx: any) {
 /**
  * Synchronize all cleared reseller commission payouts to their connected accounts and Expenses & Incomes
  */
-export async function syncResellerPayoutsToExpenses(resellerId?: any) {
-  try {
-    await connectToDatabase();
-    const ResellerWalletTransaction = (await import('@/models/ResellerWalletTransaction')).default;
-    const query: any = { type: 'payout_released', status: 'cleared' };
-    if (resellerId) query.resellerId = resellerId;
-
-    const clearedPayouts = await ResellerWalletTransaction.find(query).lean();
-    for (const p of clearedPayouts) {
-      await logResellerPayoutDepositToAccount(p);
-    }
-  } catch (err) {
-    console.error('[Ledger] Error syncing reseller payouts to expenses:', err);
-  }
-}
-
-/**
- * Sync reseller storefront and fulfillment orders to the reseller's individual ledger.
- * - When order is placed/confirmed: Creates Accounts Receivable (AR Debit) for commission or product payout.
- * - Order earnings remain in Accounts Receivable until the reseller submits a payout request and Mother Shop admin approves/disburses it.
- * - Payout release (logResellerPayoutDepositToAccount) handles moving funds from AR into the reseller's designated Bank/MFS account.
- */
-export async function syncResellerOrdersToLedger(resellerId?: any) {
-  try {
-    await connectToDatabase();
-    const ResellerOrder = (await import('@/models/ResellerOrder')).default;
-    const LedgerAccount = (await import('@/models/LedgerAccount')).default;
-    const LedgerTransaction = (await import('@/models/LedgerTransaction')).default;
-    const Reseller = (await import('@/models/Reseller')).default;
-
-    const resellerQuery: any = {};
-    if (resellerId) resellerQuery._id = resellerId;
-
-    const resellers = await Reseller.find(resellerQuery).select('_id storeName').lean();
-
-    for (const r of resellers) {
-      const rId = r._id;
-      await seedResellerLedgerAccounts(rId);
-
-      const [arAccount, bankAccount, cashAccount] = await Promise.all([
-        LedgerAccount.findOne({ resellerId: rId, code: 'AR' }),
-        LedgerAccount.findOne({ resellerId: rId, code: 'BANK' }),
-        LedgerAccount.findOne({ resellerId: rId, code: 'CASH' }),
-      ]);
-
-      if (!arAccount) continue;
-
-      // Ensure any legacy fake PAY-RO- and premature AR-RO- credit transactions are completely purged
-      await LedgerTransaction.deleteMany({
-        resellerId: rId,
-        $or: [
-          { reference: { $regex: '^PAY-RO-' } },
-          { reference: { $regex: '^AR-RO-' }, type: 'credit' }
-        ]
-      });
-
-      const ros = await ResellerOrder.find({
-        resellerId: rId,
-        status: { $ne: 'Cancelled' as any },
-        deletedAt: null
-      }).lean();
-
-      for (const ro of ros) {
-        if (!ro.shortId) continue;
-        const amount = Number(ro.resellerCommission) || 0;
-        if (amount <= 0) continue;
-
-        const isFulfillment = ro.shortId.includes('-F');
-        const orderRef = `AR-RO-${ro.shortId}`;
-        const baseTime = (ro.createdAt ? new Date(ro.createdAt) : new Date()).getTime();
-        const itemName = ro.items?.map((i: any) => i.name).join(', ') || 'Product';
-        const receivableDesc = isFulfillment
-          ? `Product Sales Receivable for Order #${ro.shortId} (${itemName})`
-          : `Sales Commission Receivable for Order #${ro.shortId}`;
-
-        // AR Debit entry (Receivable from platform)
-        const arDebit = await LedgerTransaction.findOne({
-          account: arAccount._id,
-          resellerId: rId,
-          reference: orderRef,
-          type: 'debit'
-        });
-
-        if (!arDebit) {
-          await LedgerTransaction.create({
-            account: arAccount._id,
-            resellerId: rId,
-            date: new Date(baseTime),
-            description: receivableDesc,
-            type: 'debit',
-            amount,
-            reference: orderRef,
-            balanceAfter: 0,
-          });
-        } else {
-          let changed = false;
-          if (Math.abs(arDebit.amount - amount) > 0.01) {
-            arDebit.amount = amount;
-            changed = true;
-          }
-          if (arDebit.description !== receivableDesc) {
-            arDebit.description = receivableDesc;
-            changed = true;
-          }
-          if (new Date(arDebit.date).getTime() !== baseTime) {
-            arDebit.date = new Date(baseTime);
-            changed = true;
-          }
-          if (changed) await arDebit.save();
-        }
-      }
-
-      // Clean invalid / cancelled orders for this reseller
-      const invalidRos = await ResellerOrder.find({
-        resellerId: rId,
-        $or: [{ status: 'Cancelled' as any }, { deletedAt: { $ne: null } }]
-      }).select('shortId').lean();
-
-      const invalidRefs = invalidRos.map(r => `AR-RO-${r.shortId}`);
-      if (invalidRefs.length > 0) {
-        await LedgerTransaction.deleteMany({
-          resellerId: rId,
-          reference: { $in: invalidRefs }
-        });
-      }
-
-      // Sync courier return losses (Expenses & Accounts Payable) for this reseller
-      await syncResellerCourierReturnLosses(rId);
-
-      // Recalculate running balances for this reseller's accounts
-      await recalculateLedgerBalanceByAccountId(arAccount._id);
-      if (bankAccount) await recalculateLedgerBalanceByAccountId(bankAccount._id);
-      if (cashAccount) await recalculateLedgerBalanceByAccountId(cashAccount._id);
-    }
-  } catch (err) {
-    console.error('Error syncing reseller orders to ledger:', err);
-  }
-}
-
-/**
- * Synchronize courier return delivery losses to reseller Expenses and Accounts Payable ledger
- */
-export async function syncResellerCourierReturnLosses(resellerId?: any) {
-  try {
-    await connectToDatabase();
-    const ResellerOrder = (await import('@/models/ResellerOrder')).default;
-    const Reseller = (await import('@/models/Reseller')).default;
-    const Expense = (await import('@/models/Expense')).default;
-    const LedgerAccount = (await import('@/models/LedgerAccount')).default;
-    const LedgerTransaction = (await import('@/models/LedgerTransaction')).default;
-
-    const resellerQuery: any = {};
-    if (resellerId) resellerQuery._id = resellerId;
-
-    const resellers = await Reseller.find(resellerQuery).select('_id').lean();
-
-    for (const r of resellers) {
-      const rId = r._id;
-      await seedResellerLedgerAccounts(rId);
-
-      const apAccount = await LedgerAccount.findOne({ resellerId: rId, code: 'AP' });
-      if (!apAccount) continue;
-
-      // Find all ResellerOrders where courierReturnLossDeducted is true
-      const lossOrders = await ResellerOrder.find({
-        resellerId: rId,
-        courierReturnLossDeducted: true,
-        deletedAt: null,
-      }).lean();
-
-      const validOrderRefs = new Set<string>();
-
-      for (const ro of lossOrders) {
-        if (!ro.shortId) continue;
-        const lossAmount = Number(ro.courierReturnLossAmount) || Number(ro.courierCharge) || Number(ro.deliveryCharge) || 120;
-        if (lossAmount <= 0) continue;
-
-        const ref = `RET-LOSS-${ro.shortId}`;
-        const apRef = `AP-RET-LOSS-${ro.shortId}`;
-        validOrderRefs.add(ro.shortId);
-
-        const txDate = ro.updatedAt ? new Date(ro.updatedAt) : (ro.createdAt ? new Date(ro.createdAt) : new Date());
-
-        // 1. Sync to Expense (for Expenses & Incomes page)
-        const existingExp = await Expense.findOne({ resellerId: rId, reference: ref });
-        if (!existingExp) {
-          await Expense.create({
-            title: `Courier Return Delivery Loss #${ro.shortId}`,
-            amount: lossAmount,
-            category: 'Courier & Shipping',
-            type: 'expense',
-            paymentAccountId: apAccount._id,
-            resellerId: rId,
-            date: txDate,
-            description: `Courier return delivery loss for Cancelled Order #${ro.shortId}`,
-            reference: ref,
-          });
-        } else {
-          let expChanged = false;
-          if (Math.abs(existingExp.amount - lossAmount) > 0.01) {
-            existingExp.amount = lossAmount;
-            expChanged = true;
-          }
-          if (existingExp.paymentAccountId?.toString() !== apAccount._id.toString()) {
-            existingExp.paymentAccountId = apAccount._id;
-            expChanged = true;
-          }
-          if (expChanged) await existingExp.save();
-        }
-
-        // 2. Sync to LedgerTransaction in Accounts Payable (for Ledger & Accounts pages)
-        const apTx = await LedgerTransaction.findOne({
-          account: apAccount._id,
-          resellerId: rId,
-          reference: apRef,
-        });
-
-        const apDesc = `Courier Return Delivery Loss Payable for Order #${ro.shortId}`;
-
-        if (!apTx) {
-          await LedgerTransaction.create({
-            account: apAccount._id,
-            resellerId: rId,
-            date: txDate,
-            description: apDesc,
-            type: 'credit',
-            amount: lossAmount,
-            reference: apRef,
-            balanceAfter: 0,
-          });
-        } else {
-          let apChanged = false;
-          if (Math.abs(apTx.amount - lossAmount) > 0.01) {
-            apTx.amount = lossAmount;
-            apChanged = true;
-          }
-          if (apTx.description !== apDesc) {
-            apTx.description = apDesc;
-            apChanged = true;
-          }
-          if (apChanged) await apTx.save();
-        }
-      }
-
-      // Clean up any stale return loss entries that are no longer valid
-      const staleExpenses = await Expense.find({
-        resellerId: rId,
-        reference: { $regex: '^RET-LOSS-' }
-      }).lean();
-
-      for (const se of staleExpenses) {
-        const orderShortId = (se.reference || '').replace(/^RET-LOSS-/, '');
-        if (!validOrderRefs.has(orderShortId)) {
-          await Expense.findByIdAndDelete(se._id);
-        }
-      }
-
-      const staleApTxs = await LedgerTransaction.find({
-        resellerId: rId,
-        reference: { $regex: '^AP-RET-LOSS-' }
-      }).lean();
-
-      for (const st of staleApTxs) {
-        const orderShortId = (st.reference || '').replace(/^AP-RET-LOSS-/, '');
-        if (!validOrderRefs.has(orderShortId)) {
-          await LedgerTransaction.findByIdAndDelete(st._id);
-        }
-      }
-
-      await recalculateLedgerBalanceByAccountId(apAccount._id);
-    }
-  } catch (err) {
-    console.error('[Ledger] Error syncing reseller courier return losses:', err);
-  }
-}
-
-
+export async function syncResellerPayoutsToExpenses(_resellerId?: any) { return; }
+export async function syncResellerOrdersToLedger(_resellerId?: any) { return; }
+export async function syncResellerCourierReturnLosses(_resellerId?: any) { return; }

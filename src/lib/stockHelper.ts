@@ -155,22 +155,7 @@ export async function countSalesForOrder({
   try {
     const orderQuery = Order.findById(orderId);
     if (session) orderQuery.session(session);
-    let order = await orderQuery;
-
-    let isResellerOrderDoc = false;
-    if (!order) {
-      const ResellerOrder = (await import('@/models/ResellerOrder')).default;
-      let roQuery = ResellerOrder.findById(orderId);
-      if (session) roQuery.session(session);
-      const ro = await roQuery;
-      if (ro) {
-        if (ro.motherOrderId) {
-          return countSalesForOrder({ orderId: ro.motherOrderId, session });
-        }
-        order = ro as any;
-        isResellerOrderDoc = true;
-      }
-    }
+    const order = await orderQuery;
 
     if (!order || (order as any).isSalesCounted) {
       return false;
@@ -191,16 +176,8 @@ export async function countSalesForOrder({
       );
     }
 
-    const OrderModel: any = isResellerOrderDoc ? (await import('@/models/ResellerOrder')).default : Order;
-    await OrderModel.updateOne(
+    await Order.updateOne(
       { _id: order._id },
-      { $set: { isSalesCounted: true } },
-      session ? { session } : {}
-    );
-
-    const ResellerOrder = (await import('@/models/ResellerOrder')).default;
-    await ResellerOrder.updateMany(
-      { motherOrderId: order._id },
       { $set: { isSalesCounted: true } },
       session ? { session } : {}
     );
@@ -225,22 +202,7 @@ export async function restoreStockForOrder({
   try {
     const orderQuery = Order.findById(orderId);
     if (session) orderQuery.session(session);
-    let order = await orderQuery;
-
-    let isResellerOrderDoc = false;
-    if (!order) {
-      const ResellerOrder = (await import('@/models/ResellerOrder')).default;
-      let roQuery = ResellerOrder.findById(orderId);
-      if (session) roQuery.session(session);
-      const ro = await roQuery;
-      if (ro) {
-        if (ro.motherOrderId) {
-          return restoreStockForOrder({ orderId: ro.motherOrderId, session, skipResellerSync });
-        }
-        order = ro as any;
-        isResellerOrderDoc = true;
-      }
-    }
+    const order = await orderQuery;
 
     if (!order) {
       return { success: false, actionTaken: false, affectedProductIds: [], message: 'Order not found' };
@@ -347,30 +309,11 @@ export async function restoreStockForOrder({
       updateOrderFields.isSalesCounted = false;
     }
 
-    const OrderModel: any = isResellerOrderDoc ? (await import('@/models/ResellerOrder')).default : Order;
-    await OrderModel.updateOne(
+    await Order.updateOne(
       { _id: order._id },
       { $set: updateOrderFields },
       session ? { session } : {}
     );
-
-    const ResellerOrder = (await import('@/models/ResellerOrder')).default;
-    await ResellerOrder.updateMany(
-      { motherOrderId: order._id },
-      { $set: updateOrderFields },
-      session ? { session } : {}
-    );
-
-    // Sync updated stock to all ResellerProduct entries if not skipping or in session
-    if (!skipResellerSync && !session) {
-      for (const prodId of affectedList) {
-        try {
-          await syncProductToResellers(prodId);
-        } catch (syncErr) {
-          console.error(`[StockHelper] Failed to sync product ${prodId} to resellers:`, syncErr);
-        }
-      }
-    }
 
     return { success: true, actionTaken: true, affectedProductIds: affectedList };
   } catch (error: any) {
@@ -390,22 +333,7 @@ export async function reDeductStockForOrder({
   try {
     const orderQuery = Order.findById(orderId);
     if (session) orderQuery.session(session);
-    let order = await orderQuery;
-
-    let isResellerOrderDoc = false;
-    if (!order) {
-      const ResellerOrder = (await import('@/models/ResellerOrder')).default;
-      let roQuery = ResellerOrder.findById(orderId);
-      if (session) roQuery.session(session);
-      const ro = await roQuery;
-      if (ro) {
-        if (ro.motherOrderId) {
-          return reDeductStockForOrder({ orderId: ro.motherOrderId, session, skipResellerSync });
-        }
-        order = ro as any;
-        isResellerOrderDoc = true;
-      }
-    }
+    const order = await orderQuery;
 
     if (!order) {
       return { success: false, actionTaken: false, affectedProductIds: [], message: 'Order not found' };
@@ -477,31 +405,13 @@ export async function reDeductStockForOrder({
       affectedProductIds.add(productId);
     }
 
-    const OrderModel: any = isResellerOrderDoc ? (await import('@/models/ResellerOrder')).default : Order;
-    await OrderModel.updateOne(
+    await Order.updateOne(
       { _id: order._id },
       { $set: { isStockRestored: false } },
       session ? { session } : {}
     );
 
-    const ResellerOrder = (await import('@/models/ResellerOrder')).default;
-    await ResellerOrder.updateMany(
-      { motherOrderId: order._id },
-      { $set: { isStockRestored: false } },
-      session ? { session } : {}
-    );
-
     const affectedList = Array.from(affectedProductIds);
-
-    if (!skipResellerSync && !session) {
-      for (const prodId of affectedList) {
-        try {
-          await syncProductToResellers(prodId);
-        } catch (syncErr) {
-          console.error(`[StockHelper] Failed to sync product ${prodId} to resellers:`, syncErr);
-        }
-      }
-    }
 
     return { success: true, actionTaken: true, affectedProductIds: affectedList };
   } catch (error: any) {

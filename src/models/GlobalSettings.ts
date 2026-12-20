@@ -135,6 +135,16 @@ export interface IGlobalSettings extends Document {
     whatsappAccessToken?: string;
     quickReplies?: { shortcut: string; text: string }[];
   };
+  partnerPolicy?: {
+    effectiveDateMode?: 'joining_date' | 'next_accounting_period';
+    accountingPeriodType?: 'monthly' | 'quarterly' | 'yearly';
+    enforceLiabilityCheckOnCapitalReturn?: boolean;
+  };
+  securityConfig?: {
+    turnstileSiteKey?: string;
+    turnstileSecretKey?: string;
+    enableCaptchaOnQuotation?: boolean;
+  };
   footerNavigation?: {
     label: string;
     href: string;
@@ -209,6 +219,22 @@ const GlobalSettingsSchema: Schema<IGlobalSettings> = new Schema(
         pusherCluster: 'ap2',
       },
     },
+    partnerPolicy: {
+      type: Object,
+      default: {
+        effectiveDateMode: 'joining_date',
+        accountingPeriodType: 'monthly',
+        enforceLiabilityCheckOnCapitalReturn: true,
+      },
+    },
+    securityConfig: {
+      type: Object,
+      default: {
+        turnstileSiteKey: '',
+        turnstileSecretKey: '',
+        enableCaptchaOnQuotation: false,
+      },
+    },
     footerNavigation: [
       {
         label: { type: String },
@@ -249,6 +275,9 @@ const GlobalSettingsSchema: Schema<IGlobalSettings> = new Schema(
           delete ret.messagingConfig.metaPageAccessToken;
           delete ret.messagingConfig.metaWebhookVerifyToken;
           delete ret.messagingConfig.whatsappAccessToken;
+        }
+        if (ret.securityConfig) {
+          delete ret.securityConfig.turnstileSecretKey;
         }
         return ret;
       }

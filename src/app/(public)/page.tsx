@@ -7,7 +7,6 @@ import Script from 'next/script';
 
 import { HeroSlider } from '@/components/storefront/HeroSlider';
 import { FreeDeliveryBanner } from '@/components/storefront/FreeDeliveryBanner';
-import { ResellerCTA } from '@/components/storefront/ResellerCTA';
 import {
   StreamedCategoryShowcase,
   StreamedFeaturedProducts,
@@ -24,7 +23,6 @@ import {
   getCachedBanners,
   getCachedSettings,
   getCachedCategories,
-  getCachedResellerProgram,
 } from '@/lib/data-fetching';
 import { generateOrganizationSchema } from '@/lib/seo';
 
@@ -82,11 +80,10 @@ export async function generateMetadata(): Promise<Metadata> {
 export default async function Home() {
   // Only fetch above-the-fold critical data upfront.
   // All other sections stream in independently via Suspense.
-  const [banners, settings, categories, resellerProgramData] = await Promise.all([
+  const [banners, settings, categories] = await Promise.all([
     getCachedBanners(),
     getCachedSettings(),
     getCachedCategories(),
-    getCachedResellerProgram(),
   ]);
 
   const ui = {
@@ -182,8 +179,6 @@ export default async function Home() {
             </div>
           </div>
 
-          {/* Reseller CTA */}
-          <ResellerCTA initialHero={resellerProgramData?.hero} />
         </>
       ) : (
         <>
@@ -216,9 +211,6 @@ export default async function Home() {
 
           {/* 10. Newsletter */}
           <StreamedNewsletter layout={ui.layout} />
-
-          {/* Reseller CTA */}
-          <ResellerCTA initialHero={resellerProgramData?.hero} />
         </>
       )}
     </div>

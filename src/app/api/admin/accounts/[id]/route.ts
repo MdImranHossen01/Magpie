@@ -7,7 +7,6 @@ import LedgerTransaction from '@/models/LedgerTransaction';
 import Expense from '@/models/Expense';
 import BusinessLoan from '@/models/BusinessLoan';
 import SupplierBill from '@/models/SupplierBill';
-import ResellerWalletTransaction from '@/models/ResellerWalletTransaction';
 import { recalculateLedgerBalanceByAccountId } from '@/lib/ledgerHelper';
 
 export async function PUT(
@@ -144,7 +143,6 @@ export async function DELETE(
     await Expense.deleteMany({ paymentAccount: id });
     await BusinessLoan.deleteMany({ bankAccountId: id });
     await SupplierBill.deleteMany({ paymentAccountId: id });
-    await ResellerWalletTransaction.deleteMany({ paymentAccountId: id });
 
     // 3. Delete the account itself
     await LedgerAccount.deleteOne({ _id: id });

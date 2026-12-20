@@ -299,16 +299,6 @@ async function handleSyncCourierStatus(req: NextRequest) {
             },
           }
         );
-
-        // Synchronize Reseller Commission and Wallet Balance atomically
-        if (updateFields.status || updateFields.paymentStatus) {
-          const { syncResellerCommissionForMotherOrder } = await import('@/lib/resellerCommissionSync');
-          await syncResellerCommissionForMotherOrder({
-            motherOrderId: order._id,
-            newStatus: updateFields.status,
-            newPaymentStatus: updateFields.paymentStatus,
-          });
-        }
       } catch (err: any) {
         errorCount++;
         results.push({

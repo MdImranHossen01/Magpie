@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useState } from 'react';
+import Link from 'next/link';
 import { useSession } from 'next-auth/react';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
@@ -433,6 +434,11 @@ export default function AdminPartnersPage() {
                       {canEdit && (
                         <TableCell className="text-right">
                           <div className="flex justify-end gap-1">
+                            <Link href={`/admin/partners/${p._id}/statement`}>
+                              <Button size="sm" variant="outline" className="h-8 text-xs">
+                                Statement
+                              </Button>
+                            </Link>
                             <Button size="icon" variant="ghost" onClick={() => openEditModal(p)} title="Edit">
                               <Edit3 className="h-4 w-4" />
                             </Button>

@@ -1,9 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import dbConnect from '@/lib/db';
 import GlobalSettings from '@/models/GlobalSettings';
-import ResellerOrder from '@/models/ResellerOrder';
-import Reseller from '@/models/Reseller';
-import ResellerWalletTransaction from '@/models/ResellerWalletTransaction';
+import Order from '@/models/Order';
 import Stripe from 'stripe';
 
 export const dynamic = 'force-dynamic';
@@ -31,7 +29,6 @@ export async function POST(request: NextRequest) {
     });
 
     let event: Stripe.Event;
-
     try {
       event = stripe.webhooks.constructEvent(rawBody, signature, stripeConfig.webhookSecret);
     } catch (err: any) {
@@ -47,70 +44,19 @@ export async function POST(request: NextRequest) {
         return NextResponse.json({ error: 'Order ID not found in metadata' }, { status: 400 });
       }
 
-      // 1. Mark Reseller Order as Paid atomically
-      const updatedOrder = await ResellerOrder.findOneAndUpdate(
+      const updatedOrder = await Order.findOneAndUpdate(
         { _id: orderId, paymentStatus: { $ne: 'Paid' } },
         { $set: { paymentStatus: 'Paid', status: 'Confirmed' } },
         { new: true }
       );
 
       if (!updatedOrder) {
-        const orderExists = await ResellerOrder.findById(orderId);
+        const orderExists = await Order.findById(orderId);
         if (!orderExists) {
           return NextResponse.json({ error: 'Order not found' }, { status: 404 });
         }
         return NextResponse.json({ message: 'Order already marked as paid' }, { status: 200 });
       }
-
-      // 2. Clear Reseller Commission Wallet Transaction atomically & update balance using atomic increment ($inc)
-      const commissionTx = await ResellerWalletTransaction.findOneAndUpdate(
-        {
-          orderId: updatedOrder._id,
-          type: 'commission_earned',
-          status: 'pending',
-        },
-        { $set: { status: 'cleared' } },
-        { new: false } // return the original document to check status transition success
-      );
-
-      if (commissionTx) {
-        await Reseller.findByIdAndUpdate(updatedOrder.resellerId, {
-          $inc: { walletBalance: updatedOrder.resellerCommission },
-        });
-      }
-
-      // 3. Process any associated Fulfillment Orders
-      const fulfillmentOrders = await ResellerOrder.find({
-        shortId: { $regex: new RegExp("^" + updatedOrder.shortId + "-F") }
-      });
-
-      for (const fOrder of fulfillmentOrders) {
-        const updatedFOrder = await ResellerOrder.findOneAndUpdate(
-          { _id: fOrder._id, paymentStatus: { $ne: 'Paid' } },
-          { $set: { paymentStatus: 'Paid', status: 'Confirmed' } },
-          { new: true }
-        );
-
-        if (updatedFOrder) {
-          const fTx = await ResellerWalletTransaction.findOneAndUpdate(
-            {
-              orderId: fOrder._id,
-              type: 'commission_earned',
-              status: 'pending',
-            },
-            { $set: { status: 'cleared' } },
-            { new: false }
-          );
-
-          if (fTx) {
-            await Reseller.findByIdAndUpdate(fOrder.resellerId, {
-              $inc: { walletBalance: fOrder.resellerCommission },
-            });
-          }
-        }
-      }
-
-      console.log(`[Stripe Webhook] Order ${updatedOrder.shortId} successfully marked as Paid. Commissions released.`);
     }
 
     return NextResponse.json({ received: true }, { status: 200 });

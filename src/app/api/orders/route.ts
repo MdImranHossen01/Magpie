@@ -8,8 +8,6 @@ import User from '@/models/User';
 import GlobalSettings from '@/models/GlobalSettings';
 import WalletTransaction from '@/models/WalletTransaction';
 import Coupon from '@/models/Coupon';
-import Reseller from '@/models/Reseller';
-import ResellerOrder from '@/models/ResellerOrder';
 import { auth } from '@/auth';
 
 import { z } from 'zod';
@@ -481,17 +479,7 @@ export async function POST(req: NextRequest) {
     const defaultPlatformCommissionRate = settings?.platformCommissionRate ?? 10;
     const uploaderResellerIds = Array.from(uploaderItemsMap.keys());
     const uploaderFeeMap = new Map<string, number>();
-    if (uploaderResellerIds.length > 0) {
-      const ResellerModel = (await import('@/models/Reseller')).default;
-      const uploaderResellers = await ResellerModel.find({ _id: { $in: uploaderResellerIds } })
-        .select('_id systemFeePercent commissionRate')
-        .lean();
-      uploaderResellers.forEach((r: any) => {
-        const fee = r.systemFeePercent !== undefined ? r.systemFeePercent : (r.commissionRate ?? defaultPlatformCommissionRate);
-        uploaderFeeMap.set(r._id.toString(), fee);
-      });
-    }
-
+    
     let orderResellerCommission = 0;
     let orderSystemFee = 0;
     let orderSalesProfit = 0;
@@ -563,155 +551,6 @@ export async function POST(req: NextRequest) {
         { orderId: newOrder._id },
         { session }
       );
-    }
-
-    // If any items were uploaded by resellers, create corresponding ResellerOrders for fulfillment & tracking
-    if (uploaderItemsMap.size > 0) {
-      const ResellerOrder = (await import('@/models/ResellerOrder')).default;
-      const ResellerProduct = (await import('@/models/ResellerProduct')).default;
-      const Reseller = (await import('@/models/Reseller')).default;
-      const ResellerWalletTransaction = (await import('@/models/ResellerWalletTransaction')).default;
-
-      let fIndex = 1;
-      for (const [uploaderId, fItems] of uploaderItemsMap.entries()) {
-        const uploaderFeeRate = uploaderFeeMap.get(uploaderId) ?? defaultPlatformCommissionRate;
-        const uploaderSubtotal = fItems.reduce((sum: number, it: any) => sum + it.retailPrice * it.quantity, 0);
-        // Base product cost payable to reseller supplier:
-        const uploaderCommission = fItems.reduce(
-          (sum: number, it: any) => sum + (Number(it.purchasePrice) || 0) * it.quantity,
-          0
-        );
-        // System platform fee:
-        const uploaderSystemFee = fItems.reduce(
-          (sum: number, it: any) => sum + Math.round((Number(it.purchasePrice) || 0) * (uploaderFeeRate / 100)) * it.quantity,
-          0
-        );
-        // Mother Shop sales profit:
-        const uploaderSalesProfit = fItems.reduce(
-          (sum: number, it: any) => {
-            const base = Number(it.purchasePrice) || 0;
-            const fee = Math.round(base * (uploaderFeeRate / 100));
-            return sum + Math.max(0, it.retailPrice - base - fee) * it.quantity;
-          },
-          0
-        );
-
-        // Resolve or create ResellerProduct for each item
-        const orderItemsWithRP = await Promise.all(
-          fItems.map(async (it: any) => {
-            let rp = await ResellerProduct.findOne({
-              resellerId: uploaderId,
-              productId: it.productId,
-            }).session(session);
-
-            if (!rp) {
-              const [newRP] = await ResellerProduct.create(
-                [
-                  {
-                    resellerId: uploaderId,
-                    productId: it.productId,
-                    retailPrice: it.retailPrice,
-                    name: it.name,
-                    slug: `product-${it.productId}`,
-                    images: it.image ? [it.image] : [],
-                    stock: 0,
-                    purchasePrice: it.purchasePrice || 0,
-                    motherPrice: it.retailPrice,
-                    isAvailableOnMother: true,
-                    isPublished: true,
-                    syncedAt: new Date(),
-                  },
-                ],
-                { session }
-              );
-              rp = newRP;
-            }
-
-            return {
-              resellerProductId: rp._id,
-              productId: it.productId,
-              name: it.name,
-              quantity: it.quantity,
-              retailPrice: it.retailPrice,
-              purchasePrice: it.purchasePrice || 0,
-              image: it.image,
-              color: it.color,
-              size: it.size,
-            };
-          })
-        );
-
-        const resellerShortId =
-          uploaderItemsMap.size === 1 ? newOrder.shortId : `${newOrder.shortId}-M${fIndex}`;
-
-        const [createdRO] = await ResellerOrder.create(
-          [
-            {
-              resellerId: uploaderId,
-              user: user?._id,
-              motherOrderId: newOrder._id,
-              customer: {
-                name: shippingAddress.fullName,
-                phone: shippingAddress.phone,
-                email: user?.email,
-                address: {
-                  street: shippingAddress.street,
-                  city: shippingAddress.city,
-                  division: shippingAddress.division,
-                  zipCode: shippingAddress.zipCode,
-                },
-              },
-              items: orderItemsWithRP,
-              subtotal: Math.max(0, baseTotal - serverComputedDeliveryCharge),
-              deliveryCharge: serverComputedDeliveryCharge,
-              totalAmount: baseTotal,
-              paymentMethod: paymentMethod || 'COD',
-              paymentStatus: newOrder.paymentStatus || 'Pending',
-              status: newOrder.status || 'Order Placed',
-              resellerCommission: uploaderCommission,
-              systemFee: uploaderSystemFee,
-              salesProfit: uploaderSalesProfit,
-              commissionStatus: 'pending',
-              customerNote: (validation.data as any).customerNote || (validation.data as any).notes || '',
-              internalNote: '',
-              systemNote: `Mother Shop Order (${newOrder.shortId}) - Base Payout: ৳${uploaderCommission}, System Fee: ৳${uploaderSystemFee}, Sales Profit: ৳${uploaderSalesProfit}`,
-              shortId: resellerShortId,
-            },
-          ],
-          { session }
-        );
-
-        // Update reseller stats atomically (reseller's revenue from mother shop sale is their base payout)
-        const isAlreadyPaidOrDelivered = newOrder.status === 'Delivered' || newOrder.paymentStatus === 'Paid';
-        await Reseller.findByIdAndUpdate(
-          uploaderId,
-          {
-            $inc: {
-              totalOrders: 1,
-              totalRevenue: uploaderCommission,
-              pendingBalance: isAlreadyPaidOrDelivered ? 0 : uploaderCommission,
-            },
-          },
-          { session }
-        );
-
-        // Record pending commission in reseller wallet
-        await ResellerWalletTransaction.create(
-          [
-            {
-              resellerId: uploaderId,
-              type: 'commission_earned',
-              amount: uploaderCommission,
-              orderId: createdRO._id,
-              description: `Payout for supplied product from Mother Shop order ${newOrder.shortId}`,
-              status: 'pending',
-            },
-          ],
-          { session }
-        );
-
-        fIndex++;
-      }
     }
 
     await session.commitTransaction();
@@ -788,28 +627,7 @@ export async function POST(req: NextRequest) {
         sendPush: false,
       }).catch(err => console.error('[Order Admin Notification Error]', err));
 
-      // Notify Supplier Resellers (whose uploaded products were ordered on the Mother Shop)
-      if (uploaderItemsMap.size > 0) {
-        let supIdx = 1;
-        for (const [uploaderId, fItems] of uploaderItemsMap.entries()) {
-          const supCommission = fItems.reduce((sum: number, it: any) => sum + (Number(it.purchasePrice) || 0) * it.quantity, 0);
-          const supItemCount = fItems.reduce((sum: number, it: any) => sum + (Number(it.quantity) || 1), 0);
-          const supShortId = uploaderItemsMap.size === 1 ? newOrder.shortId : `${newOrder.shortId}-M${supIdx}`;
-          Reseller.findById(uploaderId).select('userId').lean().then((supReseller: any) => {
-            createNotification({
-              userId: supReseller?.userId,
-              resellerId: uploaderId,
-              title: `📦 নতুন সাপ্লাই অর্ডার #${supShortId} (পে-আউট: ৳${supCommission})`,
-              message: `মাদার শপে আপনার প্রোডাক্টের ${supItemCount}টি আইটেম অর্ডার হয়েছে • আপনার সাপ্লাই পে-আউট: ৳${supCommission}`,
-              type: 'order',
-              link: '/reseller/orders',
-              sendPush: true,
-            }).catch(err => console.error('[Mother Order Supplier Notif Error]', err));
-          }).catch(() => {});
-          supIdx++;
-        }
-      }
-      const fullAddressStr = [
+            const fullAddressStr = [
         shippingAddress.street,
         shippingAddress.city,
         shippingAddress.state,
@@ -949,71 +767,7 @@ export async function GET(req: NextRequest) {
 
     await connectToDatabase();
 
-    // Ensure any unlinked or missing ResellerOrders are synced to Mother Order table
-    if (fetchAll && isAdmin) {
-      try {
-        const ResellerOrder = (await import('@/models/ResellerOrder')).default;
-        const recentResellerOrders = await ResellerOrder.find({ deletedAt: null }).sort({ createdAt: -1 }).limit(50).lean();
-
-        for (const ro of recentResellerOrders) {
-          let existingOrder = null;
-          if (ro.motherOrderId) {
-            existingOrder = await Order.findOne({ _id: ro.motherOrderId, deletedAt: null });
-          }
-          if (!existingOrder && ro.shortId) {
-            existingOrder = await Order.findOne({ shortId: ro.shortId, deletedAt: null });
-          }
-
-          if (!existingOrder) {
-            const created = await Order.create({
-              _id: ro.motherOrderId || new mongoose.Types.ObjectId(),
-              shortId: ro.shortId,
-              orderSource: 'reseller_storefront',
-              storefrontResellerId: ro.resellerId,
-              resellerId: ro.resellerId,
-              items: (ro.items || []).map((item: any) => ({
-                product: item.productId,
-                name: item.name,
-                quantity: item.quantity,
-                price: item.retailPrice,
-                purchasePrice: item.purchasePrice,
-                image: item.image,
-                color: item.color,
-                size: item.size,
-              })),
-              totalAmount: ro.totalAmount,
-              deliveryCharge: ro.deliveryCharge || 0,
-              resellerCommission: ro.resellerCommission || 0,
-              commissionStatus: ro.commissionStatus || 'pending',
-              shippingAddress: {
-                fullName: ro.customer?.name || 'Customer',
-                phone: ro.customer?.phone || '',
-                street: ro.customer?.address?.street || '',
-                city: ro.customer?.address?.city || '',
-                state: ro.customer?.address?.city || '',
-                division: ro.customer?.address?.division || ro.customer?.address?.city || '',
-                zipCode: ro.customer?.address?.zipCode || '0000',
-                country: 'Bangladesh',
-              },
-              paymentMethod: ro.paymentMethod || 'COD',
-              paymentStatus: ro.paymentStatus || 'Pending',
-              status: (ro.status as any) || 'Order Placed',
-              customerNote: ro.customerNote || '',
-              internalNote: ro.internalNote || '',
-              systemNote: ro.systemNote || 'Reseller Store Order',
-              deletedAt: null,
-              createdAt: ro.createdAt,
-            });
-            await ResellerOrder.findByIdAndUpdate(ro._id, { motherOrderId: created._id });
-          } else if (!ro.motherOrderId || ro.motherOrderId.toString() !== existingOrder._id.toString()) {
-            await ResellerOrder.findByIdAndUpdate(ro._id, { motherOrderId: existingOrder._id });
-          }
-        }
-      } catch (syncErr) {
-        console.error('[Orders Backfill Error]', syncErr);
-      }
-    }
-
+    
     let query: any = { deletedAt: null };
     if (fetchAll && isAdmin) {
       if (status && status !== 'All') {
@@ -1025,40 +779,6 @@ export async function GET(req: NextRequest) {
         } else {
           query.status = status;
         }
-      }
-      if (resellerId && resellerId !== 'all') {
-        const ResellerOrder = (await import('@/models/ResellerOrder')).default;
-        if (resellerId === 'main') {
-          const resellerMotherIds = await ResellerOrder.find({ deletedAt: null }).distinct('motherOrderId');
-          query.$and = query.$and || [];
-          query.$and.push({
-            $or: [
-              { resellerId: null },
-              { resellerId: { $exists: false } }
-            ],
-            _id: { $nin: resellerMotherIds }
-          });
-        } else {
-          const matchingMotherIds = await ResellerOrder.find({ resellerId: resellerId, deletedAt: null }).distinct('motherOrderId');
-          query.$and = query.$and || [];
-          query.$and.push({
-            $or: [
-              { resellerId: resellerId },
-              { _id: { $in: matchingMotherIds } }
-            ]
-          });
-        }
-      }
-      if (commissionStatus && commissionStatus !== 'All') {
-        const ResellerOrder = (await import('@/models/ResellerOrder')).default;
-        const matchingMotherIds = await ResellerOrder.find({ commissionStatus: commissionStatus as any, deletedAt: null }).distinct('motherOrderId');
-        query.$and = query.$and || [];
-        query.$and.push({
-          $or: [
-            { _id: { $in: matchingMotherIds } },
-            { commissionStatus: commissionStatus }
-          ]
-        });
       }
       if (fromDate || toDate) {
         query.createdAt = {};
@@ -1101,8 +821,7 @@ export async function GET(req: NextRequest) {
         return NextResponse.json({ message: 'User ID missing from session' }, { status: 400 });
       }
 
-      const { getStorefrontReseller } = await import('@/lib/resellerStore');
-      const storefrontReseller = await getStorefrontReseller(req);
+      const storefrontReseller: any = null;
 
       const User = (await import('@/models/User')).default;
       const userDoc = await User.findById(userId).select('phone email').lean() as any;
@@ -1223,16 +942,7 @@ export async function GET(req: NextRequest) {
       const orderIds = orders.map((o: any) => o._id);
       const shortIds = orders.map((o: any) => o.shortId).filter(Boolean);
 
-      const resellerOrders = await ResellerOrder.find({
-        $or: [
-          { motherOrderId: { $in: orderIds } },
-          { shortId: { $in: shortIds } }
-        ],
-        deletedAt: null
-      })
-      .select('motherOrderId shortId resellerCommission commissionStatus resellerId internalNote systemFee salesProfit')
-      .populate('resellerId', 'storeName subdomain customDomain systemFeePercent commissionRate')
-      .lean();
+      const resellerOrders = await Promise.resolve([] as any[]);
 
       processedOrders = await Promise.all(orders.map(async (order: any) => {
         const orderObj = order.toObject ? order.toObject() : order;
@@ -1260,16 +970,7 @@ export async function GET(req: NextRequest) {
 
         let finalReseller = orderObj.storefrontResellerId || ro?.resellerId || orderObj.resellerId;
 
-        // If finalReseller is an unpopulated string/ObjectId, populate it
-        if (typeof finalReseller === 'string' || (finalReseller && !finalReseller.storeName && mongoose.Types.ObjectId.isValid(finalReseller))) {
-          try {
-            const found = await Reseller.findById(finalReseller).select('storeName subdomain customDomain').lean();
-            if (found) {
-              finalReseller = found;
-            }
-          } catch (e) {}
-        }
-
+        
         // Attach product uploader reseller to items if available
         const itemsWithUploader = (orderObj.items || []).map((item: any) => {
           const uploader = item.product?.uploadedBy || item.uploadedBy;

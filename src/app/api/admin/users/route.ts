@@ -22,8 +22,7 @@ export async function GET(req: NextRequest) {
 
     await connectToDatabase();
     const mongoose = (await import('mongoose')).default;
-    const Reseller = mongoose.models.Reseller || (await import('@/models/Reseller')).default;
-
+    
     const matchQuery: any = { role: { $ne: 'super_admin' as const } };
     if (roleParam && roleParam !== 'all' && roleParam !== 'super_admin') {
       matchQuery.role = { $eq: roleParam, $ne: 'super_admin' as const };
@@ -154,9 +153,7 @@ export async function GET(req: NextRequest) {
       },
     ]);
 
-    const activeResellers = await Reseller.find({ status: 'active' })
-      .select('_id storeName subdomain customDomain')
-      .lean();
+    const activeResellers: any[] = [];
 
     return NextResponse.json({
       users,
@@ -360,28 +357,7 @@ export async function DELETE(req: NextRequest) {
       }, { status: 400 });
     }
 
-    // If deleting a user who is a reseller, cascade delete their reseller profile, products, and links
-    try {
-      const Reseller = (await import('@/models/Reseller')).default;
-      const reseller = await Reseller.findOne({ userId });
-      if (reseller) {
-        const Product = (await import('@/models/Product')).default;
-        const ResellerProduct = (await import('@/models/ResellerProduct')).default;
-        const ResellerOrder = (await import('@/models/ResellerOrder')).default;
-        const ResellerWalletTransaction = (await import('@/models/ResellerWalletTransaction')).default;
-
-        // Cascade delete products uploaded by this reseller
-        await Product.deleteMany({ uploadedBy: reseller._id });
-        // Cascade delete catalog links, wallet transactions & reseller orders
-        await ResellerProduct.deleteMany({ resellerId: reseller._id });
-        await ResellerWalletTransaction.deleteMany({ resellerId: reseller._id });
-        await ResellerOrder.deleteMany({ resellerId: reseller._id });
-        await Reseller.deleteOne({ _id: reseller._id });
-      }
-    } catch (cascadeErr) {
-      console.error('[Delete User Cascade Error]', cascadeErr);
-    }
-
+    
     await User.deleteOne({ _id: userId });
 
     return NextResponse.json({ message: 'User deleted successfully' });

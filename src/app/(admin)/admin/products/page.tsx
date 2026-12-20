@@ -362,18 +362,6 @@ function ProductsContent() {
     };
   }, [search]);
 
-  // Fetch resellers for the filter dropdown
-  useEffect(() => {
-    fetch('/api/admin/resellers')
-      .then(res => res.json())
-      .then(data => {
-        if (data.resellers && Array.isArray(data.resellers)) {
-          setResellers(data.resellers);
-        }
-      })
-      .catch(console.error);
-  }, []);
-
   const handleDelete = async (id: string) => {
     const result = await Swal.fire({
       title: 'Are you sure?',

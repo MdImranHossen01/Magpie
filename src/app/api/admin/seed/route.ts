@@ -1,7 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import connectToDatabase from '@/lib/db';
 import User from '@/models/User';
-import Reseller from '@/models/Reseller';
 import bcrypt from 'bcryptjs';
 
 export async function GET(req: NextRequest) {
@@ -28,11 +27,7 @@ export async function GET(req: NextRequest) {
       { name: 'Moderator One', email: `moderator1@${process.env.NEXT_PUBLIC_ROOT_DOMAIN || 'example.com'}`, role: 'moderator' as const, phone: '01700000007' },
       { name: 'Moderator Two', email: `moderator2@${process.env.NEXT_PUBLIC_ROOT_DOMAIN || 'example.com'}`, role: 'moderator' as const, phone: '01700000008' },
 
-      // 5. Reseller Role
-      { name: 'Reseller One', email: `reseller1@${process.env.NEXT_PUBLIC_ROOT_DOMAIN || 'example.com'}`, role: 'reseller' as const, phone: '01700000011', subdomain: 'reseller1store', storeName: 'Reseller One Store' },
-      { name: 'Reseller Two', email: `reseller2@${process.env.NEXT_PUBLIC_ROOT_DOMAIN || 'example.com'}`, role: 'reseller' as const, phone: '01700000012', subdomain: 'reseller2store', storeName: 'Reseller Two Store' },
-
-      // 7. General Customer User Role
+      // 5. General Customer User Role
       { name: 'Customer One', email: `user1@${process.env.NEXT_PUBLIC_ROOT_DOMAIN || 'example.com'}`, role: 'user' as const, phone: '01700000013' },
       { name: 'Customer Two', email: `user2@${process.env.NEXT_PUBLIC_ROOT_DOMAIN || 'example.com'}`, role: 'user' as const, phone: '01700000014' },
     ];
@@ -61,18 +56,6 @@ export async function GET(req: NextRequest) {
         results.push({ action: 'created', email: u.email, role: u.role });
       }
 
-      if (u.role === 'reseller' && u.subdomain) {
-        let existingReseller = await Reseller.findOne({ userId: existingUser._id });
-        if (!existingReseller) {
-          await Reseller.create({
-            userId: existingUser._id,
-            storeName: u.storeName,
-            subdomain: u.subdomain,
-            status: 'active',
-            contact: { email: u.email, phone: u.phone }
-          });
-        }
-      }
     }
 
     return NextResponse.json({

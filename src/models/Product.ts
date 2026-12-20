@@ -2,7 +2,6 @@
 import mongoose, { Document, Model, Schema } from 'mongoose';
 import './Category';
 import './Brand';
-import './Reseller';
 
 export interface IProduct extends Document {
   name: string;

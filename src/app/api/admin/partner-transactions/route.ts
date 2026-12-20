@@ -7,7 +7,10 @@ import PartnerTransaction, {
   PartnerTransactionType,
 } from '@/models/PartnerTransaction';
 import LedgerAccount from '@/models/LedgerAccount';
-import { applyApprovedPartnerTransaction } from '@/lib/partnerLedgerHelper';
+import {
+  applyApprovedPartnerTransaction,
+  validateCapitalReturnSafety,
+} from '@/lib/partnerLedgerHelper';
 import { logActivity } from '@/lib/activityLogger';
 import {
   canApproveFinancials,
@@ -104,6 +107,21 @@ export async function POST(request: NextRequest) {
     const partner = await Partner.findById(partnerId);
     if (!partner) {
       return NextResponse.json({ error: 'Partner not found' }, { status: 404 });
+    }
+
+    // Capital Return / Withdrawal: Outstanding Liability & Cash Flow Safety Check
+    let liquidityCheck = null;
+    if (transactionType === 'capital_return' || transactionType === 'capital_withdrawal') {
+      liquidityCheck = await validateCapitalReturnSafety(String(partner._id), Number(amount));
+      if (!liquidityCheck.safe && !body.forceOverride) {
+        return NextResponse.json(
+          {
+            error: liquidityCheck.warnings[0] || 'Capital return failed liquidity/liability safety check',
+            liquidityCheck,
+          },
+          { status: 400 }
+        );
+      }
     }
 
     let ledgerAccountName = '';

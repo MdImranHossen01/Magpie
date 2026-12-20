@@ -101,6 +101,10 @@ const data = {
           url: "/admin/profit-distribution",
         },
         {
+          title: "Double-Entry Accounting",
+          url: "/admin/accounting",
+        },
+        {
           title: "MAGPIE Financial Reports",
           url: "/admin/magpie-reports",
         },

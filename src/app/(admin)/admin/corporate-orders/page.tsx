@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useState } from 'react';
+import Link from 'next/link';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -21,10 +22,10 @@ import {
   TableHeader,
   TableRow,
 } from '@/components/ui/table';
-import { Briefcase, Plus, Trash2, Lock, Edit3, Loader2, RefreshCw, Search } from 'lucide-react';
+import { Briefcase, Plus, Trash2, Lock, Edit3, Loader2, RefreshCw, Search, FileText } from 'lucide-react';
 import { toast } from 'sonner';
 
-const STATUSES = ['Draft', 'Confirmed', 'In Production', 'Delivered', 'Completed', 'Cancelled'] as const;
+const STATUSES = ['Draft', 'Confirmed', 'In Production', 'Partially Delivered', 'Delivered', 'Completed', 'Cancelled'] as const;
 
 export default function AdminCorporateOrdersPage() {
   const [loading, setLoading] = useState(true);
@@ -349,15 +350,22 @@ export default function AdminCorporateOrdersPage() {
                       </Badge>
                     </TableCell>
                     <TableCell className="text-right">
-                      <Button
-                        size="icon"
-                        variant="ghost"
-                        disabled={o.isLocked}
-                        onClick={() => openEdit(o)}
-                        title={o.isLocked ? 'Locked after profit distribution' : 'Edit Order'}
-                      >
-                        <Edit3 className="h-4 w-4" />
-                      </Button>
+                      <div className="flex justify-end gap-1">
+                        <Link href={`/admin/corporate-orders/${o._id}`}>
+                          <Button size="sm" variant="outline" className="h-8 text-xs">
+                            <FileText className="h-3.5 w-3.5 mr-1" /> Manage / PDF
+                          </Button>
+                        </Link>
+                        <Button
+                          size="icon"
+                          variant="ghost"
+                          disabled={o.isLocked}
+                          onClick={() => openEdit(o)}
+                          title={o.isLocked ? 'Locked after profit distribution' : 'Edit Order'}
+                        >
+                          <Edit3 className="h-4 w-4" />
+                        </Button>
+                      </div>
                     </TableCell>
                   </TableRow>
                 ))}

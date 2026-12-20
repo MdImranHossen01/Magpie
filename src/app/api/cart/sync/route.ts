@@ -2,7 +2,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import connectToDatabase from '@/lib/db';
 import Product from '@/models/Product';
-import Reseller from '@/models/Reseller';
 
 export async function POST(req: NextRequest) {
   try {
@@ -27,12 +26,7 @@ export async function POST(req: NextRequest) {
 
     const productMap = new Map(productDocs.map(p => [p._id.toString(), p]));
 
-    // Find all resellers for uploadedBy
-    const uploaderIds = Array.from(new Set(productDocs.map(p => p.uploadedBy?.toString()).filter((id): id is string => Boolean(id))));
-    const resellers = uploaderIds.length > 0 
-      ? await Reseller.find({ _id: { $in: uploaderIds } }).select('storeName name subdomain').lean()
-      : [];
-    const resellerMap = new Map(resellers.map((r: any) => [r._id.toString(), r]));
+    const resellerMap = new Map<string, any>();
 
     for (const item of items) {
       const product: any = productMap.get(String(item.productId));

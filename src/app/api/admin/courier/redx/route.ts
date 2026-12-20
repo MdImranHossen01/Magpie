@@ -138,16 +138,9 @@ export async function POST(req: NextRequest) {
         const addr = order.shippingAddress || {};
         const addressParts = [addr.street, addr.city, addr.state, addr.zipCode].filter(Boolean);
 
-        // Auto resolve reseller pickup details
         let pickupNote = '';
         if (order.pickupLocation?.address || order.pickupLocation?.phone) {
           pickupNote = ` | 🚚 Pickup: ${order.pickupLocation.hubName || ''} ${order.pickupLocation.address || ''}, Ph: ${order.pickupLocation.phone || ''}`;
-        } else if (order.resellerId) {
-          const ResellerModel = (await import('@/models/Reseller')).default;
-          const r = await ResellerModel.findById(order.resellerId).select('pickupAddress storeName contact').lean();
-          if (r?.pickupAddress?.address) {
-            pickupNote = ` | 🚚 Pickup: ${r.pickupAddress.hubName || r.storeName} (${r.pickupAddress.address}, Ph: ${r.pickupAddress.phone || r.contact?.phone || ''})`;
-          }
         }
 
         const itemsSummary = (order.items || []).map((i: any) => `${i.name} (${i.quantity}x)`).join(', ');

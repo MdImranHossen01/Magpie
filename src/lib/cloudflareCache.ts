@@ -147,23 +147,16 @@ export async function purgeProductCache(params: {
 
     if (params.productId) {
       try {
-        const [{ default: Product }, { default: ResellerProduct }, { default: Reseller }, { default: Category }] = await Promise.all([
+        const [{ default: Product }, { default: Category }] = await Promise.all([
           import('@/models/Product'),
-          import('@/models/ResellerProduct'),
-          import('@/models/Reseller'),
           import('@/models/Category'),
         ]);
 
-        const [productDoc, linkedRps] = await Promise.all([
-          Product.findById(params.productId)
-            .select('slug uploadedBy isMotherProduct isApprovedByAdmin categories brand')
-            .populate('categories', 'slug parentCategory')
-            .populate('brand', 'slug')
-            .lean() as Promise<any>,
-          ResellerProduct.find({ productId: params.productId })
-            .select('resellerId')
-            .lean() as Promise<any[]>,
-        ]);
+        const productDoc: any = await Product.findById(params.productId)
+          .select('slug uploadedBy isMotherProduct isApprovedByAdmin categories brand')
+          .populate('categories', 'slug parentCategory')
+          .populate('brand', 'slug')
+          .lean();
 
         if (productDoc) {
           if (!resolvedSlug && productDoc.slug) resolvedSlug = String(productDoc.slug).trim();
@@ -202,20 +195,6 @@ export async function purgeProductCache(params: {
           }
         }
 
-        const resellerIdSet = new Set<string>();
-        if (productDoc?.uploadedBy) resellerIdSet.add(productDoc.uploadedBy.toString());
-        for (const rp of linkedRps || []) {
-          if (rp?.resellerId) resellerIdSet.add(rp.resellerId.toString());
-        }
-
-        if (resellerIdSet.size > 0) {
-          const resellers = await Reseller.find({ _id: { $in: Array.from(resellerIdSet) } })
-            .select('subdomain customDomain')
-            .lean() as any[];
-          for (const r of resellers) {
-            for (const o of getResellerOrigins(r)) origins.add(o);
-          }
-        }
       } catch (lookupErr) {
         console.warn('[Cloudflare Purge] Product lookup warning:', lookupErr);
       }

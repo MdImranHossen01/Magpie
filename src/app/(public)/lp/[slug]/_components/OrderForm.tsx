@@ -382,15 +382,8 @@ export default function OrderForm({
 
     const initiateUserData = { em: '', ph: watchedPhone, country: 'bd' };
 
-    if (resellerSubdomain) {
-      import('@/lib/reseller-pixel').then(({ resellerFbEvent, resellerTtEvent }) => {
-        resellerFbEvent(resellerSubdomain, 'InitiateCheckout', checkoutPayload, initiateUserData);
-        resellerTtEvent(resellerSubdomain, 'InitiateCheckout');
-      }).catch(() => {});
-    } else {
-      fbEvent('InitiateCheckout', checkoutPayload, initiateUserData);
-      ttEvent('InitiateCheckout', checkoutPayload, initiateUserData);
-    }
+    fbEvent('InitiateCheckout', checkoutPayload, initiateUserData);
+    ttEvent('InitiateCheckout', checkoutPayload, initiateUserData);
   }, [watchedPhone, watchedFullName, selectedProduct.productId, selectedProduct.price, quantity, resellerSubdomain]);
 
   // Debounced sync of checkout info for abandoned carts tracking
@@ -606,15 +599,8 @@ export default function OrderForm({
             purchaseUserData.st = 'Dhaka';
           }
 
-          if (resellerSubdomain) {
-            import('@/lib/reseller-pixel').then(({ resellerFbEvent, resellerTtEvent }) => {
-              resellerFbEvent(resellerSubdomain, 'Purchase', purchaseEventData, purchaseUserData, order._id);
-              resellerTtEvent(resellerSubdomain, 'Purchase', purchaseEventData, purchaseUserData, order._id);
-            }).catch(() => {});
-          } else {
-            fbEvent('Purchase', purchaseEventData, purchaseUserData, order._id);
-            ttEvent('Purchase', purchaseEventData, purchaseUserData, order._id);
-          }
+          fbEvent('Purchase', purchaseEventData, purchaseUserData, order._id);
+          ttEvent('Purchase', purchaseEventData, purchaseUserData, order._id);
         } catch (trackingError) {
           console.error('Tracking error:', trackingError);
         }

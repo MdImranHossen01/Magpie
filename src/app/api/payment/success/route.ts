@@ -60,23 +60,7 @@ export async function POST(req: NextRequest) {
           console.error('Error logging payment to ledger on success:', ledgerErr);
         }
 
-        // Update corresponding ResellerOrder if applicable
-        try {
-          const ResellerOrder = (await import('@/models/ResellerOrder')).default;
-          await ResellerOrder.findOneAndUpdate(
-            { motherOrderId: order._id },
-            { 
-              $set: { 
-                paymentStatus: 'Paid', 
-                status: 'Confirmed', 
-                transactionId: data.tran_id?.toString() 
-              } 
-            }
-          );
-        } catch (roErr) {
-          console.error('Error updating ResellerOrder on payment success:', roErr);
-        }
-      } else {
+              } else {
         // If findOneAndUpdate returns null, it means isSalesCounted was already true 
         // OR the order ID is invalid. Check if order exists for redirection.
         const existingOrder = await Order.findOne({ _id: orderId });
@@ -97,23 +81,7 @@ export async function POST(req: NextRequest) {
       
       origin = origin.replace(/\/$/, '');
 
-      // If order belongs to a reseller storefront, redirect back to reseller's domain
-      const targetOrder = order || await Order.findById(orderId);
-      if (targetOrder?.resellerId || targetOrder?.storefrontResellerId) {
-        try {
-          const Reseller = (await import('@/models/Reseller')).default;
-          const reseller = await Reseller.findById(targetOrder.storefrontResellerId || targetOrder.resellerId).select('customDomain subdomain').lean() as any;
-          if (reseller?.customDomain) {
-            origin = `https://${reseller.customDomain}`;
-          } else if (reseller?.subdomain) {
-            const rootDomain = process.env.NEXT_PUBLIC_ROOT_DOMAIN || 'swapnobaz.com';
-            origin = `https://${reseller.subdomain}.${rootDomain}`;
-          }
-        } catch (resellerErr) {
-          console.error('Error resolving reseller domain for payment redirect:', resellerErr);
-        }
-      }
-
+      
       return NextResponse.redirect(`${origin}/checkout?order=success&id=${orderId}`, 303);
     } else {
       console.error('SSLCommerz Validation Failed:', response);

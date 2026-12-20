@@ -149,14 +149,7 @@ export async function POST(req: NextRequest) {
         const addr = order.shippingAddress || {};
         const addressParts = [addr.street, addr.city, addr.state, addr.zipCode].filter(Boolean);
 
-        let orderStoreId = store_id;
-        if (!orderStoreId && order.resellerId) {
-          const Reseller = (await import('@/models/Reseller')).default;
-          const reseller = await Reseller.findById(order.resellerId);
-          if (reseller?.courierConfig?.pathao?.storeId) {
-            orderStoreId = Number(reseller.courierConfig.pathao.storeId);
-          }
-        }
+        const orderStoreId = store_id;
 
         const itemsSummary = (order.items || []).map((i: any) => `${i.name} (${i.quantity}x)`).join(', ');
 

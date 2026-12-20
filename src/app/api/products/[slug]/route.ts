@@ -320,31 +320,6 @@ export async function PUT(
       return NextResponse.json({ message: 'Product not found' }, { status: 404 });
     }
 
-    // Trigger sync to reseller storefronts
-    await triggerResellerSyncBestEffort(updatedProduct._id.toString());
-
-    // If Admin approved a reseller's product, notify the reseller
-    if (body.isApprovedByAdmin === true && updatedProduct.uploadedBy) {
-      try {
-        const Reseller = (await import('@/models/Reseller')).default;
-        const reseller = await Reseller.findById(updatedProduct.uploadedBy);
-        if (reseller) {
-          const { createNotification } = await import('@/lib/notifications');
-          await createNotification({
-            userId: reseller.userId,
-            resellerId: reseller._id,
-            title: '🚀 Product Approved!',
-            message: 'Your product "' + updatedProduct.name + '" has been approved and is now live in store.',
-            type: 'product',
-            link: '/reseller/products',
-            sendPush: true,
-          });
-        }
-      } catch (prodNotifErr) {
-        console.error('[Product Approval Notif Error]', prodNotifErr);
-      }
-    }
-
     revalidateTag(CACHE_TAGS.products, 'max');
     revalidatePath('/', 'layout');
     revalidatePath('/shop', 'page');
@@ -389,11 +364,8 @@ export async function DELETE(
 
     // Guard: Prevent deleting product if there are active / pending orders
     const Order = (await import('@/models/Order')).default;
-    const ResellerOrder = (await import('@/models/ResellerOrder')).default;
-    const ResellerProduct = (await import('@/models/ResellerProduct')).default;
     const pId = existingProduct._id;
     const pIdStr = existingProduct._id.toString();
-    const resellerProductIds = (await ResellerProduct.find({ productId: pId }).distinct('_id')) || [];
 
     const activeOrders = await Order.countDocuments({
       'items.product': { $in: [pId, pIdStr] },
@@ -401,14 +373,7 @@ export async function DELETE(
       deletedAt: null,
     });
 
-    const activeResellerOrders = await ResellerOrder.countDocuments({
-      $or: [
-        { 'items.productId': { $in: [pId, pIdStr] } },
-        { 'items.resellerProductId': { $in: [pId, pIdStr, ...resellerProductIds] } },
-      ],
-      status: { $nin: ['Delivered', 'Cancelled'] },
-      deletedAt: null,
-    });
+    const activeResellerOrders = 0;
 
     const totalActiveOrders = activeOrders + activeResellerOrders;
     if (totalActiveOrders > 0) {

@@ -94,24 +94,11 @@ export async function POST(
       return NextResponse.json({ message: 'At least one address part is required' }, { status: 400 });
     }
 
-    let orderStoreId = body.store_id;
-    if (!orderStoreId && order.resellerId) {
-      const Reseller = (await import('@/models/Reseller')).default;
-      const reseller = await Reseller.findById(order.resellerId);
-      if (reseller?.courierConfig?.pathao?.storeId) {
-        orderStoreId = Number(reseller.courierConfig.pathao.storeId);
-      }
-    }
+    const orderStoreId = body.store_id;
 
     let pickupNote = '';
     if (order.pickupLocation?.address || order.pickupLocation?.phone) {
       pickupNote = ` | 🚚 Pickup: ${order.pickupLocation.hubName || ''} ${order.pickupLocation.address || ''}, Ph: ${order.pickupLocation.phone || ''}`;
-    } else if (order.resellerId) {
-      const ResellerModel = (await import('@/models/Reseller')).default;
-      const r = await ResellerModel.findById(order.resellerId).select('pickupAddress storeName contact').lean();
-      if (r?.pickupAddress?.address) {
-        pickupNote = ` | 🚚 Pickup: ${r.pickupAddress.hubName || r.storeName} (${r.pickupAddress.address}, Ph: ${r.pickupAddress.phone || r.contact?.phone || ''})`;
-      }
     }
 
     const shippingData = {

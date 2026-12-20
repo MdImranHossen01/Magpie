@@ -5,10 +5,71 @@ export interface ICorporateOrderItem {
   productName: string;
   sku?: string;
   quantity: number;
+  deliveredQuantity?: number;
   purchasePrice: number;
   sellingPrice: number;
   linePurchaseTotal: number;
   lineSalesTotal: number;
+}
+
+export interface ICorporateOrderCostEntry {
+  _id?: mongoose.Types.ObjectId;
+  category: 'Design' | 'Printing' | 'Packaging' | 'Transport' | 'Raw Material' | 'VAT/Tax' | 'Other';
+  description: string;
+  estimatedAmount: number;
+  actualAmount: number;
+  date: Date;
+  receiptUrl?: string;
+  firstApprovalStatus: 'pending' | 'approved' | 'rejected';
+  firstApprovedByEmail?: string;
+  firstApprovedAt?: Date | null;
+  secondApprovalStatus: 'pending' | 'approved' | 'rejected';
+  secondApprovedByEmail?: string;
+  secondApprovedAt?: Date | null;
+  createdByEmail?: string;
+  createdAt?: Date;
+}
+
+export interface ICorporateOrderDelivery {
+  _id?: mongoose.Types.ObjectId;
+  challanCode: string;
+  date: Date;
+  items: { productName: string; quantityDelivered: number }[];
+  courierOrVehicle?: string;
+  receiverName?: string;
+  status: 'Partial' | 'Final';
+  notes?: string;
+  createdByEmail?: string;
+}
+
+export interface ICorporateOrderPayment {
+  _id?: mongoose.Types.ObjectId;
+  receiptCode: string;
+  date: Date;
+  amount: number;
+  method: string;
+  accountCode?: string;
+  type: 'advance' | 'partial' | 'final' | 'refund';
+  reference?: string;
+  note?: string;
+  createdByEmail?: string;
+}
+
+export interface ICorporateOrderAttachment {
+  _id?: mongoose.Types.ObjectId;
+  name: string;
+  url: string;
+  type: 'design' | 'product_image' | 'po_document' | 'other';
+  uploadedByEmail?: string;
+  uploadedAt?: Date;
+}
+
+export interface ICorporateOrderHistory {
+  action: string;
+  summary: string;
+  actorEmail?: string;
+  timestamp: Date;
+  details?: Record<string, any>;
 }
 
 export interface ICorporateOrder extends Document {
@@ -30,6 +91,13 @@ export interface ICorporateOrder extends Document {
   transportCost: number;
   otherCost: number;
   otherCostNote?: string;
+  // Individual line-item cost entries with 2nd Approval + Estimated vs Actual
+  estimatedTotalCost: number;
+  costVariance: number;
+  costEntries: ICorporateOrderCostEntry[];
+  // VAT / Tax
+  vatPercent: number;
+  vatAmount: number;
   // Auto-calculated totals
   totalSales: number;
   totalPurchaseCost: number;
@@ -40,13 +108,31 @@ export interface ICorporateOrder extends Document {
   customerAdvance: number;
   customerPaid: number;
   customerDue: number;
+  payments: ICorporateOrderPayment[];
+  // Partial / Full Deliveries
+  deliveries: ICorporateOrderDelivery[];
+  // Attachments (Design, Product Photos, PO)
+  attachments: ICorporateOrderAttachment[];
   // Payables (Supplier)
   supplierId?: mongoose.Types.ObjectId | null;
   supplierName?: string;
   supplierPaid: number;
   supplierPayable: number;
+  // Cancellation & Refund
+  cancellationReason?: string;
+  refundAmount?: number;
+  refundDate?: Date | null;
+  // Complete History
+  history: ICorporateOrderHistory[];
   // Lifecycle & Locking
-  status: 'Draft' | 'Confirmed' | 'In Production' | 'Delivered' | 'Completed' | 'Cancelled';
+  status:
+    | 'Draft'
+    | 'Confirmed'
+    | 'In Production'
+    | 'Partially Delivered'
+    | 'Delivered'
+    | 'Completed'
+    | 'Cancelled';
   isProfitDistributed: boolean;
   profitDistributionId?: mongoose.Types.ObjectId | null;
   isLocked: boolean;
@@ -75,6 +161,7 @@ const CorporateOrderSchema = new Schema<ICorporateOrder>(
         productName: { type: String, required: true, trim: true },
         sku: { type: String, trim: true },
         quantity: { type: Number, required: true, min: 1 },
+        deliveredQuantity: { type: Number, default: 0, min: 0 },
         purchasePrice: { type: Number, required: true, min: 0 },
         sellingPrice: { type: Number, required: true, min: 0 },
         linePurchaseTotal: { type: Number, required: true, min: 0 },
@@ -87,6 +174,32 @@ const CorporateOrderSchema = new Schema<ICorporateOrder>(
     transportCost: { type: Number, default: 0, min: 0 },
     otherCost: { type: Number, default: 0, min: 0 },
     otherCostNote: { type: String, trim: true },
+    estimatedTotalCost: { type: Number, default: 0, min: 0 },
+    costVariance: { type: Number, default: 0 },
+    costEntries: [
+      {
+        category: {
+          type: String,
+          enum: ['Design', 'Printing', 'Packaging', 'Transport', 'Raw Material', 'VAT/Tax', 'Other'],
+          required: true,
+        },
+        description: { type: String, required: true, trim: true },
+        estimatedAmount: { type: Number, default: 0, min: 0 },
+        actualAmount: { type: Number, required: true, min: 0 },
+        date: { type: Date, default: Date.now },
+        receiptUrl: { type: String, trim: true },
+        firstApprovalStatus: { type: String, enum: ['pending', 'approved', 'rejected'], default: 'pending' },
+        firstApprovedByEmail: { type: String },
+        firstApprovedAt: { type: Date, default: null },
+        secondApprovalStatus: { type: String, enum: ['pending', 'approved', 'rejected'], default: 'pending' },
+        secondApprovedByEmail: { type: String },
+        secondApprovedAt: { type: Date, default: null },
+        createdByEmail: { type: String },
+        createdAt: { type: Date, default: Date.now },
+      },
+    ],
+    vatPercent: { type: Number, default: 0, min: 0 },
+    vatAmount: { type: Number, default: 0, min: 0 },
     totalSales: { type: Number, required: true, default: 0 },
     totalPurchaseCost: { type: Number, required: true, default: 0 },
     totalExtraExpenses: { type: Number, required: true, default: 0 },
@@ -95,13 +208,72 @@ const CorporateOrderSchema = new Schema<ICorporateOrder>(
     customerAdvance: { type: Number, default: 0, min: 0 },
     customerPaid: { type: Number, default: 0, min: 0 },
     customerDue: { type: Number, default: 0 },
+    payments: [
+      {
+        receiptCode: { type: String, required: true },
+        date: { type: Date, default: Date.now },
+        amount: { type: Number, required: true, min: 0 },
+        method: { type: String, default: 'Bank' },
+        accountCode: { type: String, default: '1020' },
+        type: { type: String, enum: ['advance', 'partial', 'final', 'refund'], default: 'partial' },
+        reference: { type: String, trim: true },
+        note: { type: String, trim: true },
+        createdByEmail: { type: String },
+      },
+    ],
+    deliveries: [
+      {
+        challanCode: { type: String, required: true },
+        date: { type: Date, default: Date.now },
+        items: [
+          {
+            productName: { type: String, required: true },
+            quantityDelivered: { type: Number, required: true, min: 1 },
+          },
+        ],
+        courierOrVehicle: { type: String, trim: true },
+        receiverName: { type: String, trim: true },
+        status: { type: String, enum: ['Partial', 'Final'], default: 'Partial' },
+        notes: { type: String, trim: true },
+        createdByEmail: { type: String },
+      },
+    ],
+    attachments: [
+      {
+        name: { type: String, required: true, trim: true },
+        url: { type: String, required: true, trim: true },
+        type: { type: String, enum: ['design', 'product_image', 'po_document', 'other'], default: 'other' },
+        uploadedByEmail: { type: String },
+        uploadedAt: { type: Date, default: Date.now },
+      },
+    ],
     supplierId: { type: Schema.Types.ObjectId, ref: 'Supplier', default: null },
     supplierName: { type: String, trim: true },
     supplierPaid: { type: Number, default: 0, min: 0 },
     supplierPayable: { type: Number, default: 0 },
+    cancellationReason: { type: String, trim: true },
+    refundAmount: { type: Number, default: 0, min: 0 },
+    refundDate: { type: Date, default: null },
+    history: [
+      {
+        action: { type: String, required: true },
+        summary: { type: String, required: true },
+        actorEmail: { type: String },
+        timestamp: { type: Date, default: Date.now },
+        details: { type: Schema.Types.Mixed },
+      },
+    ],
     status: {
       type: String,
-      enum: ['Draft', 'Confirmed', 'In Production', 'Delivered', 'Completed', 'Cancelled'],
+      enum: [
+        'Draft',
+        'Confirmed',
+        'In Production',
+        'Partially Delivered',
+        'Delivered',
+        'Completed',
+        'Cancelled',
+      ],
       default: 'Confirmed',
       index: true,
     },

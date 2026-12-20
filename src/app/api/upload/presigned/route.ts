@@ -20,21 +20,7 @@ async function resolveStoragePrefix(session: any, folder: string): Promise<strin
   const user = session?.user;
   const role = user?.role;
 
-  if (role === 'reseller') {
-    try {
-      const connectToDatabase = (await import('@/lib/db')).default;
-      const Reseller = (await import('@/models/Reseller')).default;
-      await connectToDatabase();
-      const reseller = await Reseller.findOne({ userId: user.id }).select('subdomain storeName').lean();
-      const slug = reseller?.subdomain || reseller?.storeName?.toLowerCase().replace(/[^a-z0-9_-]/g, '') || user.id;
-      return `${platform}/resellers/${slug}/${safeFolder}`;
-    } catch (err) {
-      console.warn('Could not resolve reseller subdomain for storage prefix:', err);
-      return `${platform}/resellers/${user?.id || 'unknown'}/${safeFolder}`;
-    }
-  }
-
-  if (['admin', 'super_admin', 'manager', 'moderator'].includes(role)) {
+  if (['admin', 'super_admin', 'partner', 'accountant', 'staff', 'manager', 'moderator'].includes(role)) {
     return `${platform}/mother/${safeFolder}`;
   }
 

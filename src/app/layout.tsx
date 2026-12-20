@@ -16,8 +16,6 @@ import { generateOrganizationSchema } from "@/lib/seo";
 import FacebookPixel from "./components/FacebookPixel";
 import TikTokPixel from "./components/TikTokPixel";
 import { getCachedSettings, getCachedCategories, getCachedBrands } from "@/lib/data-fetching";
-import dbConnect from "@/lib/db";
-import Reseller from "@/models/Reseller";
 
 
 const geistSans = Geist({
@@ -74,46 +72,7 @@ function getGoogleFontsUrl(fonts: string[]) {
   return `https://fonts.googleapis.com/css2?${families.join('&')}&display=swap`;
 }
 
-async function getResellerFromHeaders(headersList: Headers) {
-  try {
-    const resellerSubdomain = headersList.get('x-reseller-subdomain');
-    await dbConnect();
-    if (resellerSubdomain) {
-      const reseller = await Reseller.findOne({ subdomain: resellerSubdomain })
-        .select('storeName logoUrl faviconUrl description subdomain customDomain seoConfig')
-        .lean();
-      if (reseller) return reseller;
-    }
-
-    const hostname = headersList.get('host') || '';
-    const cleanHost = hostname.split(':')[0].toLowerCase();
-
-    const rootDomain = process.env.NEXT_PUBLIC_ROOT_DOMAIN;
-    if (cleanHost && cleanHost !== 'localhost' && cleanHost !== '127.0.0.1' && !/^\d+\.\d+\.\d+\.\d+$/.test(cleanHost)) {
-      if (rootDomain && cleanHost.endsWith(`.${rootDomain}`)) {
-        const sub = cleanHost.replace(`.${rootDomain}`, '');
-        if (sub && sub !== 'www' && sub !== 'admin' && sub !== 'app') {
-          return await Reseller.findOne({ subdomain: sub })
-            .select('storeName logoUrl faviconUrl description subdomain customDomain seoConfig')
-            .lean();
-        }
-      } else if (!rootDomain || (cleanHost !== rootDomain && cleanHost !== `www.${rootDomain}`)) {
-        const withoutWww = cleanHost.replace(/^www\./, '');
-        return await Reseller.findOne({
-          $or: [
-            { customDomain: cleanHost },
-            { customDomain: withoutWww },
-            { customDomain: `www.${withoutWww}` }
-          ],
-          status: 'active'
-        })
-        .select('storeName logoUrl faviconUrl description subdomain customDomain seoConfig')
-        .lean();
-      }
-    }
-  } catch (err) {
-    console.error('Error resolving reseller in layout:', err);
-  }
+async function getResellerFromHeaders(_headersList: Headers): Promise<any> {
   return null;
 }
 

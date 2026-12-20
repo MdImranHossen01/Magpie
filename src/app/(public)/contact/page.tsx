@@ -163,14 +163,14 @@ export default async function ContactPage() {
                 <div className="h-12 w-12 rounded-xl bg-primary/10 text-primary flex items-center justify-center">
                   <Store className="h-6 w-6" />
                 </div>
-                <h3 className="text-lg font-bold text-foreground">Reseller & Dropshipping</h3>
+                <h3 className="text-lg font-bold text-foreground">Corporate Quotations (RFQ)</h3>
                 <p className="text-xs text-muted-foreground leading-relaxed">
-                  Start your own e-commerce business with zero inventory. Store onboarding, product sync, and automated wallet payouts.
+                  Need bulk customized corporate gifts with your company logo? Submit an RFQ for instant pricing and mockup samples.
                 </p>
               </div>
               <Button asChild size="sm" className="w-full font-bold rounded-xl">
-                <Link href="/reseller/register" className="flex items-center justify-center gap-1.5">
-                  Launch Reseller Store <ArrowRight className="h-3.5 w-3.5" />
+                <Link href="/request-quotation" className="flex items-center justify-center gap-1.5">
+                  Request a Quotation <ArrowRight className="h-3.5 w-3.5" />
                 </Link>
               </Button>
             </div>

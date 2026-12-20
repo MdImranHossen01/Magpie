@@ -65,14 +65,14 @@ export default async function AboutPage() {
           </h1>
 
           <p className="text-muted-foreground text-base md:text-lg max-w-3xl mx-auto leading-relaxed">
-            <strong className="text-foreground">{brandName}</strong> is an advanced B2B + B2C multi-tenant dropshipping and retail platform in Bangladesh. We combine a unified master inventory, automated courier pipelines, and customizable reseller storefronts to help anyone launch a profitable e-commerce brand with zero upfront capital.
+            <strong className="text-foreground">{brandName}</strong> is a premier Corporate Gift Items & Merchandising company in Bangladesh. We deliver customized corporate gifts, promotional merchandise, and bulk B2B orders with complete quality assurance and on-time nationwide delivery.
           </p>
 
           <div className="flex flex-wrap gap-4 justify-center pt-2">
             <Button asChild size="lg" className="font-bold rounded-xl shadow-lg hover:shadow-xl">
-              <Link href="/reseller/register" className="flex items-center gap-2">
+              <Link href="/request-quotation" className="flex items-center gap-2">
                 <Store className="h-5 w-5" />
-                Join Reseller Program
+                Request a Quotation
                 <ArrowRight className="h-4 w-4" />
               </Link>
             </Button>

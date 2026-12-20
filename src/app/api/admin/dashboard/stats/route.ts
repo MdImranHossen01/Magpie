@@ -5,12 +5,10 @@ import Order from '@/models/Order';
 import User from '@/models/User';
 import Product from '@/models/Product';
 import Expense from '@/models/Expense';
-import Reseller from '@/models/Reseller';
 import LedgerAccount from '@/models/LedgerAccount';
 import Bill from '@/models/Bill';
 import SupplierBill from '@/models/SupplierBill';
 import Subscriber from '@/models/Subscriber';
-import ResellerWalletTransaction from '@/models/ResellerWalletTransaction';
 import BusinessLoan from '@/models/BusinessLoan';
 import { syncPayablesToLedger } from '@/lib/ledgerHelper';
 import { getTopSellers } from '@/lib/topSellersHelper';
@@ -224,10 +222,10 @@ export async function GET(req: NextRequest) {
       User.countDocuments({ role: 'user' }),
 
       // 5. Active Resellers
-      Reseller.countDocuments({ status: 'active' }),
+      Promise.resolve(0),
 
       // 5b. Pending Resellers awaiting approval
-      Reseller.countDocuments({ status: 'pending' }),
+      Promise.resolve(0),
 
       // 6. Subscribers
       Subscriber.countDocuments({ isActive: true }).catch(() => 0),
@@ -293,32 +291,10 @@ export async function GET(req: NextRequest) {
       }).lean().catch(() => []),
 
       // 10. Reseller Wallets Total
-      Reseller.aggregate([
-        {
-          $group: {
-            _id: null,
-            totalWalletBalance: { $sum: '$walletBalance' },
-            totalPendingBalance: { $sum: '$pendingBalance' }
-          }
-        }
-      ]),
+      Promise.resolve([] as any[]),
 
       // 10b. Pending Payouts Requests
-      ResellerWalletTransaction.aggregate([
-        {
-          $match: {
-            type: 'payout_released',
-            status: 'pending'
-          }
-        },
-        {
-          $group: {
-            _id: null,
-            totalPendingPayouts: { $sum: { $abs: '$amount' } },
-            count: { $sum: 1 }
-          }
-        }
-      ]).catch(() => []),
+      Promise.resolve([] as any[]),
 
       // 11. Due Bills (Receivables from B2B / Wholesale bills)
       Bill.aggregate([

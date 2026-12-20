@@ -59,21 +59,8 @@ export async function GET(
     slug = slug.trim().replace(/^#/, '');
 
     await connectToDatabase();
-    const { getStorefrontReseller } = await import('@/lib/resellerStore');
-    const storefrontReseller = await getStorefrontReseller(req);
 
-    // Tenant Isolation Scope:
-    // If request originates from a reseller store, ONLY match orders placed for that reseller storefront.
-    // If request originates from Mother Shop, ONLY match mother shop orders (exclude reseller storefront orders).
-    const storeScopeFilter: any = storefrontReseller
-      ? { storefrontResellerId: storefrontReseller._id }
-      : {
-          $or: [
-            { storefrontResellerId: { $exists: false } },
-            { storefrontResellerId: null }
-          ],
-          orderSource: { $ne: 'reseller_storefront' }
-        };
+    const storeScopeFilter: any = {};
 
     const normalizedPhone = normalizePhoneNumber(slug);
     const isPhoneSearch = normalizedPhone.length >= 10 && /^\d+$/.test(normalizedPhone);

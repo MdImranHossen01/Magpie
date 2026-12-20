@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import dbConnect from '@/lib/db';
 import GlobalSettings from '@/models/GlobalSettings';
-import ResellerOrder from '@/models/ResellerOrder';
+import Order from '@/models/Order';
 import Stripe from 'stripe';
 
 export async function POST(request: NextRequest) {
@@ -20,7 +20,7 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ error: 'Stripe is not configured on the system' }, { status: 400 });
     }
 
-    const order = await ResellerOrder.findById(orderId);
+    const order: any = await Order.findById(orderId);
     if (!order) {
       return NextResponse.json({ error: 'Order not found' }, { status: 404 });
     }

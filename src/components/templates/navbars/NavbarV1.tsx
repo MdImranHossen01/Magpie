@@ -1,6 +1,5 @@
 "use client";
 
-import { BecomeResellerButton } from '@/components/storefront/BecomeResellerButton';
 import React, { useState, useEffect, useRef } from 'react';
 import { useRouter, usePathname } from 'next/navigation';
 import { fetchCachedJson } from '@/lib/clientFetchCache';
@@ -1079,7 +1078,7 @@ export default function NavbarV1({ initialCategories = [], initialBrands = [] }:
                       )}
                     </div>
 
-                    {!isResellerStore && <BecomeResellerButton className="hidden lg:inline-flex px-4 py-1.5 text-xs whitespace-nowrap" />}
+                    
 
                     {/* Wishlist Link */}
                     <Link href="/dashboard/wishlist" prefetch={false} className="relative p-1.5 text-foreground hover:text-primary transition-colors">

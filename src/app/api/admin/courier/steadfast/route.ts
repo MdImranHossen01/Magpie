@@ -69,16 +69,9 @@ export async function POST(req: NextRequest) {
           return `${i.name}${variantDesc ? `(${variantDesc})` : ''}`;
         }).join(', ');
 
-        // Check if order has a specific supplier/reseller pickup address
         let pickupNote = '';
         if (order.pickupLocation?.address || order.pickupLocation?.phone) {
           pickupNote = ` | 🚚 Pickup: ${order.pickupLocation.hubName || ''} ${order.pickupLocation.address || ''}, Ph: ${order.pickupLocation.phone || ''}`;
-        } else if (order.resellerId) {
-          const ResellerModel = (await import('@/models/Reseller')).default;
-          const r = await ResellerModel.findById(order.resellerId).select('pickupAddress storeName contact').lean();
-          if (r?.pickupAddress?.address) {
-            pickupNote = ` | 🚚 Pickup: ${r.pickupAddress.hubName || r.storeName} (${r.pickupAddress.address}, Ph: ${r.pickupAddress.phone || r.contact?.phone || ''})`;
-          }
         }
 
         // Map order data to Steadfast payload

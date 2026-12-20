@@ -4,7 +4,6 @@ import { revalidateTag, revalidatePath } from 'next/cache';
 import connectToDatabase from '@/lib/db';
 import '@/models/Category';
 import '@/models/Brand';
-import '@/models/Reseller';
 import Product from '@/models/Product';
 import { auth } from '@/auth';
 import { generateUniqueSlug } from '@/lib/slugify-server';
@@ -66,21 +65,6 @@ export async function GET(req: NextRequest) {
     const isReseller = session?.user && (session.user as any).role === 'reseller';
     
     if (isAdmin) {
-      // Self-heal orphan products from deleted resellers
-      const Reseller = (await import('@/models/Reseller')).default;
-      const activeResellers = await Reseller.find({}, { _id: 1 }).lean();
-      const validResellerIds = new Set(activeResellers.map(r => r._id.toString()));
-
-      const allResellerProducts = await Product.find({ uploadedBy: { $ne: null, $exists: true } }, { _id: 1, uploadedBy: 1 }).lean();
-      const orphanIds = allResellerProducts
-        .filter(p => p.uploadedBy && !validResellerIds.has(p.uploadedBy.toString()))
-        .map(p => p._id);
-
-      if (orphanIds.length > 0) {
-        await Product.deleteMany({ _id: { $in: orphanIds } });
-      }
-
-      // Exclude reseller draft products from admin catalog: only show published reseller products
       andConditions.push({
         $or: [
           { uploadedBy: null },
@@ -448,9 +432,6 @@ export async function DELETE(req: NextRequest) {
 
     // Check active orders for mother products
     const Order = (await import('@/models/Order')).default;
-    const ResellerOrder = (await import('@/models/ResellerOrder')).default;
-    const ResellerProduct = (await import('@/models/ResellerProduct')).default;
-    const resellerProductIds = (await ResellerProduct.find({ productId: { $in: motherPIds } }).distinct('_id')) || [];
 
     const activeOrders = await Order.countDocuments({
       'items.product': { $in: [...motherPIds, ...motherPIdStrs] },
@@ -458,16 +439,7 @@ export async function DELETE(req: NextRequest) {
       deletedAt: null,
     });
 
-    const activeResellerOrders = await ResellerOrder.countDocuments({
-      $or: [
-        { 'items.productId': { $in: [...motherPIds, ...motherPIdStrs] } },
-        { 'items.resellerProductId': { $in: [...motherPIds, ...motherPIdStrs, ...resellerProductIds] } },
-      ],
-      status: { $nin: ['Delivered', 'Cancelled'] },
-      deletedAt: null,
-    });
-
-    const totalActiveOrders = activeOrders + activeResellerOrders;
+    const totalActiveOrders = activeOrders;
     if (totalActiveOrders > 0) {
       return NextResponse.json({
         message: `Cannot delete selected product(s): There are ${totalActiveOrders} active/pending order(s) for them. Please complete or cancel pending orders first, or unpublish instead.`
@@ -495,9 +467,7 @@ export async function DELETE(req: NextRequest) {
       uploadedBy: null,
     });
 
-    // Remove from reseller catalogs
-    await ResellerProduct.deleteMany({ productId: { $in: motherPIds } });
-
+    
     const { unpublishProductFromResellers } = await import('@/lib/syncEngine');
     for (const idStr of motherPIdStrs) {
       await unpublishProductFromResellers(idStr).catch(() => {});

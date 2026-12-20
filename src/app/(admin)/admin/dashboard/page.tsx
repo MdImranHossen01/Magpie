@@ -1411,8 +1411,8 @@ export default function AdminDashboard() {
             </div>
           </div>
           <Button variant="outline" size="sm" className="h-8 text-xs font-semibold self-start sm:self-auto" asChild>
-            <Link href="/admin/reports/reseller-sales">
-              View All Resellers →
+            <Link href="/admin/magpie-reports">
+              MAGPIE Financial Reports →
             </Link>
           </Button>
         </div>

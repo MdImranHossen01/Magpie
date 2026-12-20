@@ -7,8 +7,9 @@ import ProfitDistribution from '@/models/ProfitDistribution';
 import PartnerTransaction from '@/models/PartnerTransaction';
 import {
   applyApprovedPartnerTransaction,
-  resolveShareSnapshotForDate,
+  calculateProRataPartnerAllocations,
 } from '@/lib/partnerLedgerHelper';
+import GlobalSettings from '@/models/GlobalSettings';
 import { logActivity } from '@/lib/activityLogger';
 import {
   canApproveFinancials,
@@ -66,16 +67,9 @@ export async function POST(request: NextRequest) {
     to.setHours(23, 59, 59, 999);
     const effDate = effectiveDate ? new Date(effectiveDate) : to;
 
-    const snapshot = await resolveShareSnapshotForDate(effDate);
-    if (!snapshot || !snapshot.shares || snapshot.shares.length === 0) {
-      return NextResponse.json(
-        {
-          error:
-            'No valid 100% Partner Profit/Loss Sharing ratio found for this Effective Date. Please configure Partner Shares first.',
-        },
-        { status: 400 }
-      );
-    }
+    const settings = await GlobalSettings.findOne().select('partnerPolicy').lean();
+    const effectiveDateMode =
+      body.effectiveDateMode || settings?.partnerPolicy?.effectiveDateMode || 'joining_date';
 
     const orders = await CorporateOrder.find({
       isProfitDistributed: false,
@@ -104,19 +98,24 @@ export async function POST(request: NextRequest) {
 
     const netProfitOrLoss = Number((totalRevenue - totalOrderCost - totalOperatingExpense).toFixed(2));
     const isLoss = netProfitOrLoss < 0;
-    const absAmount = Math.abs(netProfitOrLoss);
 
-    const allocations = snapshot.shares.map((s: any) => {
-      const pct = isLoss ? s.lossSharePercent : s.profitSharePercent;
-      const amount = Number(((absAmount * pct) / 100).toFixed(2));
-      return {
-        partnerId: s.partnerId,
-        partnerCode: s.partnerCode,
-        partnerName: s.partnerName,
-        sharePercent: pct,
-        amount: isLoss ? -amount : amount,
-      };
+    const { snapshot, allocations } = await calculateProRataPartnerAllocations({
+      fromDate: from,
+      toDate: to,
+      effectiveDate: effDate,
+      netProfitOrLoss,
+      effectiveDateMode,
     });
+
+    if (!snapshot || allocations.length === 0) {
+      return NextResponse.json(
+        {
+          error:
+            'No valid 100% Partner Profit/Loss Sharing ratio found for this Effective Date. Please configure Partner Shares first.',
+        },
+        { status: 400 }
+      );
+    }
 
     const shouldApproveNow = Boolean(autoApprove) && canApproveFinancials(session);
 

@@ -13,9 +13,10 @@ import {
   TableHeader,
   TableRow,
 } from '@/components/ui/table';
-import { FileSpreadsheet, RefreshCw, Loader2, ArrowRightCircle, Mail, MessageCircle } from 'lucide-react';
+import { FileSpreadsheet, RefreshCw, Loader2, ArrowRightCircle, Mail, MessageCircle, FileText } from 'lucide-react';
 import { toast } from 'sonner';
 import Swal from 'sweetalert2';
+import { generateQuotationPdf } from '@/lib/corporateOrderPdf';
 
 const Q_STATUSES = ['Pending', 'Reviewed', 'Quoted', 'Approved', 'Converted', 'Rejected'] as const;
 
@@ -254,6 +255,15 @@ export default function AdminQuotationsPage() {
                               </a>
                             </Button>
                           )}
+                          <Button
+                            size="sm"
+                            variant="outline"
+                            className="h-8 text-xs"
+                            onClick={() => generateQuotationPdf(q)}
+                            title="Generate Quotation PDF"
+                          >
+                            <FileText className="h-3.5 w-3.5 mr-1" /> PDF
+                          </Button>
                           {q.status !== 'Converted' && (
                             <Button
                               size="sm"

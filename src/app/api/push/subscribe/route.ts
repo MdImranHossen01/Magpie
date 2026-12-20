@@ -1,7 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import connectToDatabase from '@/lib/db';
 import PushSubscription from '@/models/PushSubscription';
-import Reseller from '@/models/Reseller';
 import { auth } from '@/auth';
 
 export async function POST(req: NextRequest) {
@@ -26,13 +25,6 @@ export async function POST(req: NextRequest) {
     if (session?.user) {
       userId = (session.user as any).id;
       role = (session.user as any)?.role || 'user';
-      if (role === 'reseller') {
-        const resellerDoc = await Reseller.findOne({ userId }).select('_id subdomain').lean();
-        if (resellerDoc) {
-          resellerId = resellerDoc._id;
-          subdomain = resellerDoc.subdomain;
-        }
-      }
     }
 
     // Upsert subscription based on unique endpoint with tenant details

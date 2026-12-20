@@ -1,8 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import connectToDatabase from '@/lib/db';
 import Product from '@/models/Product';
-import Reseller from '@/models/Reseller';
-import ResellerProduct from '@/models/ResellerProduct';
 import { auth } from '@/auth';
 
 export async function GET(req: NextRequest) {
@@ -10,22 +8,14 @@ export async function GET(req: NextRequest) {
     const session = await auth();
     const userRole = (session?.user as any)?.role;
 
-    if (!session || !session.user || !['admin', 'super_admin', 'manager', 'reseller'].includes(userRole)) {
+    if (!session || !session.user || !['admin', 'super_admin', 'manager'].includes(userRole)) {
       return NextResponse.json({ message: 'Unauthorized' }, { status: 401 });
     }
 
     await connectToDatabase();
 
-    let resellerRecord: any = null;
-    let sourcedSet = new Set<string>();
-
-    if (userRole === 'reseller') {
-      resellerRecord = await Reseller.findOne({ userId: (session.user as any).id }).lean();
-      if (resellerRecord) {
-        const sourced = await ResellerProduct.find({ resellerId: resellerRecord._id }).select('productId').lean();
-        sourcedSet = new Set(sourced.map((s: any) => s.productId.toString()));
-      }
-    }
+    const resellerRecord: any = null;
+    const sourcedSet = new Set<string>();
 
     // Fetch low stock products (less than 5 units)
     const products = await Product.find({
