@@ -21,7 +21,7 @@ export function FAQSection({ faqs }: { faqs: FAQItem[] }) {
     if (!faqs || faqs.length === 0) return null;
 
     return (
-        <section className="py-12 md:py-20 relative overflow-hidden bg-muted/20">
+        <section className="py-12 md:py-20 relative overflow-hidden bg-transparent">
 
 
             <div className="container mx-auto px-4 relative z-10">
@@ -72,7 +72,7 @@ export function FAQSection({ faqs }: { faqs: FAQItem[] }) {
                             transition={{ duration: 6, repeat: Infinity, ease: "easeInOut", delay: 1 }}
                             className="absolute -bottom-8 -left-8 bg-background p-5 rounded-2xl shadow-xl border border-primary/10 hidden md:flex items-center gap-3 z-20"
                         >
-                            <div className="bg-emerald-500/10 p-2 rounded-xl text-emerald-600">
+                            <div className="bg-primary/10 p-2 rounded-xl text-primary">
                                 <HelpCircle className="h-6 w-6" />
                             </div>
                             <div className="pr-4">

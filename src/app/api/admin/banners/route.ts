@@ -37,6 +37,7 @@ export async function POST(req: NextRequest) {
     // Whitelist allowed fields and explicitly ensure resellerId is null for mother shop
     const whitelistedBanner = {
       title: body.title,
+      subtitle: body.subtitle,
       image: body.image,
       link: body.link,
       primaryBtnText: body.primaryBtnText,

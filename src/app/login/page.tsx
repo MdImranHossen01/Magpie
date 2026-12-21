@@ -31,6 +31,8 @@ import {
 import { CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { cn } from "@/lib/utils";
 import { Logo } from '@/components/ui/logo';
+import { useSettings } from '@/components/SettingsProvider';
+import { AuthV2Shell } from '@/components/templates/auth/AuthV2Shell';
 
 const loginSchema = z.object({
   email: z.string().min(1, { message: 'Email or Mobile Number is required' }),
@@ -41,6 +43,8 @@ export default function LoginPage() {
   const router = useRouter();
   const { data: session, status } = useSession();
   const searchParams = useSearchParams();
+  const settings = useSettings();
+  const authVersion = settings?.uiTemplates?.authPage || 'v1';
 
   const [isLoading, setIsLoading] = useState(false);
   const [showPassword, setShowPassword] = useState(false);
@@ -109,6 +113,92 @@ export default function LoginPage() {
     } finally {
       setIsLoading(false);
     }
+  }
+
+  if (authVersion === 'v2') {
+    return (
+      <AuthV2Shell title="Login" subtitle="Sign in to access your account">
+        <Form {...form}>
+          <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4">
+            <FormField
+              control={form.control}
+              name="email"
+              render={({ field }) => (
+                <FormItem>
+                  <FormLabel>Email or Mobile Number</FormLabel>
+                  <FormControl>
+                    <Input
+                      placeholder="01XXXXXXXXX or email@example.com"
+                      type="text"
+                      {...field}
+                      disabled={isLoading}
+                      className="h-11"
+                    />
+                  </FormControl>
+                  <FormMessage />
+                </FormItem>
+              )}
+            />
+            <FormField
+              control={form.control}
+              name="password"
+              render={({ field }) => (
+                <FormItem>
+                  <div className="flex items-center justify-between">
+                    <FormLabel>Password</FormLabel>
+                    <Link
+                      href="/forgot-password"
+                      className="text-xs text-white/70 hover:text-white hover:underline underline-offset-4 transition-colors"
+                    >
+                      Forgot password?
+                    </Link>
+                  </div>
+                  <FormControl>
+                    <div className="relative">
+                      <Input
+                        placeholder="••••••••"
+                        type={showPassword ? "text" : "password"}
+                        {...field}
+                        disabled={isLoading}
+                        className="h-11 pr-10"
+                      />
+                      <button
+                        type="button"
+                        onClick={() => setShowPassword(!showPassword)}
+                        className="absolute right-0 top-0 h-11 w-11 text-white/70 hover:text-white flex items-center justify-center"
+                        disabled={isLoading}
+                        aria-label={showPassword ? "Hide password" : "Show password"}
+                      >
+                        {showPassword ? <EyeOff className="size-4" /> : <Eye className="size-4" />}
+                      </button>
+                    </div>
+                  </FormControl>
+                  <FormMessage />
+                </FormItem>
+              )}
+            />
+            <Button
+              type="submit"
+              className="w-full h-11 mt-3 text-sm font-semibold tracking-wide"
+              disabled={isLoading}
+            >
+              {isLoading ? (
+                <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+              ) : (
+                'Let me in.'
+              )}
+            </Button>
+          </form>
+        </Form>
+
+        <div className="text-center text-xs text-white/70 mt-5">
+          Don&apos;t have an account?{' '}
+          <Link href="/register" className="font-bold text-white hover:underline underline-offset-4">
+            Create an account
+          </Link>
+        </div>
+      </AuthV2Shell>
+    );
   }
 
   return (

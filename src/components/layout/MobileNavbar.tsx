@@ -4,7 +4,6 @@ import React from 'react';
 import { useSession } from 'next-auth/react';
 import { MobileMenu } from '@/components/layout/MobileMenu';
 import { Logo } from '@/components/ui/logo';
-import { ModeToggle } from '@/components/mode-toggle';
 
 interface MobileNavbarProps {
   navItems: { href: string; label: string }[];
@@ -36,10 +35,7 @@ export function MobileNavbar({ navItems, categories }: MobileNavbarProps) {
         <div className="absolute left-1/2 -translate-x-1/2 flex items-center">
           <Logo textClassName="text-base sm:text-lg whitespace-nowrap" />
         </div>
-        {/* Right: Theme Toggle Button */}
-        <div className="flex items-center justify-end">
-          <ModeToggle />
-        </div>
+        <div className="w-9" aria-hidden="true" />
       </div>
     </header>
   );

@@ -7,6 +7,8 @@ import Script from 'next/script';
 
 import { HeroSlider } from '@/components/storefront/HeroSlider';
 import { FreeDeliveryBanner } from '@/components/storefront/FreeDeliveryBanner';
+import { ScrollShowcaseSection } from '@/components/storefront/ScrollShowcaseSection';
+import { HorizontalShowcaseSection } from '@/components/storefront/HorizontalShowcaseSection';
 import {
   StreamedCategoryShowcase,
   StreamedFeaturedProducts,
@@ -17,6 +19,7 @@ import {
   StreamedBlogRecent,
   StreamedNewArrivals,
   StreamedNewsletter,
+  StreamedFAQSection,
 } from '@/components/storefront/HomePageSections';
 
 import {
@@ -97,7 +100,19 @@ export default async function Home() {
   const isLayoutV3 = ui.layout === 'v3';
 
   return (
-    <div className="flex flex-col min-h-screen">
+    <div className="relative flex flex-col min-h-screen">
+      {/* Full-Homepage Architectural Grid Background */}
+      <div
+        aria-hidden="true"
+        className="pointer-events-none fixed inset-0 z-0"
+        style={{
+          background:
+            'linear-gradient(90deg, color-mix(in srgb, var(--foreground) 11%, transparent) 1px, transparent 1px 45px) 50% 50% / 45px 45px, linear-gradient(color-mix(in srgb, var(--foreground) 11%, transparent) 1px, transparent 1px 45px) 50% 50% / 45px 45px',
+          WebkitMaskImage: 'linear-gradient(-20deg, transparent 20%, white 80%)',
+          maskImage: 'linear-gradient(-20deg, transparent 20%, white 80%)',
+        }}
+      />
+      <div className="relative z-10 flex flex-col flex-1">
       {orgSchema && (
         <Script
           id="organization-schema"
@@ -150,6 +165,9 @@ export default async function Home() {
               {/* 1. Hero (above-fold, instant) */}
               <HeroSlider banners={banners} style={ui.hero} layout={ui.layout} />
 
+              {/* 1.5. Kinetic Scroll Showcase */}
+              <ScrollShowcaseSection initialConfig={settings?.scrollShowcase} />
+
               {/* 2. Categories Showcase */}
               <StreamedCategoryShowcase style={ui.categories} />
 
@@ -158,6 +176,9 @@ export default async function Home() {
 
               {/* 4. Featured Products */}
               <StreamedFeaturedProducts cardStyle={ui.productCard} layout={ui.layout} />
+
+              {/* 4.5. Pinned Horizontal Scroll Showcase */}
+              <HorizontalShowcaseSection initialConfig={settings?.horizontalShowcase} />
 
               {/* 5. Flash Sale */}
               <StreamedFlashSale cardStyle={ui.productCard} layout={ui.layout} />
@@ -176,6 +197,9 @@ export default async function Home() {
 
               {/* 10. Newsletter */}
               <StreamedNewsletter layout={ui.layout} />
+
+              {/* 11. FAQ Section (Before Footer) */}
+              <StreamedFAQSection />
             </div>
           </div>
 
@@ -185,6 +209,9 @@ export default async function Home() {
           {/* 1. Hero (above-fold, instant) */}
           <HeroSlider banners={banners} style={ui.hero} layout={ui.layout} />
 
+          {/* 1.5. Kinetic Scroll Showcase */}
+          <ScrollShowcaseSection initialConfig={settings?.scrollShowcase} />
+
           {/* 2. Categories Showcase */}
           <StreamedCategoryShowcase style={ui.categories} />
 
@@ -193,6 +220,9 @@ export default async function Home() {
 
           {/* 4. Featured Products */}
           <StreamedFeaturedProducts cardStyle={ui.productCard} layout={ui.layout} />
+
+          {/* 4.5. Pinned Horizontal Scroll Showcase */}
+          <HorizontalShowcaseSection initialConfig={settings?.horizontalShowcase} />
 
           {/* 5. Flash Sale */}
           <StreamedFlashSale cardStyle={ui.productCard} layout={ui.layout} />
@@ -211,8 +241,12 @@ export default async function Home() {
 
           {/* 10. Newsletter */}
           <StreamedNewsletter layout={ui.layout} />
+
+          {/* 11. FAQ Section (Before Footer) */}
+          <StreamedFAQSection />
         </>
       )}
+      </div>
     </div>
   );
 }

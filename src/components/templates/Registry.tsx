@@ -21,6 +21,7 @@ import HeroV2 from './heros/HeroV2';
 import HeroV3 from './heros/HeroV3';
 import HeroV4 from './heros/HeroV4';
 import HeroV5 from './heros/HeroV5';
+import HeroV6 from './heros/HeroV6';
 
 export const HeroSelector = ({ style, banners, layout }: { style: string, banners: any[], layout?: string }) => {
   switch (style) {
@@ -29,6 +30,7 @@ export const HeroSelector = ({ style, banners, layout }: { style: string, banner
     case 'v3': return <HeroV3 banners={banners} />;
     case 'v4': return <HeroV4 banners={banners} />;
     case 'v5': return <HeroV5 banners={banners} />;
+    case 'v6': return <HeroV6 banners={banners} />;
     default: return <HeroV1 banners={banners} layout={layout} />;
   }
 };

@@ -1,4 +1,4 @@
-﻿'use client';
+'use client';
 
 import Link from 'next/link';
 import Image from 'next/image';
@@ -26,7 +26,7 @@ export function BlogRecent({ blogs }: BlogRecentProps) {
   const blog = blogs[0];
 
   return (
-    <section className="py-12 bg-muted/20">
+    <section className="py-12 bg-transparent">
       <div className="container mx-auto px-4 ">
         {/* Section Header */}
         <div className="flex flex-col md:flex-row items-center md:items-end justify-between mb-12 gap-6">

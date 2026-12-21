@@ -276,8 +276,9 @@ export function Providers({
       <ReduxProvider store={store}>
         <NextThemesProvider
           attribute="class"
-          defaultTheme="system"
-          enableSystem
+          defaultTheme="light"
+          forcedTheme="light"
+          enableSystem={false}
           disableTransitionOnChange
         >
           <SettingsProvider settings={settings}>

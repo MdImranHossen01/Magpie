@@ -376,9 +376,9 @@ export function MobileBottomNavbar() {
 
           {/* Cart Item */}
           <CartDrawer>
-            <div 
+            <button
+              type="button"
               aria-label="Open cart drawer"
-              role="button"
               className="flex flex-col items-center justify-center gap-1 min-w-[64px] text-muted-foreground relative cursor-pointer active:scale-95 transition-transform"
             >
               <div className="relative">
@@ -389,7 +389,7 @@ export function MobileBottomNavbar() {
                   </span>
                 )}
               </div>
-            </div>
+            </button>
           </CartDrawer>
 
           {/* Search Toggle Item */}

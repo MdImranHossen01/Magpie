@@ -374,7 +374,7 @@ export const getCachedFAQs = () => {
       const faqs = await FAQ.find({ isActive: true }).sort({ order: 1 }).lean();
       return serialize(faqs);
     },
-    ['faqs-list'],
+    ['faqs-list-v2'],
     { revalidate: 31536000, tags: [CACHE_TAGS.faqs] }
   )();
 };
@@ -410,7 +410,7 @@ export const getCachedSettings = () => {
 
       return serialized;
     },
-    ['global-settings'],
+    ['global-settings-v2'],
     { tags: [CACHE_TAGS.settings], revalidate: 31536000 }
   )();
 };

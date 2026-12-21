@@ -24,7 +24,6 @@ import { useAppSelector } from '@/store/hooks';
 import { useSession, signOut } from 'next-auth/react';
 import { handleSignOut } from '@/lib/logout';
 import { CartDrawer } from '@/components/layout/CartDrawer';
-import { ModeToggle } from '@/components/mode-toggle';
 import { useSettings } from '@/components/SettingsProvider';
 import { MobileNavbar } from '@/components/layout/MobileNavbar';
 import {
@@ -313,10 +312,6 @@ export default function NavbarV2() {
             </ul>
 
             <div className="flex items-center gap-1 md:gap-3">
-              <div className="hidden sm:flex items-center gap-2">
-                <ModeToggle />
-              </div>
-
               <Link href="/dashboard/wishlist" prefetch={false} aria-label="Wishlist">
                 <Button variant="ghost" size="icon" aria-label="Wishlist" className={`rounded-full relative group ${!isHomePage || isScrolled ? 'text-foreground hover:bg-muted' : 'text-white hover:bg-white/10'}`}>
                   <Heart className={`h-5 w-5 transition-all ${wishlistCount > 0 ? 'fill-primary text-primary' : ((!isHomePage || isScrolled) ? 'group-hover:text-primary' : 'group-hover:text-white')}`} />

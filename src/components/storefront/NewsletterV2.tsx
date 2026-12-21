@@ -6,10 +6,13 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { toast } from 'sonner';
 import dynamic from 'next/dynamic';
+import { useSettings } from '@/components/SettingsProvider';
 
 const Threads = dynamic(() => import('@/components/ui/Threads'), { ssr: false });
 
 export function NewsletterV2({ layout }: { layout?: string }) {
+    const settings = useSettings();
+    const brandName = settings?.brandName || process.env.NEXT_PUBLIC_STORE_NAME || 'MAGPIE';
     const [email, setEmail] = useState('');
     const [loading, setLoading] = useState(false);
     const [subscribed, setSubscribed] = useState(false);
@@ -37,7 +40,7 @@ export function NewsletterV2({ layout }: { layout?: string }) {
 
             if (res.ok) {
                 setSubscribed(true);
-                toast.success("Thank you for subscribing! Welcome to the Swapnobaz community.");
+                toast.success(`Thank you for subscribing! Welcome to the ${brandName} community.`);
                 localStorage.setItem('newsletter_subscribed', 'true');
             } else {
                 toast.error(data.message || "Failed to subscribe. Please try again.");
@@ -79,7 +82,7 @@ export function NewsletterV2({ layout }: { layout?: string }) {
                                 BE THE FIRST TO KNOW!
                             </h2>
                             <p className={`text-sm ${layout === 'v3' ? 'lg:text-xs' : 'md:text-base'} font-semibold text-white/95 pt-1`}>
-                                Get exclusive deals, new arrivals, and special offers from Swapnobaz.
+                                Get exclusive deals, new arrivals, and special offers from {brandName}.
                             </p>
                         </div>
                         <p className={`text-lg ${layout === 'v3' ? 'lg:text-sm' : 'md:text-xl'} font-medium text-white/90`}>
@@ -99,7 +102,7 @@ export function NewsletterV2({ layout }: { layout?: string }) {
                                 </div>
                                 <div className="text-left">
                                     <p className="font-bold">Thank you for subscribing!</p>
-                                    <p className="text-xs text-white/80">Welcome to the Swapnobaz community.</p>
+                                    <p className="text-xs text-white/80">Welcome to the {brandName} community.</p>
                                 </div>
                             </div>
                         ) : (

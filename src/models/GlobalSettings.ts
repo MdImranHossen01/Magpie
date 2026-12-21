@@ -103,6 +103,8 @@ export interface IGlobalSettings extends Document {
     shopListing?: string;
     blogListing?: string;
     footer?: string;
+    splashScreen?: string;
+    authPage?: string;
     theme?: string;
     logoFont?: string;
     bodyFont?: string;
@@ -156,6 +158,28 @@ export interface IGlobalSettings extends Document {
     image: string;
     rating: number;
   }[];
+  scrollShowcase?: {
+    enabled?: boolean;
+    headerLine1?: string;
+    headerLine2?: string;
+    stickyPrefix?: string;
+    items?: string[];
+    outroText?: string;
+    ctaText?: string;
+    ctaLink?: string;
+  };
+  horizontalShowcase?: {
+    enabled?: boolean;
+    introLine1?: string;
+    introLine2?: string;
+    introLine3?: string;
+    introCaption?: string;
+    pinStatement?: string;
+    galleryImages?: string[];
+    outroImage?: string;
+    outroTitle?: string;
+    outroLink?: string;
+  };
   createdAt: Date;
   updatedAt: Date;
 }
@@ -250,6 +274,35 @@ const GlobalSettingsSchema: Schema<IGlobalSettings> = new Schema(
         rating: { type: Number, default: 5 },
       }
     ],
+    scrollShowcase: {
+      enabled: { type: Boolean, default: true },
+      headerLine1: { type: String, default: 'we can' },
+      headerLine2: { type: String, default: 'brand it.' },
+      stickyPrefix: { type: String, default: 'we can' },
+      items: { type: [String], default: undefined },
+      outroText: { type: String, default: 'ready?' },
+      ctaText: { type: String, default: 'Request a Quotation' },
+      ctaLink: { type: String, default: '/request-quotation' },
+    },
+    horizontalShowcase: {
+      enabled: { type: Boolean, default: true },
+      introLine1: { type: String, default: 'Crafted' },
+      introLine2: { type: String, default: 'Corporate' },
+      introLine3: { type: String, default: 'Gifting' },
+      introCaption: {
+        type: String,
+        default: 'Bespoke executive gift sets, custom logo engraving & pan-Bangladesh bulk delivery.',
+      },
+      pinStatement: {
+        type: String,
+        default:
+          'From executive leather diaries and laser-engraved metal pens to luxury festive hampers — every detail is tailored to carry your brand.',
+      },
+      galleryImages: { type: [String], default: undefined },
+      outroImage: { type: String, default: '' },
+      outroTitle: { type: String, default: 'Curated by MAGPIE' },
+      outroLink: { type: String, default: '/request-quotation' },
+    },
   },
   {
     timestamps: true,

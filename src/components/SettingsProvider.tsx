@@ -23,6 +23,8 @@ interface SettingsContextType {
     theme?: string;
     logoFont?: string;
     bodyFont?: string;
+    splashScreen?: string;
+    authPage?: string;
   };
   aiConfig?: {
     geminiApiKey?: string;
@@ -39,6 +41,28 @@ interface SettingsContextType {
     image: string;
     rating: number;
   }[];
+  scrollShowcase?: {
+    enabled?: boolean;
+    headerLine1?: string;
+    headerLine2?: string;
+    stickyPrefix?: string;
+    items?: string[];
+    outroText?: string;
+    ctaText?: string;
+    ctaLink?: string;
+  };
+  horizontalShowcase?: {
+    enabled?: boolean;
+    introLine1?: string;
+    introLine2?: string;
+    introLine3?: string;
+    introCaption?: string;
+    pinStatement?: string;
+    galleryImages?: string[];
+    outroImage?: string;
+    outroTitle?: string;
+    outroLink?: string;
+  };
   contact?: {
     email?: string;
     phone?: string;

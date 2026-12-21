@@ -27,7 +27,6 @@ import { toast } from 'sonner';
 import { Button } from '@/components/ui/button';
 import Image from 'next/image';
 import { Sheet, SheetContent, SheetTrigger } from '@/components/ui/sheet';
-import { ModeToggle } from '@/components/mode-toggle';
 import { useAppSelector } from '@/store/hooks';
 import { CartDrawer } from '@/components/layout/CartDrawer';
 import { CategoryNav } from '@/components/layout/CategoryNav';
@@ -437,13 +436,6 @@ export default function NavbarV4() {
 
             {/* Icons/Action Row (Right) */}
             <div className="flex items-center justify-end gap-1 flex-1 max-w-[320px]">
-
-              {/* Theme Toggle */}
-              <div>
-                <ModeToggle />
-              </div>
-
-
 
               {/* Wishlist */}
               <Link

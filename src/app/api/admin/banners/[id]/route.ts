@@ -26,12 +26,21 @@ export async function PUT(
     
     // Whitelist update fields to prevent corrupting resellerId or other properties
     const updateData: any = {};
-    const allowedFields = ['title', 'image', 'link', 'primaryBtnText', 'primaryBtnLink', 'secondaryBtnText', 'secondaryBtnLink', 'order', 'isActive'];
+    const allowedFields = ['title', 'subtitle', 'image', 'link', 'primaryBtnText', 'primaryBtnLink', 'secondaryBtnText', 'secondaryBtnLink', 'order', 'isActive'];
     allowedFields.forEach((field) => {
       if (body[field] !== undefined) {
         updateData[field] = body[field];
       }
     });
+
+    const existingBanner = await Banner.findOne({
+      _id: id,
+      $or: [{ resellerId: null }, { resellerId: { $exists: false } }]
+    }).lean();
+
+    if (!existingBanner) {
+      return NextResponse.json({ message: 'Banner not found' }, { status: 404 });
+    }
 
     const banner = await Banner.findOneAndUpdate(
       {
@@ -41,17 +50,13 @@ export async function PUT(
       { $set: updateData },
       { new: true }
     );
-    
-    if (!banner) {
-      return NextResponse.json({ message: 'Banner not found' }, { status: 404 });
-    }
 
-    if (banner.image) {
+    if (existingBanner.image && updateData.image && existingBanner.image !== updateData.image) {
       try {
         const { deleteFromR2 } = await import('@/lib/r2');
-        await deleteFromR2(banner.image);
+        await deleteFromR2(existingBanner.image);
       } catch (r2Err) {
-        console.error('Failed to delete banner image from Cloudflare R2:', r2Err);
+        console.error('Failed to delete old banner image from Cloudflare R2:', r2Err);
       }
     }
 

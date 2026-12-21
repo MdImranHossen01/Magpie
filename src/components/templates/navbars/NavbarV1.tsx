@@ -30,7 +30,6 @@ import { handleSignOut } from '@/lib/logout';
 import { toast } from 'sonner';
 import { Button } from '@/components/ui/button';
 import { Sheet, SheetContent, SheetTrigger } from '@/components/ui/sheet';
-import { ModeToggle } from '@/components/mode-toggle';
 import { useAppSelector } from '@/store/hooks';
 import { CartDrawer } from '@/components/layout/CartDrawer';
 import { Logo, formatBrandText } from '@/components/ui/logo';
@@ -636,10 +635,8 @@ export default function NavbarV1({ initialCategories = [], initialBrands = [] }:
               />
             </div>
 
-            {/* Right: Theme Toggle Button */}
-            <div className="flex items-center justify-end">
-              <ModeToggle />
-            </div>
+            {/* Right spacer to keep logo centered */}
+            <div className="w-9" aria-hidden="true" />
           </div>
 
           {/* ── Desktop Layout: Normal (2 Rows) vs Scrolled (1 Row like Aarong) ── */}
@@ -1101,9 +1098,6 @@ export default function NavbarV1({ initialCategories = [], initialBrands = [] }:
                         )}
                       </button>
                     </CartDrawer>
-
-                    {/* Theme Toggle */}
-                    <ModeToggle />
 
                     {/* User Dropdown — V1 Role-Based */}
                     <div className="flex items-center">

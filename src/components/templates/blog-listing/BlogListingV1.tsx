@@ -1,4 +1,4 @@
-﻿import Link from 'next/link';
+import Link from 'next/link';
 import {
   Calendar,
   ArrowRight,
@@ -9,6 +9,7 @@ import { Badge } from '@/components/ui/badge';
 import Image from 'next/image';
 import { Pagination } from '@/components/ui/pagination';
 import { BlogSearch } from '@/components/blog-listing/BlogSearch';
+import { BlogAdminMenu } from '@/components/admin/BlogAdminMenu';
 
 export default function BlogListingV1({
   blogs,
@@ -52,6 +53,7 @@ export default function BlogListingV1({
           >
             {/* Left — Image */}
             <div className="relative aspect-video lg:aspect-auto lg:h-full overflow-hidden bg-muted w-full">
+              <BlogAdminMenu blog={featuredBlog} className="absolute top-3 right-3 z-20" />
               {featuredBlog.thumbnail ? (
                 <Image
                   src={featuredBlog.thumbnail}

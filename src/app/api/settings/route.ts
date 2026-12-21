@@ -121,6 +121,8 @@ export async function POST(req: NextRequest) {
       'logoUrl',
       'footerNavigation',
       'testimonials',
+      'scrollShowcase',
+      'horizontalShowcase',
       'paymentConfig',
       'manualPaymentConfig',
       'courierConfig',

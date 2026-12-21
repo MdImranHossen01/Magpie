@@ -1,7 +1,6 @@
 'use client';
 
-import { useState, useEffect } from 'react';
-import Image from 'next/image';
+import { useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { useSession } from 'next-auth/react';
 import {
@@ -10,17 +9,14 @@ import {
   Trash2,
   Settings,
   PlusCircle,
-  TrendingUp,
-  Store,
   Loader2,
-  CheckCircle2,
-  ShoppingBag,
-  Users,
+  SlidersHorizontal,
+  Save,
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import { Badge } from '@/components/ui/badge';
+import { Switch } from '@/components/ui/switch';
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -47,10 +43,10 @@ export interface ProductActionMenuProps {
     slug: string;
     price?: number;
     salePrice?: number;
-    resellerPrice?: number;
-    purchasePrice?: number;
+    stock?: number;
+    isPublished?: boolean;
+    isFeatured?: boolean;
     images?: string[];
-    uploadedBy?: any;
     [key: string]: any;
   };
   className?: string;
@@ -61,80 +57,102 @@ export function ProductActionMenu({ product, className }: ProductActionMenuProps
   const { data: session } = useSession();
 
   const role = (session?.user as any)?.role;
-  const currentUserId = (session?.user as any)?.id;
-  const resellerId = (session?.user as any)?.resellerId;
-
-  const isAdmin = role === 'admin' || role === 'super_admin';
-  const isReseller = role === 'reseller';
-
-  // Modal State for Reseller Sourcing
-  const [showSourceModal, setShowSourceModal] = useState(false);
-  const [sourcing, setSourcing] = useState(false);
-
-  // Compute wholesale cost & initial retail price
-  const wholesaleCost = Math.round(
-    Number(product.resellerPrice ?? product.purchasePrice ?? product.price ?? 0)
-  );
-  const rawMenuSale = Number(product.salePrice);
-  const hasMenuDiscount = Boolean(rawMenuSale && Number(product.price) && rawMenuSale > 0 && rawMenuSale < Number(product.price));
-  const initialRetail = Math.round(
-    hasMenuDiscount ? rawMenuSale : Number(product.price ?? wholesaleCost)
-  );
-  const [retailPrice, setRetailPrice] = useState<number>(initialRetail);
-
-  // Check product ownership for Resellers
-  const uploadedById =
-    typeof product.uploadedBy === 'object' && product.uploadedBy !== null
-      ? (product.uploadedBy._id?.toString() || product.uploadedBy.toString())
-      : product.uploadedBy?.toString();
-
-  const isOwnProduct = Boolean(
-    product.isOwnProduct ||
-    (uploadedById && (uploadedById === resellerId || uploadedById === currentUserId))
+  const isAdmin = Boolean(
+    role && ['admin', 'super_admin', 'manager', 'moderator'].includes(role)
   );
 
-  const isResellerProduct = Boolean(uploadedById || product.isOwnProduct);
+  const [deleting, setDeleting] = useState(false);
+  const [quickEditOpen, setQuickEditOpen] = useState(false);
+  const [saving, setSaving] = useState(false);
+  const [form, setForm] = useState({
+    name: product.name || '',
+    price: String(product.price ?? 0),
+    salePrice: product.salePrice ? String(product.salePrice) : '',
+    stock: String(product.stock ?? 0),
+    isPublished: product.isPublished !== false,
+    isFeatured: Boolean(product.isFeatured),
+  });
 
-  const initialStoreName =
-    (typeof product.uploadedBy === 'object' && product.uploadedBy !== null
-      ? (product.uploadedBy.storeName || product.uploadedBy.name)
-      : null) ||
-    product.uploadedByStoreName ||
-    null;
-
-  const [resellerStoreName, setResellerStoreName] = useState<string | null>(initialStoreName);
-
-  useEffect(() => {
-    if (initialStoreName) {
-      setResellerStoreName(initialStoreName);
-    }
-  }, [initialStoreName]);
-
-  // If user is neither Admin nor Reseller, render nothing
-  if (!isAdmin && !isReseller) {
+  if (!isAdmin) {
     return null;
   }
 
-  // Delete Handler with SweetAlert2 confirmation
+  const openQuickEdit = (e: React.MouseEvent) => {
+    e.preventDefault();
+    e.stopPropagation();
+    setForm({
+      name: product.name || '',
+      price: String(product.price ?? 0),
+      salePrice: product.salePrice ? String(product.salePrice) : '',
+      stock: String(product.stock ?? 0),
+      isPublished: product.isPublished !== false,
+      isFeatured: Boolean(product.isFeatured),
+    });
+    setQuickEditOpen(true);
+  };
+
+  const handleQuickUpdate = async (e: React.FormEvent) => {
+    e.preventDefault();
+    e.stopPropagation();
+    if (!form.name.trim()) {
+      toast.error('Product name is required');
+      return;
+    }
+
+    setSaving(true);
+    try {
+      const target = encodeURIComponent(product.slug || product._id || '');
+      const payload: Record<string, any> = {
+        name: form.name.trim(),
+        price: Math.max(0, Number(form.price) || 0),
+        salePrice: form.salePrice ? Math.max(0, Number(form.salePrice)) : null,
+        stock: Math.max(0, Number(form.stock) || 0),
+        isPublished: form.isPublished,
+        isFeatured: form.isFeatured,
+      };
+
+      const res = await fetch(`/api/products/${target}`, {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload),
+      });
+
+      if (!res.ok) {
+        const err = await res.json().catch(() => ({}));
+        throw new Error(err.message || 'Failed to update product');
+      }
+
+      toast.success('Product updated directly from storefront!');
+      setQuickEditOpen(false);
+      router.refresh();
+    } catch (err: any) {
+      toast.error(err?.message || 'Error updating product');
+    } finally {
+      setSaving(false);
+    }
+  };
+
   const handleDeleteProduct = async (e: React.MouseEvent) => {
     e.preventDefault();
     e.stopPropagation();
 
     const result = await Swal.fire({
-      title: 'Are you sure?',
+      title: 'Delete Product?',
       text: `"${product.name}" will be permanently deleted.`,
       icon: 'warning',
       showCancelButton: true,
-      confirmButtonColor: 'var(--destructive, #ef4444)',
-      cancelButtonColor: '#6b7280',
+      confirmButtonColor: '#dc2626',
+      cancelButtonColor: '#64748b',
       confirmButtonText: 'Yes, delete it!',
       cancelButtonText: 'Cancel',
     });
 
     if (!result.isConfirmed) return;
 
+    setDeleting(true);
     try {
-      const res = await fetch(`/api/products/${product.slug}`, { method: 'DELETE' });
+      const target = encodeURIComponent(product.slug || product._id || '');
+      const res = await fetch(`/api/products/${target}`, { method: 'DELETE' });
       if (!res.ok) {
         const errorData = await res.json().catch(() => ({}));
         throw new Error(errorData.message || 'Failed to delete product');
@@ -143,60 +161,15 @@ export function ProductActionMenu({ product, className }: ProductActionMenuProps
       router.refresh();
     } catch (err: any) {
       toast.error(`Error: ${err.message || 'Failed to delete product'}`);
-    }
-  };
-
-  // Reseller Quick Sourcing to Store Handler
-  const handleAddToStore = async (e: React.FormEvent) => {
-    e.preventDefault();
-    e.stopPropagation();
-
-    if (!product._id) {
-      toast.error('Product ID not found');
-      return;
-    }
-
-    if (!retailPrice || retailPrice <= 0) {
-      toast.error('Please enter a valid retail price');
-      return;
-    }
-
-    if (wholesaleCost > 0 && retailPrice < wholesaleCost) {
-      toast.warning('Selling price cannot be less than wholesale cost!');
-      return;
-    }
-
-    setSourcing(true);
-    try {
-      const res = await fetch('/api/reseller/products/source', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          productId: product._id,
-          retailPrice: Number(retailPrice),
-        }),
-      });
-
-      const data = await res.json();
-      if (res.ok) {
-        toast.success(`✓ "${product.name}" added to your store successfully!`);
-        setShowSourceModal(false);
-      } else {
-        toast.error(data.error || 'Failed to add product to store');
-      }
-    } catch {
-      toast.error('Network error. Please check your connection and try again.');
     } finally {
-      setSourcing(false);
+      setDeleting(false);
     }
   };
-
-  const estimatedProfit = (Number(retailPrice) || 0) - wholesaleCost;
 
   return (
     <>
       <div
-        className={cn('absolute bottom-3 right-3 z-20', className)}
+        className={cn('z-30', className)}
         onClick={(e) => {
           e.preventDefault();
           e.stopPropagation();
@@ -204,335 +177,173 @@ export function ProductActionMenu({ product, className }: ProductActionMenuProps
       >
         <DropdownMenu>
           <DropdownMenuTrigger asChild>
-            <Button
-              size="icon"
-              variant="ghost"
-              className="h-7 w-7 p-0 rounded-full bg-transparent text-white drop-shadow-[0_1px_3px_rgba(0,0,0,0.9)] group-hover:bg-white group-hover:text-black group-hover:shadow-md group-hover:drop-shadow-none hover:!bg-white hover:!text-black hover:!shadow-md hover:!drop-shadow-none data-[state=open]:!bg-white data-[state=open]:!text-black data-[state=open]:!shadow-md data-[state=open]:!drop-shadow-none transition-all duration-200 border-0 focus-visible:ring-0 focus-visible:outline-none"
-              aria-label="Product Actions"
+            <button
+              type="button"
+              disabled={deleting}
+              aria-label="Product admin actions"
+              title="Quick Edit / Update / Delete"
+              className="flex items-center justify-center size-7 rounded-full bg-background/90 backdrop-blur-sm border border-border/70 text-foreground hover:bg-primary hover:text-primary-foreground shadow-sm transition-colors cursor-pointer"
             >
-              <MoreVertical className="h-4 w-4" />
-            </Button>
+              {deleting ? (
+                <Loader2 className="size-3.5 animate-spin" />
+              ) : (
+                <MoreVertical className="size-4" />
+              )}
+            </button>
           </DropdownMenuTrigger>
-
-          <DropdownMenuContent align="end" className="w-56 rounded-xl shadow-xl border-border/80 p-1">
-            {/* 1. ADMIN & SUPER_ADMIN VIEW */}
-            {isAdmin && (
-              <>
-                {!isResellerProduct ? (
-                  <>
-                    <div className="px-2.5 py-1.5 text-xs bg-blue-500/10 rounded-lg mb-1">
-                      <p className="font-bold text-blue-700 dark:text-blue-300 flex items-center gap-1.5">
-                        <Store className="h-3.5 w-3.5 text-blue-600" />
-                        Main Store Product
-                      </p>
-                      <p className="text-[10px] text-muted-foreground mt-0.5">
-                        Official Catalog
-                      </p>
-                    </div>
-
-                    <DropdownMenuItem
-                      onClick={(e) => {
-                        e.stopPropagation();
-                        router.push(`/admin/products/${product.slug}/edit`);
-                      }}
-                      className="cursor-pointer font-medium"
-                    >
-                      <Edit className="mr-2 h-4 w-4 text-primary" /> Edit Product
-                    </DropdownMenuItem>
-
-                    <DropdownMenuItem
-                      onClick={handleDeleteProduct}
-                      className="cursor-pointer text-destructive focus:text-destructive focus:bg-destructive/10 font-medium"
-                    >
-                      <Trash2 className="mr-2 h-4 w-4 text-destructive" /> Delete
-                    </DropdownMenuItem>
-
-                    <DropdownMenuSeparator />
-
-                    <DropdownMenuItem
-                      onClick={(e) => {
-                        e.stopPropagation();
-                        router.push('/admin/products');
-                      }}
-                      className="cursor-pointer font-medium"
-                    >
-                      <Settings className="mr-2 h-4 w-4 text-muted-foreground" /> Manage Products
-                    </DropdownMenuItem>
-                  </>
-                ) : (
-                  <>
-                    <div className="px-2.5 py-1.5 text-xs bg-purple-500/10 rounded-lg mb-1">
-                      <p className="font-bold text-purple-700 dark:text-purple-300 flex items-center gap-1.5">
-                        <Users className="h-3.5 w-3.5 text-purple-600" />
-                        Reseller Product
-                      </p>
-                      <p className="text-[11px] text-muted-foreground mt-0.5">
-                        Store: <span className="font-bold text-foreground">{resellerStoreName || 'Reseller'}</span>
-                      </p>
-                    </div>
-
-                    <DropdownMenuSeparator />
-
-                    <DropdownMenuItem
-                      onClick={(e) => {
-                        e.stopPropagation();
-                        router.push('/admin/products');
-                      }}
-                      className="cursor-pointer font-medium"
-                    >
-                      <Settings className="mr-2 h-4 w-4 text-muted-foreground" /> Manage Products
-                    </DropdownMenuItem>
-
-                    <DropdownMenuItem
-                      onClick={(e) => {
-                        e.stopPropagation();
-                        router.push('/admin/resellers');
-                      }}
-                      className="cursor-pointer font-medium"
-                    >
-                      <Store className="mr-2 h-4 w-4 text-primary" /> Reseller Directory
-                    </DropdownMenuItem>
-                  </>
-                )}
-              </>
-            )}
-
-            {/* 2. RESELLER VIEW */}
-            {isReseller && (
-              <>
-                {/* 2A: Reseller's own uploaded product */}
-                {isOwnProduct ? (
-                  <>
-                    <div className="px-2.5 py-1.5 text-xs bg-green-500/10 rounded-lg mb-1">
-                      <p className="font-bold text-green-700 dark:text-green-300 flex items-center gap-1.5">
-                        <Store className="h-3.5 w-3.5 text-green-600" />
-                        My Store Product
-                      </p>
-                      <p className="text-[10px] text-muted-foreground mt-0.5">
-                        Uploaded by your store
-                      </p>
-                    </div>
-
-                    <DropdownMenuItem
-                      onClick={(e) => {
-                        e.stopPropagation();
-                        router.push(`/reseller/products/${product.productId || product._id || product.slug}/edit`);
-                      }}
-                      className="cursor-pointer font-medium"
-                    >
-                      <Edit className="mr-2 h-4 w-4 text-primary" /> Edit My Product
-                    </DropdownMenuItem>
-
-                    <DropdownMenuItem
-                      onClick={handleDeleteProduct}
-                      className="cursor-pointer text-destructive focus:text-destructive focus:bg-destructive/10 font-medium"
-                    >
-                      <Trash2 className="mr-2 h-4 w-4 text-destructive" /> Delete
-                    </DropdownMenuItem>
-
-                    <DropdownMenuSeparator />
-
-                    <DropdownMenuItem
-                      onClick={(e) => {
-                        e.stopPropagation();
-                        router.push('/reseller/products');
-                      }}
-                      className="cursor-pointer font-medium"
-                    >
-                      <Settings className="mr-2 h-4 w-4 text-muted-foreground" /> Manage My Products
-                    </DropdownMenuItem>
-                  </>
-                ) : (
-                  /* 2B: Main store or shared product (Quick Add to Store) */
-                  <>
-                    {/* Origin attribution Header for Reseller */}
-                    <div className={`px-2.5 py-1.5 text-xs rounded-lg mb-1 ${isResellerProduct ? 'bg-purple-500/10' : 'bg-blue-500/10'}`}>
-                      <p className={`font-bold flex items-center gap-1.5 ${isResellerProduct ? 'text-purple-700 dark:text-purple-300' : 'text-blue-700 dark:text-blue-300'}`}>
-                        {isResellerProduct ? (
-                          <>
-                            <Users className="h-3.5 w-3.5 text-purple-600" />
-                            Partner Reseller Product
-                          </>
-                        ) : (
-                          <>
-                            <Store className="h-3.5 w-3.5 text-blue-600" />
-                            Mother Catalog Product
-                          </>
-                        )}
-                      </p>
-                      <p className="text-[11px] text-muted-foreground mt-0.5">
-                        {isResellerProduct ? (
-                          <>Store: <span className="font-bold text-foreground">{resellerStoreName || 'Reseller'}</span></>
-                        ) : (
-                          <>Source: <span className="font-bold text-foreground">Official Mother Store</span></>
-                        )}
-                      </p>
-                    </div>
-
-                    <DropdownMenuItem
-                      onClick={(e) => {
-                        e.stopPropagation();
-                        setShowSourceModal(true);
-                      }}
-                      className="cursor-pointer font-bold text-primary focus:text-primary focus:bg-primary/10"
-                    >
-                      <PlusCircle className="mr-2 h-4 w-4 text-primary" /> Add to Your Store
-                    </DropdownMenuItem>
-
-                    <DropdownMenuSeparator />
-
-                    <DropdownMenuItem
-                      onClick={(e) => {
-                        e.stopPropagation();
-                        router.push('/reseller/products/source');
-                      }}
-                      className="cursor-pointer font-medium"
-                    >
-                      <ShoppingBag className="mr-2 h-4 w-4 text-muted-foreground" /> Source B2B Catalog
-                    </DropdownMenuItem>
-
-                    <DropdownMenuItem
-                      onClick={(e) => {
-                        e.stopPropagation();
-                        router.push('/reseller/dashboard');
-                      }}
-                      className="cursor-pointer font-medium"
-                    >
-                      <Store className="mr-2 h-4 w-4 text-muted-foreground" /> Reseller Dashboard
-                    </DropdownMenuItem>
-                  </>
-                )}
-              </>
-            )}
+          <DropdownMenuContent align="end" className="w-48 z-[60]">
+            <DropdownMenuItem onClick={openQuickEdit} className="cursor-pointer font-medium">
+              <SlidersHorizontal className="mr-2 size-4 text-primary" />
+              Quick Update
+            </DropdownMenuItem>
+            <DropdownMenuItem
+              onClick={(e) => {
+                e.stopPropagation();
+                router.push(`/admin/products/${product.slug || product._id}/edit`);
+              }}
+              className="cursor-pointer"
+            >
+              <Edit className="mr-2 size-4 text-primary" />
+              Full Edit
+            </DropdownMenuItem>
+            <DropdownMenuItem
+              onClick={handleDeleteProduct}
+              className="cursor-pointer text-destructive focus:text-destructive"
+            >
+              <Trash2 className="mr-2 size-4" />
+              Delete Product
+            </DropdownMenuItem>
+            <DropdownMenuSeparator />
+            <DropdownMenuItem
+              onClick={(e) => {
+                e.stopPropagation();
+                router.push('/admin/products/new');
+              }}
+              className="cursor-pointer"
+            >
+              <PlusCircle className="mr-2 size-4 text-muted-foreground" />
+              Add New Product
+            </DropdownMenuItem>
+            <DropdownMenuItem
+              onClick={(e) => {
+                e.stopPropagation();
+                router.push('/admin/products');
+              }}
+              className="cursor-pointer"
+            >
+              <Settings className="mr-2 size-4 text-muted-foreground" />
+              Manage All Products
+            </DropdownMenuItem>
           </DropdownMenuContent>
         </DropdownMenu>
       </div>
 
-      {/* Quick Source Modal for Resellers */}
-      {isReseller && (
-        <Dialog open={showSourceModal} onOpenChange={setShowSourceModal}>
-          <DialogContent
-            className="sm:max-w-[480px] p-6 rounded-2xl"
-            onClick={(e) => e.stopPropagation()}
-          >
-            <DialogHeader className="space-y-1 text-left">
-              <div className="flex items-center gap-2 text-primary font-bold text-sm">
-                <Store className="h-4 w-4" /> Reseller Store Sourcing
-              </div>
-              <DialogTitle className="text-lg font-black tracking-tight leading-snug">
-                Add Product to Your Store
-              </DialogTitle>
-              <DialogDescription className="text-xs text-muted-foreground">
-                Set your desired retail selling price based on the wholesale cost to start selling.
-              </DialogDescription>
-            </DialogHeader>
+      {/* Inline Storefront Quick Update Modal */}
+      <Dialog open={quickEditOpen} onOpenChange={setQuickEditOpen}>
+        <DialogContent
+          className="sm:max-w-md"
+          onClick={(e) => e.stopPropagation()}
+        >
+          <DialogHeader>
+            <DialogTitle>Quick Update Product</DialogTitle>
+            <DialogDescription>
+              Update product title, price, or stock directly from the storefront.
+            </DialogDescription>
+          </DialogHeader>
 
-            {/* Product Summary Preview */}
-            <div className="flex items-center gap-3 p-3 rounded-xl bg-muted/40 border border-border/60 mt-1">
-              <div className="relative h-14 w-14 rounded-lg overflow-hidden shrink-0 border bg-muted">
-                <Image
-                  src={product.images?.[0] || '/placeholder.png'}
-                  alt={product.name}
-                  fill
-                  className="object-cover"
-                  unoptimized
+          <form onSubmit={handleQuickUpdate} className="space-y-4 py-2">
+            <div className="space-y-1.5">
+              <Label htmlFor="quick-name">Product Name</Label>
+              <Input
+                id="quick-name"
+                value={form.name}
+                onChange={(e) => setForm({ ...form, name: e.target.value })}
+                required
+              />
+            </div>
+
+            <div className="grid grid-cols-3 gap-3">
+              <div className="space-y-1.5">
+                <Label htmlFor="quick-price">Price (৳)</Label>
+                <Input
+                  id="quick-price"
+                  type="number"
+                  min="0"
+                  step="0.01"
+                  value={form.price}
+                  onChange={(e) => setForm({ ...form, price: e.target.value })}
+                  required
                 />
               </div>
-              <div className="min-w-0 flex-1">
-                <p className="text-xs font-bold text-foreground line-clamp-2 leading-snug">
-                  {product.name}
-                </p>
-                <div className="flex items-center gap-1.5 mt-1">
-                  <Badge
-                    variant="outline"
-                    className={`text-[10px] py-0 px-1.5 font-semibold ${
-                      isResellerProduct
-                        ? 'border-purple-500/40 text-purple-700 dark:text-purple-300 bg-purple-500/10'
-                        : 'border-blue-500/40 text-blue-700 dark:text-blue-300 bg-blue-500/10'
-                    }`}
-                  >
-                    {isResellerProduct
-                      ? `Reseller: ${resellerStoreName || 'Reseller'}`
-                      : 'Main Store'}
-                  </Badge>
-                </div>
-                <p className="text-[11px] text-muted-foreground mt-0.5">
-                  Main Store Price: <span className="font-semibold text-foreground">Tk {Math.round(product.price || 0)}</span>
-                </p>
+              <div className="space-y-1.5">
+                <Label htmlFor="quick-sale">Sale Price</Label>
+                <Input
+                  id="quick-sale"
+                  type="number"
+                  min="0"
+                  step="0.01"
+                  placeholder="Optional"
+                  value={form.salePrice}
+                  onChange={(e) => setForm({ ...form, salePrice: e.target.value })}
+                />
+              </div>
+              <div className="space-y-1.5">
+                <Label htmlFor="quick-stock">Stock</Label>
+                <Input
+                  id="quick-stock"
+                  type="number"
+                  min="0"
+                  value={form.stock}
+                  onChange={(e) => setForm({ ...form, stock: e.target.value })}
+                  required
+                />
               </div>
             </div>
 
-            <form onSubmit={handleAddToStore} className="space-y-4 pt-2">
-              {/* Cost vs Selling Grid */}
-              <div className="grid grid-cols-2 gap-3 p-3 rounded-xl bg-primary/5 border border-primary/20 text-xs">
-                <div>
-                  <span className="text-muted-foreground text-[11px] block">Wholesale Cost:</span>
-                  <span className="text-base font-black text-foreground">Tk {wholesaleCost}</span>
-                </div>
-                <div>
-                  <span className="text-muted-foreground text-[11px] block">Estimated Net Profit:</span>
-                  <span
-                    className={cn(
-                      'text-base font-black flex items-center gap-1',
-                      estimatedProfit >= 0 ? 'text-emerald-600' : 'text-destructive'
-                    )}
-                  >
-                    <TrendingUp className="h-3.5 w-3.5" />
-                    Tk {estimatedProfit}
-                  </span>
-                </div>
-              </div>
-
-              {/* Retail Price Input */}
-              <div className="space-y-1.5">
-                <Label htmlFor="selling-price" className="text-xs font-bold">
-                  Your Retail Selling Price <span className="text-destructive">*</span>
+            <div className="flex items-center justify-between gap-4 pt-1">
+              <div className="flex items-center gap-2">
+                <Switch
+                  id="quick-published"
+                  checked={form.isPublished}
+                  onCheckedChange={(checked) => setForm({ ...form, isPublished: Boolean(checked) })}
+                />
+                <Label htmlFor="quick-published" className="text-xs cursor-pointer">
+                  Published
                 </Label>
-                <div className="relative">
-                  <span className="absolute left-3 top-2.5 text-sm font-bold text-muted-foreground">
-                    Tk
-                  </span>
-                  <Input
-                    id="selling-price"
-                    type="number"
-                    min={wholesaleCost || 1}
-                    value={retailPrice}
-                    onChange={(e) => setRetailPrice(Number(e.target.value))}
-                    className="pl-9 text-base font-black h-11"
-                    placeholder="e.g. 500"
-                    required
-                  />
-                </div>
-                <p className="text-[11px] text-muted-foreground">
-                  Customers on your storefront (<Badge variant="outline" className="text-[10px] py-0 px-1 font-mono">subdomain.store.com</Badge>) will buy at this price.
-                </p>
               </div>
+              <div className="flex items-center gap-2">
+                <Switch
+                  id="quick-featured"
+                  checked={form.isFeatured}
+                  onCheckedChange={(checked) => setForm({ ...form, isFeatured: Boolean(checked) })}
+                />
+                <Label htmlFor="quick-featured" className="text-xs cursor-pointer">
+                  Featured
+                </Label>
+              </div>
+            </div>
 
-              <DialogFooter className="gap-2 sm:gap-0 pt-2">
-                <Button
-                  type="button"
-                  variant="outline"
-                  onClick={() => setShowSourceModal(false)}
-                  disabled={sourcing}
-                >
-                  Cancel
-                </Button>
-                <Button type="submit" disabled={sourcing} className="font-bold">
-                  {sourcing ? (
-                    <>
-                      <Loader2 className="mr-2 h-4 w-4 animate-spin" /> Adding to Store...
-                    </>
-                  ) : (
-                    <>
-                      <CheckCircle2 className="mr-2 h-4 w-4" /> Add to Store
-                    </>
-                  )}
-                </Button>
-              </DialogFooter>
-            </form>
-          </DialogContent>
-        </Dialog>
-      )}
+            <DialogFooter className="gap-2">
+              <Button
+                type="button"
+                variant="outline"
+                onClick={() => setQuickEditOpen(false)}
+                disabled={saving}
+              >
+                Cancel
+              </Button>
+              <Button type="submit" disabled={saving}>
+                {saving ? (
+                  <Loader2 className="mr-2 size-4 animate-spin" />
+                ) : (
+                  <Save className="mr-2 size-4" />
+                )}
+                Save Changes
+              </Button>
+            </DialogFooter>
+          </form>
+        </DialogContent>
+      </Dialog>
     </>
   );
 }

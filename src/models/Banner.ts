@@ -3,6 +3,7 @@ import mongoose, { Document, Model, Schema } from 'mongoose';
 export interface IBanner extends Document {
   resellerId?: mongoose.Types.ObjectId | null; // null = admin global banner
   title: string;
+  subtitle?: string;
   image: string;
   link?: string;
   primaryBtnText?: string;
@@ -19,6 +20,7 @@ const BannerSchema: Schema<IBanner> = new Schema(
   {
     resellerId: { type: Schema.Types.ObjectId, ref: 'Reseller', default: null, index: true },
     title: { type: String, required: true },
+    subtitle: { type: String },
     image: { type: String, required: true },
     link: { type: String },
     primaryBtnText: { type: String },

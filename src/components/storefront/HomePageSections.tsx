@@ -11,6 +11,7 @@ import {
   getCachedProducts,
   getTrendingProducts,
   getCachedBlogs,
+  getCachedFAQs,
   getCachedActiveCoupon,
   getCachedRootCategoriesWithProducts,
 } from '@/lib/data-fetching';
@@ -41,6 +42,10 @@ const NewsletterV2 = dynamic(
   () => import('@/components/storefront/NewsletterV2').then((mod) => mod.NewsletterV2),
   { loading: () => <BannerSkeleton /> }
 );
+const FAQSection = dynamic(
+  () => import('@/components/storefront/FAQSection').then((mod) => mod.FAQSection),
+  { loading: () => <SectionSkeleton /> }
+);
 
 // ─── Category Showcase ───────────────────────────────────────────────────────
 
@@ -66,7 +71,7 @@ async function FeaturedProductsSection({
       description="Explore our best-selling and most popular products hand-picked just for you."
       products={products}
       viewAllLink="/shop?filter=featured"
-      bgColor="bg-background"
+      bgColor="bg-transparent"
       cardStyle={cardStyle}
       layout={layout}
     />
@@ -94,7 +99,7 @@ async function FlashSaleSection({
       products={products}
       viewAllLink="/shop?filter=sale"
       isFlashSale={true}
-      bgColor="bg-primary/5"
+      bgColor="bg-transparent"
       cardStyle={cardStyle}
       layout={layout}
     />
@@ -132,7 +137,7 @@ async function TrendingSection({
       description="The most popular items according to our community ratings and reviews."
       products={products}
       viewAllLink="/shop?filter=trending"
-      bgColor="bg-muted/20"
+      bgColor="bg-transparent"
       cardStyle={cardStyle}
       layout={layout}
     />
@@ -162,7 +167,7 @@ async function RootCategorySections({
               description={`Explore our curated collection of ${section.category.name} products.`}
               products={section.products}
               viewAllLink={`/shop?category=${encodeURIComponent(section.category.slug)}`}
-              bgColor={idx % 2 === 0 ? 'bg-background' : 'bg-muted/20'}
+              bgColor="bg-transparent"
               cardStyle={cardStyle}
               layout={layout}
             />
@@ -189,7 +194,7 @@ async function NewArrivalsSection({
       description="Discover the latest additions to our collection. Stay ahead of the curve."
       products={products}
       viewAllLink="/shop?filter=new"
-      bgColor="bg-background"
+      bgColor="bg-transparent"
       cardStyle={cardStyle}
       layout={layout}
     />
@@ -284,6 +289,20 @@ export function StreamedNewsletter({ layout }: { layout: string }) {
   return (
     <Suspense fallback={<BannerSkeleton />}>
       <NewsletterV2 layout={layout} />
+    </Suspense>
+  );
+}
+
+async function FAQSectionServer() {
+  const faqs = await getCachedFAQs();
+  if (!faqs?.length) return null;
+  return <FAQSection faqs={faqs} />;
+}
+
+export function StreamedFAQSection() {
+  return (
+    <Suspense fallback={<SectionSkeleton />}>
+      <FAQSectionServer />
     </Suspense>
   );
 }
