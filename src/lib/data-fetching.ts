@@ -10,6 +10,7 @@ import FAQ from '@/models/FAQ';
 import GlobalSettings from '@/models/GlobalSettings';
 import Coupon from '@/models/Coupon';
 import Order from '@/models/Order';
+import PortfolioItem from '@/models/PortfolioItem';
 
 import Brand from '@/models/Brand';
 
@@ -72,6 +73,7 @@ export const CACHE_TAGS = {
   faqs: 'faqs',
   settings: 'settings',
   coupons: 'coupons',
+  portfolio: 'portfolio',
   resellerProgram: 'reseller-program',
 };
 
@@ -427,6 +429,27 @@ export const getCachedActiveCoupon = () => {
     },
     ['active-coupon'],
     { revalidate: 31536000, tags: [CACHE_TAGS.coupons] }
+  )();
+};
+
+// --- PORTFOLIO ---
+
+export const getCachedPortfolioItems = (limit = 5) => {
+  return unstable_cache(
+    async () => {
+      await connectToDatabase();
+      const items = await PortfolioItem.find({
+        isActive: true,
+        'images.0': { $exists: true, $ne: '' },
+      })
+        .select('title slug clientName category images quantityDelivered featured')
+        .sort({ featured: -1, sortOrder: 1, createdAt: -1 })
+        .limit(limit)
+        .lean();
+      return serialize(items);
+    },
+    ['portfolio-showcase-v1', limit.toString()],
+    { revalidate: 31536000, tags: [CACHE_TAGS.portfolio] }
   )();
 };
 

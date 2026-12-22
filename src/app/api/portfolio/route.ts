@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { revalidatePath } from 'next/cache';
+import { revalidatePath, revalidateTag } from 'next/cache';
 import { auth } from '@/auth';
 import dbConnect from '@/lib/db';
 import PortfolioItem from '@/models/PortfolioItem';
@@ -8,8 +8,10 @@ import { canManageCatalogAndQuotations, getEffectiveRole } from '@/lib/magpiePer
 import { getMotherOrigins, purgeCloudflareCache } from '@/lib/cloudflareCache';
 
 async function purgePortfolioPage() {
+  revalidateTag('portfolio', 'max');
   revalidatePath('/portfolio');
-  const files = getMotherOrigins().map((o) => `${o}/portfolio`);
+  revalidatePath('/');
+  const files = getMotherOrigins().flatMap((o) => [`${o}/portfolio`, `${o}/`]);
   if (files.length > 0) {
     await purgeCloudflareCache({ files });
   }

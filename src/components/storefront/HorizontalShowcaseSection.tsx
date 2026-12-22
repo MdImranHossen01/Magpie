@@ -29,6 +29,16 @@ import {
   DialogTitle,
 } from '@/components/ui/dialog';
 
+export interface PortfolioShowcaseItem {
+  _id?: string;
+  title: string;
+  slug?: string;
+  clientName?: string;
+  category?: string;
+  images?: string[];
+  quantityDelivered?: string;
+}
+
 export interface HorizontalShowcaseConfig {
   enabled?: boolean;
   introLine1?: string;
@@ -215,8 +225,10 @@ const HORIZONTAL_SHOWCASE_CSS = `
 
 export function HorizontalShowcaseSection({
   initialConfig,
+  portfolioItems = [],
 }: {
   initialConfig?: HorizontalShowcaseConfig;
+  portfolioItems?: PortfolioShowcaseItem[];
 }) {
   const router = useRouter();
   const { data: session } = useSession();
@@ -246,6 +258,28 @@ export function HorizontalShowcaseSection({
   }));
 
   const canAddMoreImages = config.galleryImages.length < MAX_GALLERY_IMAGES;
+
+  const validPortfolioSlides = (portfolioItems || [])
+    .filter((item) => Array.isArray(item.images) && Boolean(item.images[0]))
+    .slice(0, MAX_GALLERY_IMAGES)
+    .map((item) => ({
+      image: item.images![0],
+      title: item.title,
+      clientName: item.clientName || '',
+      category: item.category || 'Corporate Portfolio',
+      isPortfolio: true,
+    }));
+
+  const displaySlides =
+    validPortfolioSlides.length > 0
+      ? validPortfolioSlides
+      : config.galleryImages.map((imgUrl, idx) => ({
+          image: imgUrl,
+          title: `Corporate Showcase ${idx + 1}`,
+          clientName: '',
+          category: 'Portfolio',
+          isPortfolio: false,
+        }));
 
   const [editOpen, setEditOpen] = useState(false);
   const [saving, setSaving] = useState(false);
@@ -311,7 +345,7 @@ export function HorizontalShowcaseSection({
       if (refreshTimer) clearTimeout(refreshTimer);
       ctx?.revert?.();
     };
-  }, [config.enabled, config.galleryImages, config.pinStatement]);
+  }, [config.enabled, config.galleryImages, config.pinStatement, portfolioItems]);
 
   const openEditor = () => {
     setForm({
@@ -513,8 +547,8 @@ export function HorizontalShowcaseSection({
           <section ref={pinSectionRef} className="hs-pin-section">
             <div ref={pinWrapRef} className="hs-pin-wrap">
               <h2 className="hs-pin-statement">{config.pinStatement}</h2>
-              {config.galleryImages.map((imgUrl, idx) => (
-                <div key={`${imgUrl}-${idx}`} className="relative shrink-0">
+              {displaySlides.map((slide, idx) => (
+                <div key={`${slide.image}-${idx}`} className="relative shrink-0 group">
                   {isAdmin && (
                     <div className="absolute top-3 right-3 z-30">
                       <DropdownMenu>
@@ -522,28 +556,40 @@ export function HorizontalShowcaseSection({
                           <button
                             type="button"
                             aria-label={`Gallery image ${idx + 1} actions`}
-                            title="Edit / Add / Delete Image"
+                            title="Edit / Manage Portfolio"
                             className="flex items-center justify-center size-9 rounded-full bg-background/95 backdrop-blur-sm border border-border text-foreground hover:bg-primary hover:text-primary-foreground shadow-md transition-colors cursor-pointer"
                           >
                             <MoreVertical className="size-4" />
                           </button>
                         </DropdownMenuTrigger>
-                        <DropdownMenuContent align="end" className="w-52 z-[70]">
-                          <DropdownMenuItem
-                            onClick={() => openSingleImageEditor(idx)}
-                            className="cursor-pointer"
-                          >
-                            <Edit className="mr-2 size-4 text-primary" />
-                            Edit Image #{idx + 1}
-                          </DropdownMenuItem>
-                          {canAddMoreImages && (
+                        <DropdownMenuContent align="end" className="w-56 z-[70]">
+                          {slide.isPortfolio ? (
                             <DropdownMenuItem
-                              onClick={() => openSingleImageEditor('new')}
+                              onClick={() => router.push('/admin/portfolio')}
                               className="cursor-pointer"
                             >
-                              <PlusCircle className="mr-2 size-4 text-primary" />
-                              Add New Image ({config.galleryImages.length}/{MAX_GALLERY_IMAGES})
+                              <Edit className="mr-2 size-4 text-primary" />
+                              Manage Portfolio Projects
                             </DropdownMenuItem>
+                          ) : (
+                            <>
+                              <DropdownMenuItem
+                                onClick={() => openSingleImageEditor(idx)}
+                                className="cursor-pointer"
+                              >
+                                <Edit className="mr-2 size-4 text-primary" />
+                                Edit Image #{idx + 1}
+                              </DropdownMenuItem>
+                              {canAddMoreImages && (
+                                <DropdownMenuItem
+                                  onClick={() => openSingleImageEditor('new')}
+                                  className="cursor-pointer"
+                                >
+                                  <PlusCircle className="mr-2 size-4 text-primary" />
+                                  Add New Image ({config.galleryImages.length}/{MAX_GALLERY_IMAGES})
+                                </DropdownMenuItem>
+                              )}
+                            </>
                           )}
                           <DropdownMenuItem
                             onClick={openEditor}
@@ -552,25 +598,56 @@ export function HorizontalShowcaseSection({
                             <Edit className="mr-2 size-4 text-muted-foreground" />
                             Edit Full Section
                           </DropdownMenuItem>
-                          <DropdownMenuSeparator />
-                          <DropdownMenuItem
-                            onClick={() => handleDeleteGalleryImage(idx)}
-                            className="cursor-pointer text-destructive focus:text-destructive"
-                          >
-                            <Trash2 className="mr-2 size-4" />
-                            Delete Image
-                          </DropdownMenuItem>
+                          {!slide.isPortfolio && (
+                            <>
+                              <DropdownMenuSeparator />
+                              <DropdownMenuItem
+                                onClick={() => handleDeleteGalleryImage(idx)}
+                                className="cursor-pointer text-destructive focus:text-destructive"
+                              >
+                                <Trash2 className="mr-2 size-4" />
+                                Delete Image
+                              </DropdownMenuItem>
+                            </>
+                          )}
                         </DropdownMenuContent>
                       </DropdownMenu>
                     </div>
                   )}
-                  {/* eslint-disable-next-line @next/next/no-img-element */}
-                  <img
-                    src={imgUrl}
-                    alt={`Corporate showcase ${idx + 1}`}
-                    className="hs-pin-img"
-                    loading="lazy"
-                  />
+                  <Link
+                    href="/portfolio"
+                    className="relative block overflow-hidden cursor-pointer focus:outline-none focus:ring-2 focus:ring-primary"
+                    title={`View Portfolio — ${slide.title}`}
+                  >
+                    {/* eslint-disable-next-line @next/next/no-img-element */}
+                    <img
+                      src={slide.image}
+                      alt={slide.title}
+                      className="hs-pin-img transition-transform duration-500 group-hover:scale-[1.03]"
+                      loading="lazy"
+                    />
+                    <div className="pointer-events-none absolute inset-x-0 bottom-0 bg-gradient-to-t from-foreground/90 via-foreground/45 to-transparent p-5 md:p-6 flex items-end justify-between gap-3">
+                      <div className="min-w-0">
+                        {slide.category && (
+                          <span className="inline-block text-[10px] font-semibold uppercase tracking-[0.2em] text-background/80 mb-1">
+                            {slide.category}
+                          </span>
+                        )}
+                        <p className="text-base md:text-lg font-bold text-background leading-snug line-clamp-1">
+                          {slide.title}
+                        </p>
+                        {slide.clientName && (
+                          <p className="text-xs text-background/80 line-clamp-1">
+                            Client: {slide.clientName}
+                          </p>
+                        )}
+                      </div>
+                      <span className="shrink-0 inline-flex items-center gap-1 rounded-full bg-primary text-primary-foreground px-3 py-1.5 text-xs font-semibold shadow-sm group-hover:translate-x-0.5 transition-transform">
+                        Portfolio
+                        <ArrowUpRight className="size-3.5" />
+                      </span>
+                    </div>
+                  </Link>
                 </div>
               ))}
             </div>
@@ -608,13 +685,15 @@ export function HorizontalShowcaseSection({
                   </DropdownMenu>
                 </div>
               )}
-              {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img
-                src={config.outroImage || DEFAULT_OUTRO_IMAGE}
-                alt={config.outroTitle}
-                className="hs-outro-img"
-                loading="lazy"
-              />
+              <Link href="/portfolio" className="block overflow-hidden cursor-pointer group" title="View Full Portfolio">
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img
+                  src={validPortfolioSlides[0]?.image || config.outroImage || DEFAULT_OUTRO_IMAGE}
+                  alt={config.outroTitle}
+                  className="hs-outro-img transition-transform duration-500 group-hover:scale-[1.02]"
+                  loading="lazy"
+                />
+              </Link>
             </div>
             <h2 className="hs-outro-credit font-logo">
               <Link href={config.outroLink || '/request-quotation'}>

@@ -26,6 +26,7 @@ import {
   getCachedBanners,
   getCachedSettings,
   getCachedCategories,
+  getCachedPortfolioItems,
 } from '@/lib/data-fetching';
 import { generateOrganizationSchema } from '@/lib/seo';
 
@@ -83,10 +84,11 @@ export async function generateMetadata(): Promise<Metadata> {
 export default async function Home() {
   // Only fetch above-the-fold critical data upfront.
   // All other sections stream in independently via Suspense.
-  const [banners, settings, categories] = await Promise.all([
+  const [banners, settings, categories, portfolioItems] = await Promise.all([
     getCachedBanners(),
     getCachedSettings(),
     getCachedCategories(),
+    getCachedPortfolioItems(5),
   ]);
 
   const ui = {
@@ -178,7 +180,10 @@ export default async function Home() {
               <StreamedFeaturedProducts cardStyle={ui.productCard} layout={ui.layout} />
 
               {/* 4.5. Pinned Horizontal Scroll Showcase */}
-              <HorizontalShowcaseSection initialConfig={settings?.horizontalShowcase} />
+              <HorizontalShowcaseSection
+                initialConfig={settings?.horizontalShowcase}
+                portfolioItems={portfolioItems}
+              />
 
               {/* 5. Flash Sale */}
               <StreamedFlashSale cardStyle={ui.productCard} layout={ui.layout} />
@@ -222,7 +227,10 @@ export default async function Home() {
           <StreamedFeaturedProducts cardStyle={ui.productCard} layout={ui.layout} />
 
           {/* 4.5. Pinned Horizontal Scroll Showcase */}
-          <HorizontalShowcaseSection initialConfig={settings?.horizontalShowcase} />
+          <HorizontalShowcaseSection
+            initialConfig={settings?.horizontalShowcase}
+            portfolioItems={portfolioItems}
+          />
 
           {/* 5. Flash Sale */}
           <StreamedFlashSale cardStyle={ui.productCard} layout={ui.layout} />
