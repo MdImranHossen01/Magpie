@@ -293,14 +293,14 @@ export default function ProductCardV3({ product: initialProduct, isFlashSale }: 
           )}
         </div>
 
-        <div className="flex items-center justify-between mt-auto">
-          <div className="flex flex-col">
-            <div className="flex items-baseline gap-2">
-              <span className="text-lg md:text-xl font-black text-primary">
+        <div className="flex items-center justify-between gap-1 mt-auto">
+          <div className="flex flex-col min-w-0">
+            <div className="flex items-baseline gap-1.5 md:gap-2 flex-wrap">
+              <span className="text-base md:text-xl font-black text-primary">
                 ৳{Math.round(hasDiscount && product.salePrice ? product.salePrice : (product.price || 0)).toLocaleString()}
               </span>
               {hasDiscount && (
-                <span className="text-xs text-muted-foreground line-through opacity-60">
+                <span className="text-[11px] md:text-xs text-muted-foreground line-through opacity-60">
                   ৳{Math.round(product.price ?? 0).toLocaleString()}
                 </span>
               )}
@@ -311,11 +311,11 @@ export default function ProductCardV3({ product: initialProduct, isFlashSale }: 
               <TooltipTrigger asChild>
                 <Button
                   size="icon"
-                  className="rounded-lg h-10 w-10 bg-primary hover:bg-primary/90 text-primary-foreground transition-all shadow-sm"
+                  className="rounded-md md:rounded-lg h-7 w-7 md:h-10 md:w-10 shrink-0 bg-primary hover:bg-primary/90 text-primary-foreground transition-all shadow-sm"
                   onClick={handleAddToCartClick}
                   disabled={product.stock === 0}
                 >
-                  <Plus className="h-5 w-5" />
+                  <Plus className="h-3.5 w-3.5 md:h-5 md:w-5" />
                 </Button>
               </TooltipTrigger>
               <TooltipContent>
