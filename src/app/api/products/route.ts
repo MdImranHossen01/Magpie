@@ -44,68 +44,11 @@ export async function GET(req: NextRequest) {
       andConditions.push({ categories: { $in: category.split(',') } });
     }
 
-    const uploadedBy = searchParams.get('uploadedBy') || searchParams.get('resellerId');
-    if (uploadedBy && uploadedBy !== 'all') {
-      if (uploadedBy === 'mother' || uploadedBy === 'null' || uploadedBy === 'admin' || uploadedBy === 'main') {
-        andConditions.push({
-          $or: [
-            { isMotherProduct: true },
-            { uploadedBy: null },
-            { uploadedBy: { $exists: false } },
-          ]
-        });
-      } else {
-        andConditions.push({ uploadedBy });
-      }
-    }
-
-    const tab = searchParams.get('tab') || 'all';
     const session = await auth();
     const isAdmin = session?.user && ['admin', 'super_admin', 'manager', 'moderator'].includes((session.user as any).role);
-    const isReseller = session?.user && (session.user as any).role === 'reseller';
-    
-    if (isAdmin) {
-      andConditions.push({
-        $or: [
-          { uploadedBy: null },
-          { uploadedBy: { $exists: false } },
-          { uploadedBy: { $ne: null, $exists: true }, isPublished: true }
-        ]
-      });
 
-      if (tab === 'mother') {
-        andConditions.push({
-          $or: [
-            { isMotherProduct: true },
-            { uploadedBy: null, isMotherProduct: { $ne: false } },
-            { uploadedBy: { $exists: false }, isMotherProduct: { $ne: false } },
-          ]
-        });
-      } else if (tab === 'reseller') {
-        andConditions.push({
-          uploadedBy: { $ne: null, $exists: true },
-          isPublished: true
-        });
-      } else if (tab === 'pending') {
-        andConditions.push({
-          uploadedBy: { $ne: null, $exists: true },
-          isPublished: true,
-          $or: [{ isApprovedByAdmin: false }, { isApprovedByAdmin: { $exists: false } }]
-        });
-      }
-    } else if (isReseller) {
-      // Logged-in reseller querying products for order editing or catalog lookup
+    if (!isAdmin) {
       andConditions.push({ isPublished: true });
-    } else {
-      // Non-admin storefront customers: strictly show active Mother Shop products
-      andConditions.push({
-        isPublished: true,
-        $or: [
-          { isMotherProduct: true },
-          { uploadedBy: null, isMotherProduct: { $ne: false } },
-          { uploadedBy: { $exists: false }, isMotherProduct: { $ne: false } },
-        ]
-      });
     }
 
     const query = andConditions.length > 0 ? { $and: andConditions } : {};
@@ -122,53 +65,8 @@ export async function GET(req: NextRequest) {
 
     let counts = undefined;
     if (isAdmin) {
-      const buildCountQuery = (extraCondition: any) => {
-        const conds: any[] = [];
-        if (uploadedBy && uploadedBy !== 'all') {
-          if (uploadedBy === 'mother' || uploadedBy === 'null' || uploadedBy === 'admin' || uploadedBy === 'main') {
-            conds.push({
-              $or: [
-                { isMotherProduct: true },
-                { uploadedBy: null },
-                { uploadedBy: { $exists: false } },
-              ]
-            });
-          } else {
-            conds.push({ uploadedBy });
-          }
-        }
-        if (extraCondition) {
-          conds.push(extraCondition);
-        }
-        return conds.length > 0 ? { $and: conds } : {};
-      };
-
-      const [allCount, motherCount, resellerCount, pendingCount] = await Promise.all([
-        Product.countDocuments(buildCountQuery({
-          $or: [
-            { uploadedBy: null },
-            { uploadedBy: { $exists: false } },
-            { uploadedBy: { $ne: null, $exists: true }, isPublished: true }
-          ]
-        })),
-        Product.countDocuments(buildCountQuery({
-          $or: [
-            { isMotherProduct: true },
-            { uploadedBy: null, isMotherProduct: { $ne: false } },
-            { uploadedBy: { $exists: false }, isMotherProduct: { $ne: false } },
-          ]
-        })),
-        Product.countDocuments(buildCountQuery({
-          uploadedBy: { $ne: null, $exists: true },
-          isPublished: true
-        })),
-        Product.countDocuments(buildCountQuery({
-          uploadedBy: { $ne: null, $exists: true },
-          isPublished: true,
-          $or: [{ isApprovedByAdmin: false }, { isApprovedByAdmin: { $exists: false } }]
-        })),
-      ]);
-      counts = { all: allCount, mother: motherCount, reseller: resellerCount, pending: pendingCount };
+      const allCount = await Product.countDocuments({});
+      counts = { all: allCount, mother: allCount, reseller: 0, pending: 0 };
     }
 
     return NextResponse.json({
@@ -334,8 +232,6 @@ export async function POST(req: NextRequest) {
           isNewArrival: isNewArrival !== undefined ? isNewArrival : false,
           isFlashSale: isFlashSale !== undefined ? Boolean(isFlashSale) : false,
           isPublished: isPublished !== undefined ? isPublished : true,
-          isShared: isShared !== undefined ? isShared : false,
-          isMotherProduct: true,
           metaTitle: metaTitle ? String(metaTitle).slice(0, 70) : undefined,
           metaDescription: metaDescription ? String(metaDescription).slice(0, 160) : undefined,
           videoUrl: videoUrl ? String(videoUrl).trim() : undefined,
@@ -415,10 +311,8 @@ export async function DELETE(req: NextRequest) {
       return NextResponse.json({ message: 'No products found' }, { status: 404 });
     }
 
-    // STRICT USER RULE: Only mother shop's own uploaded products can be deleted by Mother Admin!
-    // Reseller uploaded products (even if sourced/approved in Mother Shop) CANNOT be deleted permanently by Mother Admin!
-    const motherProducts = products.filter(p => !p.uploadedBy);
-    const resellerProducts = products.filter(p => Boolean(p.uploadedBy));
+    const motherProducts = products;
+    const resellerProducts: typeof products = [];
 
     if (motherProducts.length === 0) {
       return NextResponse.json({

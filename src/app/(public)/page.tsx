@@ -10,13 +10,7 @@ import { FreeDeliveryBanner } from '@/components/storefront/FreeDeliveryBanner';
 import { ScrollShowcaseSection } from '@/components/storefront/ScrollShowcaseSection';
 import { HorizontalShowcaseSection } from '@/components/storefront/HorizontalShowcaseSection';
 import {
-  StreamedCategoryShowcase,
-  StreamedFeaturedProducts,
-  StreamedFlashSale,
-  StreamedComboOffer,
-  StreamedTrending,
   StreamedBlogRecent,
-  StreamedNewArrivals,
   StreamedNewsletter,
   StreamedFAQSection,
 } from '@/components/storefront/HomePageSections';
@@ -166,40 +160,22 @@ export default async function Home() {
               {/* 1. Hero (above-fold, instant) */}
               <HeroSlider banners={banners} style={ui.hero} layout={ui.layout} />
 
-              {/* 1.5. Kinetic Scroll Showcase */}
+              {/* 2. Kinetic Scroll Showcase */}
               <ScrollShowcaseSection initialConfig={settings?.scrollShowcase} />
 
-              {/* 2. Categories Showcase */}
-              <StreamedCategoryShowcase style={ui.categories} />
-
-              {/* 3. New Arrivals */}
-              <StreamedNewArrivals cardStyle={ui.productCard} layout={ui.layout} />
-
-              {/* 4. Featured Products */}
-              <StreamedFeaturedProducts cardStyle={ui.productCard} layout={ui.layout} />
-
-              {/* 4.5. Pinned Horizontal Scroll Showcase */}
+              {/* 3. Pinned Horizontal Portfolio Showcase */}
               <HorizontalShowcaseSection
                 initialConfig={settings?.horizontalShowcase}
                 portfolioItems={portfolioItems}
               />
 
-              {/* 5. Flash Sale */}
-              <StreamedFlashSale cardStyle={ui.productCard} layout={ui.layout} />
-
-              {/* 6. Combo Offer Banner */}
-              <StreamedComboOffer settings={settings} layout={ui.layout} />
-
-              {/* 7. Trending Products */}
-              <StreamedTrending cardStyle={ui.productCard} layout={ui.layout} />
-
-              {/* 8. Recent Blogs */}
+              {/* 4. Recent Blogs */}
               <StreamedBlogRecent />
 
-              {/* 10. Newsletter */}
+              {/* 5. Newsletter */}
               <StreamedNewsletter layout={ui.layout} />
 
-              {/* 11. FAQ Section (Before Footer) */}
+              {/* 6. FAQ Section (Before Footer) */}
               <StreamedFAQSection />
             </div>
           </div>
@@ -210,40 +186,22 @@ export default async function Home() {
           {/* 1. Hero (above-fold, instant) */}
           <HeroSlider banners={banners} style={ui.hero} layout={ui.layout} />
 
-          {/* 1.5. Kinetic Scroll Showcase */}
+          {/* 2. Kinetic Scroll Showcase */}
           <ScrollShowcaseSection initialConfig={settings?.scrollShowcase} />
 
-          {/* 2. Categories Showcase */}
-          <StreamedCategoryShowcase style={ui.categories} />
-
-          {/* 3. New Arrivals */}
-          <StreamedNewArrivals cardStyle={ui.productCard} layout={ui.layout} />
-
-          {/* 4. Featured Products */}
-          <StreamedFeaturedProducts cardStyle={ui.productCard} layout={ui.layout} />
-
-          {/* 4.5. Pinned Horizontal Scroll Showcase */}
+          {/* 3. Pinned Horizontal Portfolio Showcase */}
           <HorizontalShowcaseSection
             initialConfig={settings?.horizontalShowcase}
             portfolioItems={portfolioItems}
           />
 
-          {/* 5. Flash Sale */}
-          <StreamedFlashSale cardStyle={ui.productCard} layout={ui.layout} />
-
-          {/* 6. Combo Offer Banner */}
-          <StreamedComboOffer settings={settings} layout={ui.layout} />
-
-          {/* 7. Trending Products */}
-          <StreamedTrending cardStyle={ui.productCard} layout={ui.layout} />
-
-          {/* 8. Recent Blogs */}
+          {/* 4. Recent Blogs */}
           <StreamedBlogRecent />
 
-          {/* 10. Newsletter */}
+          {/* 5. Newsletter */}
           <StreamedNewsletter layout={ui.layout} />
 
-          {/* 11. FAQ Section (Before Footer) */}
+          {/* 6. FAQ Section (Before Footer) */}
           <StreamedFAQSection />
         </>
       )}

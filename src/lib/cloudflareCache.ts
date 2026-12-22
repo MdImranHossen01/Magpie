@@ -153,7 +153,7 @@ export async function purgeProductCache(params: {
         ]);
 
         const productDoc: any = await Product.findById(params.productId)
-          .select('slug uploadedBy isMotherProduct isApprovedByAdmin categories brand')
+          .select('slug categories brand')
           .populate('categories', 'slug parentCategory')
           .populate('brand', 'slug')
           .lean();
@@ -161,9 +161,7 @@ export async function purgeProductCache(params: {
         if (productDoc) {
           if (!resolvedSlug && productDoc.slug) resolvedSlug = String(productDoc.slug).trim();
           if (shouldPurgeMother === undefined) {
-            shouldPurgeMother = Boolean(
-              productDoc.isMotherProduct || !productDoc.uploadedBy || productDoc.isApprovedByAdmin
-            );
+            shouldPurgeMother = true;
           }
           if (productDoc.brand?.slug) {
             resolvedBrandSlug = String(productDoc.brand.slug).trim();

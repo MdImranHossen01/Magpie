@@ -72,7 +72,7 @@ export async function GET(req: NextRequest) {
         .limit(limit)
         .select('shortId slug totalAmount deliveryCharge status createdAt items shippingAddress orderSource resellerCommission systemFee systemNote disbursement')
         .populate('user', 'name email phone')
-        .populate('items.product', 'name uploadedBy isMotherProduct purchasePrice variants price')
+        .populate('items.product', 'name purchasePrice variants price')
         .lean()
     ]);
 
@@ -101,34 +101,16 @@ export async function GET(req: NextRequest) {
           const qty = item.quantity || 1;
           const prod = item.product;
 
-          const uploaderId = prod?.uploadedBy ? String(prod.uploadedBy) : null;
-          const isPersonal = prod && (uploaderId != null || prod.isMotherProduct === false);
-
-          if (isPersonal) {
-            if (storefrontResellerId && uploaderId === storefrontResellerId) {
-              // Seller Reseller selling their OWN product
-              hasOwnProducts = true;
-              // Mother Shop pays 0 COGS for seller's own product
-            } else {
-              // Sourced from another reseller (Source/Supplier Reseller)
-              hasSupplierProducts = true;
-              // Mother Shop owes the Source Reseller the base product payout
-              const supplierBaseCost = prod?.purchasePrice ? Number(prod.purchasePrice) : (item.purchasePrice ? Number(item.purchasePrice) : 0);
-              totalCOGS += qty * supplierBaseCost;
-            }
-          } else {
-            hasMotherProducts = true;
-            // Mother Catalog product: Mother Shop's actual cost to acquire/produce
-            let motherItemCOGS = 0;
-            if (prod && Number(prod.purchasePrice) > 0) {
-              motherItemCOGS = Number(prod.purchasePrice);
-            } else if (!isResellerOrder && Number(item.purchasePrice) > 0) {
-              motherItemCOGS = Number(item.purchasePrice);
-            } else if (item.price) {
-              motherItemCOGS = Math.round(item.price * 0.7);
-            }
-            totalCOGS += qty * motherItemCOGS;
+          hasMotherProducts = true;
+          let motherItemCOGS = 0;
+          if (prod && Number(prod.purchasePrice) > 0) {
+            motherItemCOGS = Number(prod.purchasePrice);
+          } else if (!isResellerOrder && Number(item.purchasePrice) > 0) {
+            motherItemCOGS = Number(item.purchasePrice);
+          } else if (item.price) {
+            motherItemCOGS = Math.round(item.price * 0.7);
           }
+          totalCOGS += qty * motherItemCOGS;
         });
       }
 

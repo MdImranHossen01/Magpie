@@ -215,19 +215,11 @@ export async function POST(req: NextRequest) {
 
       const uniqueItems = Object.values(groupedItems);
 
-      // 2b. Pre-check loop (ensure all items exist, belong to the same seller, and have combined stock before any deductions)
-      const sellerIds = new Set<string>();
+      // 2b. Pre-check loop (ensure all items exist and have combined stock before any deductions)
       for (const item of uniqueItems) {
         const product = await Product.findOne({ _id: item.product, isPublished: true }).session(session);
         if (!product) {
           throw new StockError(`Product not found: ${item.name}`);
-        }
-
-        const sId = product.uploadedBy ? product.uploadedBy.toString() : 'mother';
-        sellerIds.add(sId);
-
-        if (sellerIds.size > 1) {
-          throw new StockError('ভিন্ন ভিন্ন বিক্রেতার পণ্য একসাথে অর্ডার করা সম্ভব নয়। প্রতিটি শপের পণ্য ভিন্ন লোকেশন থেকে পাঠানো হয়, তাই অনুগ্রহ করে আলাদাভাবে অর্ডার সম্পন্ন করুন।');
         }
 
         if (item.color || item.size) {
@@ -340,8 +332,7 @@ export async function POST(req: NextRequest) {
           size: item.size,
         });
 
-        // Track items uploaded by resellers so fulfillment & commission orders can be created
-        const uploaderId = product.uploadedBy ? product.uploadedBy.toString() : null;
+        const uploaderId: string | null = null;
         if (uploaderId) {
           if (!uploaderItemsMap.has(uploaderId)) {
             uploaderItemsMap.set(uploaderId, []);
@@ -928,7 +919,7 @@ export async function GET(req: NextRequest) {
       .populate('user', 'name email')
       .populate({
         path: 'items.product',
-        select: 'name slug isMotherProduct',
+        select: 'name slug',
       });
 
     let processedOrders = orders;

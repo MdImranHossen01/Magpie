@@ -309,11 +309,8 @@ export default function OrderDetailsDialog({
     }
   };
 
-  const firstItemProduct = order?.items?.[0]?.product;
-  const existingSellerId = firstItemProduct?.uploadedBy?._id || firstItemProduct?.uploadedBy;
-  const isFirstMotherProduct = firstItemProduct?.isMotherProduct || (!existingSellerId && firstItemProduct);
-  const filterUploadedBy = existingSellerId ? existingSellerId.toString() : (isFirstMotherProduct ? 'mother' : undefined);
-  const sellerDisplayName = firstItemProduct?.uploadedBy?.storeName || (isFirstMotherProduct ? 'Mother Shop' : (order?.resellerId?.storeName || undefined));
+  const filterUploadedBy = undefined;
+  const sellerDisplayName = undefined;
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>

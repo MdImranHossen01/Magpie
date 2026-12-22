@@ -102,7 +102,6 @@ export default async function ProductDetailsPage({ params }: { params: Promise<{
   try {
     const conn = await (await import('@/lib/db')).default();
     const ProductModel = (await import('@/models/Product')).default;
-    const { MOTHER_SHOP_PRODUCT_FILTER } = await import('@/models/Product');
 
     const categoryIds = (product.categories ?? [])
       .map((category: any) => category?._id || category)
@@ -112,7 +111,6 @@ export default async function ProductDetailsPage({ params }: { params: Promise<{
     const andConditions: any[] = [
       { _id: { $ne: product._id } },
       { isPublished: true },
-      MOTHER_SHOP_PRODUCT_FILTER,
     ];
 
     const orConditions: any[] = [];
@@ -130,7 +128,7 @@ export default async function ProductDetailsPage({ params }: { params: Promise<{
     const relatedProducts = await ProductModel.find(
       orConditions.length > 0
         ? { $and: andConditions }
-        : { _id: { $ne: product._id }, isPublished: true, ...MOTHER_SHOP_PRODUCT_FILTER }
+        : { _id: { $ne: product._id }, isPublished: true }
     )
       .populate('categories')
       .sort({ createdAt: -1 })

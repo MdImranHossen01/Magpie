@@ -59,10 +59,6 @@ export interface IProduct extends Document {
   views: number;
   totalSales: number;
   embedding?: number[];
-  uploadedBy?: mongoose.Types.ObjectId | null;
-  isShared?: boolean;
-  isMotherProduct?: boolean;
-  isApprovedByAdmin?: boolean;
   metaTitle?: string;
   metaDescription?: string;
   videoUrl?: string;
@@ -86,10 +82,6 @@ const ProductSchema: Schema<IProduct> = new Schema(
     purchasePrice: { 
       type: Number,
       min: [0, 'Purchase price cannot be negative'],
-    },
-    resellerPrice: {
-      type: Number,
-      min: [0, 'Reseller price cannot be negative'],
     },
     discountRate: { type: Number },
     sku: { 
@@ -128,7 +120,6 @@ const ProductSchema: Schema<IProduct> = new Schema(
         price: { type: Number, required: true, min: [0, 'Price cannot be negative'] },
         salePrice: { type: Number, min: [0, 'Sale price cannot be negative'] },
         purchasePrice: { type: Number, min: [0, 'Purchase price cannot be negative'] },
-        resellerPrice: { type: Number, min: [0, 'Reseller price cannot be negative'] },
         discountRate: { type: Number },
         stock: { type: Number, required: true, default: 0, min: [0, 'Stock cannot be negative'] },
         weight: { type: Number, min: [0, 'Weight cannot be negative'] },
@@ -154,10 +145,6 @@ const ProductSchema: Schema<IProduct> = new Schema(
     views: { type: Number, default: 0, min: [0, 'Views cannot be negative'] },
     totalSales: { type: Number, default: 0, min: [0, 'Total sales cannot be negative'] },
     embedding: { type: [Number] },
-    uploadedBy: { type: Schema.Types.ObjectId, ref: 'Reseller', default: null },
-    isShared: { type: Boolean, default: false },
-    isMotherProduct: { type: Boolean, default: false },
-    isApprovedByAdmin: { type: Boolean, default: false },
     metaTitle: { type: String, maxlength: 70 },
     metaDescription: { type: String, maxlength: 160 },
     videoUrl: { type: String },
@@ -165,19 +152,10 @@ const ProductSchema: Schema<IProduct> = new Schema(
   { timestamps: true }
 );
 
-ProductSchema.index({ isMotherProduct: 1 });
-ProductSchema.index({ uploadedBy: 1 });
-ProductSchema.index({ isApprovedByAdmin: 1 });
 ProductSchema.index({ name: 1 }); // Optimized for search
 ProductSchema.index({ categories: 1 }); // Optimized for category filtering
 
 ProductSchema.pre('validate', function(this: any) {
-  // If no uploadedBy reseller is specified, this product is owned by Mother Shop Admin
-  if (!this.uploadedBy) {
-    this.isMotherProduct = true;
-    this.isApprovedByAdmin = true;
-  }
-
   // Strict Rule: If product has variants, root pricing MUST be derived strictly from the first variant (ignore main pricing)
   if (this.variants && Array.isArray(this.variants) && this.variants.length > 0) {
     const firstV = this.variants[0];
@@ -218,13 +196,5 @@ ProductSchema.pre('validate', function(this: any) {
 });
 
 const Product: Model<IProduct> = mongoose.models.Product || mongoose.model<IProduct>('Product', ProductSchema);
-
-export const MOTHER_SHOP_PRODUCT_FILTER = {
-  $or: [
-    { isMotherProduct: true },
-    { uploadedBy: null },
-    { uploadedBy: { $exists: false } },
-  ],
-};
 
 export default Product;

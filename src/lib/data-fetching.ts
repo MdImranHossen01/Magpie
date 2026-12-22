@@ -2,7 +2,7 @@
 import { unstable_cache } from 'next/cache';
 import mongoose from 'mongoose';
 import connectToDatabase from './db';
-import Product, { MOTHER_SHOP_PRODUCT_FILTER } from '@/models/Product';
+import Product from '@/models/Product';
 import Category from '@/models/Category';
 import Banner from '@/models/Banner';
 import Blog from '@/models/Blog';
@@ -83,11 +83,10 @@ export const getCachedProducts = (query = {}, limit = 10, sort: any = { createdA
   return unstable_cache(
     async () => {
       await connectToDatabase();
-            const motherCondition = {
+      const baseCondition = {
         isPublished: { $ne: false },
-        ...MOTHER_SHOP_PRODUCT_FILTER,
       };
-      const finalQuery = Object.keys(query).length > 0 ? { $and: [motherCondition, query] } : motherCondition;
+      const finalQuery = Object.keys(query).length > 0 ? { $and: [baseCondition, query] } : baseCondition;
       const products = await Product.find(finalQuery)
         .select('-embedding -description -batches -variants.batches -attributes')
         .populate('categories', 'name slug parentCategory isActive')
@@ -115,7 +114,6 @@ export const getCachedProductBySlug = (slug: string) => {
         $and: [
           slugCondition,
           { isPublished: { $ne: false } },
-          MOTHER_SHOP_PRODUCT_FILTER,
         ],
       })
         .select('-embedding')
@@ -151,7 +149,6 @@ export const getTrendingProducts = (limit = 10) => {
       let trendingProducts = await Product.find({
         _id: { $in: topSellingIds },
         isPublished: { $ne: false },
-        ...MOTHER_SHOP_PRODUCT_FILTER,
       })
         .select('-embedding -description -batches -variants.batches -attributes')
         .populate('categories', 'name slug parentCategory isActive')
@@ -171,7 +168,6 @@ export const getTrendingProducts = (limit = 10) => {
           _id: { $nin: trendingProducts.map(p => p._id) },
           isPublished: { $ne: false },
           ratings: { $gt: 0 },
-          ...MOTHER_SHOP_PRODUCT_FILTER,
         })
           .select('-embedding -description -batches -variants.batches -attributes')
           .populate('categories', 'name slug parentCategory isActive')
@@ -188,7 +184,6 @@ export const getTrendingProducts = (limit = 10) => {
           _id: { $nin: trendingProducts.map(p => p._id) },
           isPublished: { $ne: false },
           views: { $gt: 0 },
-          ...MOTHER_SHOP_PRODUCT_FILTER,
         })
           .select('-embedding -description -batches -variants.batches -attributes')
           .populate('categories', 'name slug parentCategory isActive')
@@ -204,7 +199,6 @@ export const getTrendingProducts = (limit = 10) => {
         const latest = await Product.find({
           _id: { $nin: trendingProducts.map(p => p._id) },
           isPublished: { $ne: false },
-          ...MOTHER_SHOP_PRODUCT_FILTER,
         })
           .select('-embedding -description -batches -variants.batches -attributes')
           .populate('categories', 'name slug parentCategory isActive')
@@ -275,7 +269,6 @@ export const getCachedRootCategoriesWithProducts = (productsPerCategory = 10) =>
         const products = await Product.find({
           isPublished: { $ne: false },
           categories: { $in: allObjectIds },
-          ...MOTHER_SHOP_PRODUCT_FILTER,
         })
           .select('-embedding -description -batches -variants.batches -attributes')
           .populate('categories', 'name slug parentCategory isActive')

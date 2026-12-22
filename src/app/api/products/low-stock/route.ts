@@ -30,16 +30,11 @@ export async function GET(req: NextRequest) {
     const lowStockItems: any[] = [];
 
     for (const product of products) {
-      const uploadedById = (product.uploadedBy as any)?._id?.toString() || (product.uploadedBy ? product.uploadedBy.toString() : null);
-      const uploadedByStoreName = (product.uploadedBy as any)?.storeName || null;
+      const uploadedById: string | null = null;
+      const uploadedByStoreName: string | null = null;
 
-      const isOwnProduct = userRole === 'reseller'
-        ? Boolean(resellerRecord && uploadedById === resellerRecord._id.toString())
-        : !uploadedById; // For Admin, true only if uploaded by Mother/Admin
-
-      const isSourced = userRole === 'reseller'
-        ? Boolean(sourcedSet.has(product._id.toString()))
-        : false;
+      const isOwnProduct = true;
+      const isSourced = false;
 
       // Check Base/Central Stock
       if ((product.stock ?? 0) < 5) {

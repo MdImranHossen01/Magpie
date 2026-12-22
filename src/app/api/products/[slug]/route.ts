@@ -40,11 +40,6 @@ export async function GET(
 
     if (!isAdmin) {
       query.isPublished = true;
-      query.$or = [
-        { isMotherProduct: true },
-        { uploadedBy: null, isMotherProduct: { $ne: false } },
-        { uploadedBy: { $exists: false }, isMotherProduct: { $ne: false } },
-      ];
     }
 
     const product = await Product.findOne(query).populate('categories').populate('brand');
@@ -77,9 +72,9 @@ export async function PUT(
 
     // Whitelist allowed fields to prevent mass-assignment
     const allowedFields = [
-      'name', 'slug', 'description', 'price', 'salePrice', 'purchasePrice', 'resellerPrice', 'discountRate',
+      'name', 'slug', 'description', 'price', 'salePrice', 'purchasePrice', 'discountRate',
       'sku', 'barcode', 'stock', 'weight', 'categories', 'brand', 'tags', 'images', 'batches',
-      'attributes', 'variants', 'isFeatured', 'isNewArrival', 'isFlashSale', 'isPublished', 'isShared', 'isMotherProduct', 'isApprovedByAdmin', 'deliveryCharge',
+      'attributes', 'variants', 'isFeatured', 'isNewArrival', 'isFlashSale', 'isPublished', 'deliveryCharge',
       'metaTitle', 'metaDescription', 'videoUrl'
     ];
     const safeUpdate: any = {};
@@ -89,7 +84,7 @@ export async function PUT(
         let value = body[key];
 
         // Boolean coercion
-        if (['isFeatured', 'isNewArrival', 'isFlashSale', 'isPublished', 'isShared', 'isMotherProduct', 'isApprovedByAdmin'].includes(key)) {
+        if (['isFeatured', 'isNewArrival', 'isFlashSale', 'isPublished'].includes(key)) {
           value = Boolean(value);
         }
 
@@ -185,31 +180,6 @@ export async function PUT(
       return NextResponse.json({ message: 'Product not found' }, { status: 404 });
     }
 
-    // Protect Reseller Products: Mother Admin cannot edit physical specifications, details, or stock of reseller products;
-    // however, Mother Admin CAN manage Mother Shop approval (isMotherProduct), Mother Shop selling price (price, salePrice, discountRate), and visibility (isPublished, isShared, isFeatured, isNewArrival, isFlashSale).
-    if (existingProduct.uploadedBy) {
-      const allowedKeysForResellerProducts = [
-        'isMotherProduct',
-        'isApprovedByAdmin',
-        'price',
-        'salePrice',
-        'discountRate',
-        'isPublished',
-        'isShared',
-        'isFeatured',
-        'isNewArrival',
-        'isFlashSale',
-      ];
-      const incomingKeys = Object.keys(body);
-      const isAllowedForMotherAdmin = incomingKeys.every(k => allowedKeysForResellerProducts.includes(k));
-
-      if (!isAllowedForMotherAdmin) {
-        return NextResponse.json({
-          message: 'Reseller product specifications and stock cannot be modified by Mother Admin. You may only manage Mother Shop pricing, approval, and storefront visibility.'
-        }, { status: 403 });
-      }
-    }
-
     const unsetFields: Record<string, 1> = {};
 
     // Strict Rule: If product has variants, root pricing MUST be derived strictly from the first variant (ignore main pricing)
@@ -232,11 +202,7 @@ export async function PUT(
         }
       }
     } else {
-      if (
-        body.salePrice === null || 
-        body.salePrice === '' || 
-        (existingProduct.uploadedBy && (body.salePrice === null || body.salePrice === undefined || (safeUpdate.price && existingProduct.salePrice && existingProduct.salePrice >= safeUpdate.price)))
-      ) {
+      if (body.salePrice === null || body.salePrice === '') {
         if (!body.salePrice || Number(body.salePrice) <= 0 || (safeUpdate.price && Number(body.salePrice) >= safeUpdate.price)) {
           unsetFields.salePrice = 1;
           delete safeUpdate.salePrice;
@@ -354,12 +320,6 @@ export async function DELETE(
     const existingProduct = await Product.findOne(query);
     if (!existingProduct) {
       return NextResponse.json({ message: 'Product not found' }, { status: 404 });
-    }
-
-    if (existingProduct.uploadedBy) {
-      return NextResponse.json({
-        message: 'Reseller products cannot be deleted by Mother Admin. You can hide or unpublish it from the storefront instead.'
-      }, { status: 403 });
     }
 
     // Guard: Prevent deleting product if there are active / pending orders

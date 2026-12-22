@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, Suspense } from 'react';
+import { useState, useEffect, useRef, Suspense } from 'react';
 import { useSearchParams } from 'next/navigation';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
@@ -49,6 +49,45 @@ function RequestQuotationContent() {
   const [trackCode, setTrackCode] = useState('');
   const [tracking, setTracking] = useState(false);
   const [trackedQuote, setTrackedQuote] = useState<any>(null);
+
+  // Live product auto-suggestion state
+  const [activeRowIdx, setActiveRowIdx] = useState<number | null>(null);
+  const [suggestions, setSuggestions] = useState<any[]>([]);
+  const [loadingSuggestions, setLoadingSuggestions] = useState(false);
+  const searchAbortRef = useRef<AbortController | null>(null);
+
+  const activeQuery =
+    activeRowIdx !== null ? (form.items[activeRowIdx]?.productName || '').trim() : '';
+
+  useEffect(() => {
+    if (activeRowIdx === null) {
+      setSuggestions([]);
+      return;
+    }
+
+    const timer = setTimeout(async () => {
+      searchAbortRef.current?.abort();
+      const controller = new AbortController();
+      searchAbortRef.current = controller;
+      setLoadingSuggestions(true);
+      try {
+        const params = new URLSearchParams({ limit: '8' });
+        if (activeQuery) params.set('search', activeQuery);
+        const res = await fetch(`/api/products?${params.toString()}`, {
+          signal: controller.signal,
+        });
+        if (!res.ok) return;
+        const data = await res.json();
+        setSuggestions(Array.isArray(data.products) ? data.products : []);
+      } catch (err: any) {
+        if (err?.name !== 'AbortError') setSuggestions([]);
+      } finally {
+        setLoadingSuggestions(false);
+      }
+    }, 220);
+
+    return () => clearTimeout(timer);
+  }, [activeRowIdx, activeQuery]);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -252,16 +291,75 @@ function RequestQuotationContent() {
                   </div>
                   {form.items.map((it, idx) => (
                     <div key={idx} className="grid grid-cols-12 gap-2 items-center">
-                      <Input
-                        className="col-span-5 text-xs"
-                        placeholder="Product name (e.g. Branded Diary)"
-                        value={it.productName}
-                        onChange={(e) => {
-                          const next = [...form.items];
-                          next[idx].productName = e.target.value;
-                          setForm({ ...form, items: next });
-                        }}
-                      />
+                      <div className="col-span-5 relative">
+                        <Input
+                          className="text-xs"
+                          placeholder="Search or type product name..."
+                          value={it.productName}
+                          autoComplete="off"
+                          onFocus={() => setActiveRowIdx(idx)}
+                          onBlur={() => setTimeout(() => setActiveRowIdx((cur) => (cur === idx ? null : cur)), 150)}
+                          onChange={(e) => {
+                            const next = [...form.items];
+                            next[idx] = { ...next[idx], productName: e.target.value };
+                            setForm({ ...form, items: next });
+                            setActiveRowIdx(idx);
+                          }}
+                        />
+                        {activeRowIdx === idx && (loadingSuggestions || suggestions.length > 0) && (
+                          <div className="absolute left-0 right-0 top-full mt-1 z-50 rounded-lg border border-border bg-popover text-popover-foreground shadow-lg max-h-60 overflow-y-auto">
+                            {loadingSuggestions ? (
+                              <div className="flex items-center gap-2 px-3 py-2.5 text-xs text-muted-foreground">
+                                <Loader2 className="h-3.5 w-3.5 animate-spin text-primary" />
+                                Searching products...
+                              </div>
+                            ) : (
+                              suggestions.map((prod: any) => {
+                                const displayPrice = prod.salePrice && prod.salePrice > 0 && prod.salePrice < prod.price
+                                  ? prod.salePrice
+                                  : prod.price;
+                                return (
+                                  <button
+                                    key={prod._id}
+                                    type="button"
+                                    onMouseDown={(e) => {
+                                      e.preventDefault();
+                                      const next = [...form.items];
+                                      next[idx] = { ...next[idx], productName: prod.name };
+                                      setForm({ ...form, items: next });
+                                      setActiveRowIdx(null);
+                                    }}
+                                    className="w-full flex items-center gap-2.5 px-2.5 py-2 text-left hover:bg-accent transition-colors border-b border-border/40 last:border-b-0 cursor-pointer"
+                                  >
+                                    {prod.images?.[0] ? (
+                                      <img
+                                        src={prod.images[0]}
+                                        alt={prod.name}
+                                        className="h-8 w-8 rounded object-cover border border-border shrink-0"
+                                      />
+                                    ) : (
+                                      <div className="h-8 w-8 rounded bg-muted shrink-0" />
+                                    )}
+                                    <div className="min-w-0 flex-1">
+                                      <div className="text-xs font-medium text-foreground line-clamp-1">
+                                        {prod.name}
+                                      </div>
+                                      <div className="text-[10px] text-muted-foreground flex items-center gap-2">
+                                        {displayPrice ? (
+                                          <span className="font-semibold text-primary">
+                                            ৳{Math.round(displayPrice).toLocaleString()}
+                                          </span>
+                                        ) : null}
+                                        {prod.sku && <span className="font-mono">{prod.sku}</span>}
+                                      </div>
+                                    </div>
+                                  </button>
+                                );
+                              })
+                            )}
+                          </div>
+                        )}
+                      </div>
                       <Input
                         type="number"
                         min={1}
