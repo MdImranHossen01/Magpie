@@ -714,9 +714,6 @@ export function HorizontalShowcaseSection({
         <DialogContent className="sm:max-w-xl max-h-[90vh] overflow-y-auto">
           <DialogHeader>
             <DialogTitle>Edit Horizontal Scroll Showcase</DialogTitle>
-            <DialogDescription>
-              Customize the intro heading, pinned statement, gallery photos, and closing CTA directly from the homepage.
-            </DialogDescription>
           </DialogHeader>
 
           <form onSubmit={handleSave} className="space-y-4 py-2">
