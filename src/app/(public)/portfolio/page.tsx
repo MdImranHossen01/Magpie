@@ -19,6 +19,7 @@ export default async function PublicPortfolioPage() {
 
     serialized = docs.map((d: any) => ({
       _id: String(d._id),
+      slug: d.slug || String(d._id),
       title: d.title || '',
       clientName: d.clientName || '',
       category: d.category || 'Corporate Gifts',

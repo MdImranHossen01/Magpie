@@ -15,7 +15,6 @@ import {
   StreamedFlashSale,
   StreamedComboOffer,
   StreamedTrending,
-  StreamedRootCategorySections,
   StreamedBlogRecent,
   StreamedNewArrivals,
   StreamedNewsletter,
@@ -194,10 +193,7 @@ export default async function Home() {
               {/* 7. Trending Products */}
               <StreamedTrending cardStyle={ui.productCard} layout={ui.layout} />
 
-              {/* 8. Root Category Sections (Women, Men, Kids, etc.) */}
-              <StreamedRootCategorySections cardStyle={ui.productCard} layout={ui.layout} />
-
-              {/* 9. Recent Blogs */}
+              {/* 8. Recent Blogs */}
               <StreamedBlogRecent />
 
               {/* 10. Newsletter */}
@@ -241,10 +237,7 @@ export default async function Home() {
           {/* 7. Trending Products */}
           <StreamedTrending cardStyle={ui.productCard} layout={ui.layout} />
 
-          {/* 8. Root Category Sections (Women, Men, Kids, etc.) */}
-          <StreamedRootCategorySections cardStyle={ui.productCard} layout={ui.layout} />
-
-          {/* 9. Recent Blogs */}
+          {/* 8. Recent Blogs */}
           <StreamedBlogRecent />
 
           {/* 10. Newsletter */}

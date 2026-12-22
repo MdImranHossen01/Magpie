@@ -8,6 +8,7 @@ import { Badge } from '@/components/ui/badge';
 
 export interface PortfolioCardItem {
   _id: string;
+  slug?: string;
   title: string;
   clientName?: string;
   category: string;
@@ -53,17 +54,19 @@ export default function PortfolioGridClient({ items }: { items: PortfolioCardIte
         </Card>
       ) : (
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
-          {filtered.map((item) => (
+          {filtered.map((item) => {
+            const detailHref = `/portfolio/${item.slug || item._id}`;
+            return (
             <Card key={item._id} className="overflow-hidden flex flex-col">
               {item.images?.[0] && (
-                <div className="aspect-[4/3] bg-muted overflow-hidden">
+                <Link href={detailHref} className="aspect-[4/3] bg-muted overflow-hidden block">
                   <img
                     src={item.images[0]}
                     alt={item.title}
                     loading="lazy"
                     className="w-full h-full object-cover transition-transform duration-300 hover:scale-105"
                   />
-                </div>
+                </Link>
               )}
               <CardHeader className="pb-2">
                 <div className="flex items-center justify-between gap-2">
@@ -74,7 +77,11 @@ export default function PortfolioGridClient({ items }: { items: PortfolioCardIte
                     <span className="text-xs font-medium text-primary">{item.quantityDelivered}</span>
                   )}
                 </div>
-                <CardTitle className="text-lg mt-1">{item.title}</CardTitle>
+                <CardTitle className="text-lg mt-1">
+                  <Link href={detailHref} className="hover:text-primary transition-colors">
+                    {item.title}
+                  </Link>
+                </CardTitle>
                 {item.clientName && (
                   <CardDescription className="text-xs">Client: {item.clientName}</CardDescription>
                 )}
@@ -88,7 +95,8 @@ export default function PortfolioGridClient({ items }: { items: PortfolioCardIte
                 </Button>
               </CardContent>
             </Card>
-          ))}
+            );
+          })}
         </div>
       )}
     </div>

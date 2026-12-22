@@ -10,6 +10,7 @@ import { getMotherOrigins, purgeCloudflareCache } from '@/lib/cloudflareCache';
 async function purgePortfolioPage() {
   revalidateTag('portfolio', 'max');
   revalidatePath('/portfolio');
+  revalidatePath('/portfolio/[slug]', 'page');
   revalidatePath('/');
   const files = getMotherOrigins().flatMap((o) => [`${o}/portfolio`, `${o}/`]);
   if (files.length > 0) {

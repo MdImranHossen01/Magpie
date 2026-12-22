@@ -265,6 +265,7 @@ export function HorizontalShowcaseSection({
     .map((item) => ({
       image: item.images![0],
       title: item.title,
+      href: `/portfolio/${item.slug || item._id || ''}`.replace(/\/$/, '') || '/portfolio',
       clientName: item.clientName || '',
       category: item.category || 'Corporate Portfolio',
       isPortfolio: true,
@@ -276,6 +277,7 @@ export function HorizontalShowcaseSection({
       : config.galleryImages.map((imgUrl, idx) => ({
           image: imgUrl,
           title: `Corporate Showcase ${idx + 1}`,
+          href: '/portfolio',
           clientName: '',
           category: 'Portfolio',
           isPortfolio: false,
@@ -615,7 +617,7 @@ export function HorizontalShowcaseSection({
                     </div>
                   )}
                   <Link
-                    href="/portfolio"
+                    href={slide.href}
                     className="relative block overflow-hidden cursor-pointer focus:outline-none focus:ring-2 focus:ring-primary"
                     title={`View Portfolio — ${slide.title}`}
                   >

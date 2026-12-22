@@ -6,7 +6,7 @@ import Link from 'next/link';
 import Image from 'next/image';
 import { useRouter } from 'next/navigation';
 import { useSession } from 'next-auth/react';
-import { ShoppingCart, Heart, Search, MoreVertical, Edit, Trash2, Settings, Layers } from 'lucide-react';
+import { Plus, Heart, Search, MoreVertical, Edit, Trash2, Settings, FileText } from 'lucide-react';
 import { RatingStars } from '@/components/ui/rating-stars';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -243,17 +243,19 @@ export default function ProductCardV3({ product: initialProduct, isFlashSale }: 
             <Tooltip>
               <TooltipTrigger asChild>
                 <button
-                  className="flex-1 px-3 hover:text-primary transition-colors"
+                  type="button"
+                  className="flex-1 px-3 hover:text-primary transition-colors cursor-pointer"
                   onClick={(e) => {
                     e.preventDefault();
-                    toast.info('Comparison feature coming soon');
+                    e.stopPropagation();
+                    router.push(`/request-quotation?product=${encodeURIComponent(product.name)}`);
                   }}
                 >
-                  <Layers className="h-5 w-5" />
+                  <FileText className="h-5 w-5" />
                 </button>
               </TooltipTrigger>
               <TooltipContent side="left">
-                <p>Compare</p>
+                <p>Request Quote</p>
               </TooltipContent>
             </Tooltip>
           </TooltipProvider>
@@ -264,16 +266,16 @@ export default function ProductCardV3({ product: initialProduct, isFlashSale }: 
       </div>
 
       {/* Content Section */}
-      <div className="px-[2px] py-2 md:p-4 flex flex-col gap-2 md:gap-4">
+      <div className="px-1.5 py-2 md:px-2.5 md:py-3 flex-1 flex flex-col gap-1.5 md:gap-2.5">
         <div className="space-y-1">
           {(product.isNewArrival || product.isFeatured) && (
-            <div className="flex items-center gap-2 text-[10px] font-semibold tracking-wide uppercase">
+            <div className="flex items-center gap-2 text-[9px] md:text-[10px] font-semibold tracking-wide uppercase">
               {product.isNewArrival && <span className="text-primary">New Arrival</span>}
               {product.isFeatured && <span className="text-primary">Featured</span>}
             </div>
           )}
           <Link prefetch={true} href={`/product/${product.slug}`} className="block">
-            <h3 className="text-xs font-medium md:text-base md:font-bold uppercase tracking-tight line-clamp-1 group-hover:text-primary transition-colors">
+            <h3 className="text-[11px] md:text-[13px] font-semibold leading-snug tracking-tight line-clamp-2 min-h-[2.5em] group-hover:text-primary transition-colors">
               {product.name}
             </h3>
           </Link>
@@ -310,7 +312,7 @@ export default function ProductCardV3({ product: initialProduct, isFlashSale }: 
                   onClick={handleAddToCartClick}
                   disabled={product.stock === 0}
                 >
-                  <ShoppingCart className="h-5 w-5" />
+                  <Plus className="h-5 w-5" />
                 </Button>
               </TooltipTrigger>
               <TooltipContent>
