@@ -518,8 +518,8 @@ export default function AdminDashboard() {
         </div>
       </div>
 
-      {/* 2. Top KPI Cards (2 rows of 4 cards = 8 cards in desktop) */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+      {/* 2. Top KPI Cards (2 rows of 3 cards = 6 cards in desktop) */}
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
         {/* Total Sales Card */}
         <Link
           href="/admin/orders"
