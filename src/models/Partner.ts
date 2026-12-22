@@ -9,6 +9,7 @@ export interface IPartner extends Document {
   address?: string;
   nidNumber?: string;
   designation?: string;
+  image?: string;
   status: 'active' | 'inactive';
   profitSharePercent: number;
   lossSharePercent: number;
@@ -36,6 +37,7 @@ const PartnerSchema = new Schema<IPartner>(
     address: { type: String, trim: true },
     nidNumber: { type: String, trim: true },
     designation: { type: String, trim: true, default: 'Partner' },
+    image: { type: String, trim: true, default: '' },
     status: { type: String, enum: ['active', 'inactive'], default: 'active', index: true },
     profitSharePercent: { type: Number, required: true, default: 0, min: 0, max: 100 },
     lossSharePercent: { type: Number, required: true, default: 0, min: 0, max: 100 },

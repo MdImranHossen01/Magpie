@@ -36,6 +36,7 @@ import {
   UserX,
   RefreshCw,
 } from 'lucide-react';
+import { ImageUpload } from '@/components/ui/image-upload';
 import { toast } from 'sonner';
 import Swal from 'sweetalert2';
 
@@ -60,6 +61,7 @@ export default function AdminPartnersPage() {
     email: '',
     phone: '',
     designation: 'Partner',
+    image: '',
     address: '',
     nidNumber: '',
     joinedDate: new Date().toISOString().slice(0, 10),
@@ -108,6 +110,7 @@ export default function AdminPartnersPage() {
       email: '',
       phone: '',
       designation: 'Partner',
+      image: '',
       address: '',
       nidNumber: '',
       joinedDate: new Date().toISOString().slice(0, 10),
@@ -125,6 +128,7 @@ export default function AdminPartnersPage() {
       email: p.email || '',
       phone: p.phone || '',
       designation: p.designation || 'Partner',
+      image: p.image || '',
       address: p.address || '',
       nidNumber: p.nidNumber || '',
       joinedDate: p.joinedDate ? new Date(p.joinedDate).toISOString().slice(0, 10) : '',
@@ -152,6 +156,7 @@ export default function AdminPartnersPage() {
                 name: form.name,
                 phone: form.phone,
                 designation: form.designation,
+                image: form.image,
                 address: form.address,
                 nidNumber: form.nidNumber,
                 notes: form.notes,
@@ -401,11 +406,31 @@ export default function AdminPartnersPage() {
                   return (
                     <TableRow key={p._id}>
                       <TableCell>
-                        <div className="font-semibold text-sm">{p.name}</div>
-                        <div className="text-xs text-muted-foreground">
-                          {p.partnerCode} • {p.email}
+                        <div className="flex items-center gap-3">
+                          {p.image ? (
+                            <img
+                              src={p.image}
+                              alt={p.name}
+                              className="h-9 w-9 rounded-full object-cover border border-border shrink-0"
+                            />
+                          ) : (
+                            <div className="h-9 w-9 rounded-full bg-primary/10 text-primary font-semibold text-xs flex items-center justify-center border border-border shrink-0">
+                              {(p.name || 'P')
+                                .split(' ')
+                                .map((n: string) => n[0])
+                                .slice(0, 2)
+                                .join('')
+                                .toUpperCase()}
+                            </div>
+                          )}
+                          <div className="min-w-0">
+                            <div className="font-semibold text-sm">{p.name}</div>
+                            <div className="text-xs text-muted-foreground">
+                              {p.partnerCode} • {p.email}
+                            </div>
+                            {p.phone && <div className="text-xs text-muted-foreground">{p.phone}</div>}
+                          </div>
                         </div>
-                        {p.phone && <div className="text-xs text-muted-foreground">{p.phone}</div>}
                       </TableCell>
                       <TableCell>
                         <Badge variant={p.status === 'active' ? 'default' : 'secondary'}>
@@ -508,7 +533,7 @@ export default function AdminPartnersPage() {
 
       {/* Add/Edit Partner Dialog */}
       <Dialog open={partnerModalOpen} onOpenChange={setPartnerModalOpen}>
-        <DialogContent className="max-w-lg">
+        <DialogContent className="max-w-lg max-h-[90vh] overflow-y-auto">
           <DialogHeader>
             <DialogTitle>{editingPartner ? 'Edit Partner Profile' : 'Add New Partner'}</DialogTitle>
             <DialogDescription>
@@ -516,6 +541,17 @@ export default function AdminPartnersPage() {
             </DialogDescription>
           </DialogHeader>
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 py-2">
+            <div className="sm:col-span-2 space-y-1.5">
+              <div className="flex items-center justify-between gap-2">
+                <label className="text-xs font-medium">Partner Photo (Optional)</label>
+                <span className="text-[11px] text-muted-foreground">Recommended: 1:1 (400×400px)</span>
+              </div>
+              <ImageUpload
+                value={form.image}
+                onUpload={(url: string) => setForm({ ...form, image: url || '' })}
+                folder="partners"
+              />
+            </div>
             <div>
               <label className="text-xs font-medium">Full Name *</label>
               <Input

@@ -63,6 +63,7 @@ export async function POST(request: NextRequest) {
       address,
       nidNumber,
       designation,
+      image,
       joinedDate,
       notes,
       createLogin,
@@ -117,6 +118,7 @@ export async function POST(request: NextRequest) {
       address: address?.trim() || '',
       nidNumber: nidNumber?.trim() || '',
       designation: designation?.trim() || 'Partner',
+      image: image?.trim() || '',
       status: 'active',
       profitSharePercent: 0,
       lossSharePercent: 0,
@@ -154,7 +156,7 @@ export async function PATCH(request: NextRequest) {
 
   try {
     const body = await request.json();
-    const { partnerId, name, phone, address, nidNumber, designation, status, notes, resetPassword } = body;
+    const { partnerId, name, phone, address, nidNumber, designation, image, status, notes, resetPassword } = body;
 
     if (!partnerId) {
       return NextResponse.json({ error: 'partnerId is required' }, { status: 400 });
@@ -172,6 +174,7 @@ export async function PATCH(request: NextRequest) {
     if (address !== undefined) partner.address = String(address).trim();
     if (nidNumber !== undefined) partner.nidNumber = String(nidNumber).trim();
     if (designation !== undefined) partner.designation = String(designation).trim();
+    if (image !== undefined) partner.image = String(image).trim();
     if (notes !== undefined) partner.notes = String(notes).trim();
 
     if (status === 'active' || status === 'inactive') {

@@ -61,14 +61,32 @@ export default function PartnerStatementPage() {
       <Card>
         <CardHeader>
           <div className="flex flex-wrap justify-between items-start gap-4">
-            <div>
-              <CardTitle className="text-xl">{partner.name} — Partner Financial Statement</CardTitle>
-              <CardDescription>
-                Code: {partner.partnerCode} | Email: {partner.email} | Joined:{' '}
-                {partner.joinedDate ? new Date(partner.joinedDate).toLocaleDateString() : 'N/A'}
-                {partner.inactiveDate &&
-                  ` | Exit Date: ${new Date(partner.inactiveDate).toLocaleDateString()}`}
-              </CardDescription>
+            <div className="flex items-center gap-3">
+              {partner.image ? (
+                <img
+                  src={partner.image}
+                  alt={partner.name}
+                  className="h-12 w-12 rounded-full object-cover border border-border shrink-0"
+                />
+              ) : (
+                <div className="h-12 w-12 rounded-full bg-primary/10 text-primary font-bold text-sm flex items-center justify-center border border-border shrink-0">
+                  {(partner.name || 'P')
+                    .split(' ')
+                    .map((n: string) => n[0])
+                    .slice(0, 2)
+                    .join('')
+                    .toUpperCase()}
+                </div>
+              )}
+              <div>
+                <CardTitle className="text-xl">{partner.name} — Partner Financial Statement</CardTitle>
+                <CardDescription>
+                  Code: {partner.partnerCode} | Email: {partner.email} | Joined:{' '}
+                  {partner.joinedDate ? new Date(partner.joinedDate).toLocaleDateString() : 'N/A'}
+                  {partner.inactiveDate &&
+                    ` | Exit Date: ${new Date(partner.inactiveDate).toLocaleDateString()}`}
+                </CardDescription>
+              </div>
             </div>
             <div className="flex gap-2">
               <Badge variant={partner.status === 'active' ? 'default' : 'secondary'}>
