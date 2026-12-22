@@ -13,6 +13,7 @@ import {
   DialogTitle,
 } from '@/components/ui/dialog';
 import { Briefcase, Plus, Trash2, Edit3, Loader2, RefreshCw } from 'lucide-react';
+import { ImageUpload } from '@/components/ui/image-upload';
 import { toast } from 'sonner';
 import Swal from 'sweetalert2';
 
@@ -143,11 +144,11 @@ export default function AdminPortfolioPage() {
     <div className="flex-1 space-y-5 w-full min-w-0">
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
         <div>
-          <h2 className="text-xl md:text-2xl font-bold tracking-tight flex items-center gap-2">
+          <h1 className="text-xl md:text-2xl font-bold tracking-tight flex items-center gap-2">
             <Briefcase className="h-6 w-6 text-primary" />
             Portfolio Management
-          </h2>
-          <p className="text-xs md:text-sm text-muted-foreground">
+          </h1>
+          <p className="hidden md:block text-xs md:text-sm text-muted-foreground">
             Showcase completed corporate gift projects on the public /portfolio page
           </p>
         </div>
@@ -220,7 +221,7 @@ export default function AdminPortfolioPage() {
       )}
 
       <Dialog open={modalOpen} onOpenChange={setModalOpen}>
-        <DialogContent className="max-w-lg">
+        <DialogContent className="max-w-lg max-h-[90vh] overflow-y-auto">
           <DialogHeader>
             <DialogTitle>{editing ? 'Edit Portfolio Project' : 'Add Portfolio Project'}</DialogTitle>
           </DialogHeader>
@@ -251,12 +252,23 @@ export default function AdminPortfolioPage() {
                 />
               </div>
             </div>
-            <div>
-              <label className="text-xs font-medium">Image URL</label>
+            <div className="space-y-1.5">
+              <div className="flex items-center justify-between gap-2">
+                <label className="text-xs font-medium">Project Image</label>
+                <span className="text-[11px] text-muted-foreground">
+                  Recommended: 16:9 (1200×675px)
+                </span>
+              </div>
+              <ImageUpload
+                value={form.imageUrl}
+                onUpload={(url: string) => setForm({ ...form, imageUrl: url || '' })}
+                folder="portfolio"
+              />
               <Input
                 value={form.imageUrl}
                 onChange={(e) => setForm({ ...form, imageUrl: e.target.value })}
-                placeholder="https://..."
+                placeholder="Or paste image URL (https://...)"
+                className="mt-1.5"
               />
             </div>
             <div className="grid grid-cols-2 gap-3">

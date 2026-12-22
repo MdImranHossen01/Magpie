@@ -117,7 +117,7 @@ export default function NavbarV3() {
 
   const rawNavLinks = [
     { label: 'Shop', href: '/shop' },
-    { label: 'Curated', href: '/categories' },
+    { label: 'Portfolio', href: '/portfolio' },
     { label: 'Request Quote', href: '/request-quotation' },
     { label: 'Journal', href: '/blog' }
   ];

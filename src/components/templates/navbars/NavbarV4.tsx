@@ -55,6 +55,7 @@ import Swal from 'sweetalert2';
 const navItems = [
   { href: '/', label: 'Home' },
   { href: '/shop', label: 'Shop' },
+  { href: '/portfolio', label: 'Portfolio' },
   { href: '/request-quotation', label: 'Request Quote' },
   { href: '/catalog', label: 'Catalog' },
   { href: '/blog', label: 'Blogs' },

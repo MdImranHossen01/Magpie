@@ -123,6 +123,7 @@ export default function FooterV1() {
     ? settings.footerNavigation
     : [
       { label: 'Shop All', href: '/shop' },
+      { label: 'Portfolio', href: '/portfolio' },
       { label: 'Request Quotation', href: '/request-quotation' },
       { label: 'New Arrivals', href: '/shop?filter=new' },
       { label: 'Order Tracking', href: '/track-order' },

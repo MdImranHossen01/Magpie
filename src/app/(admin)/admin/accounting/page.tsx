@@ -375,12 +375,12 @@ export default function DoubleEntryAccountingPage() {
     <div className="space-y-6 max-w-7xl mx-auto">
       <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
         <div>
-          <h1 className="text-2xl font-bold tracking-tight text-foreground flex items-center gap-2">
-            <Scale className="h-6 w-6 text-primary" />
-            Double-Entry Accounting & Financial Statements
+          <h1 className="text-xl md:text-2xl font-bold tracking-tight text-foreground flex items-center gap-2">
+            <Scale className="h-5 w-5 md:h-6 md:w-6 text-primary shrink-0" />
+            Double-Entry Accounting &amp; Financial Statements
           </h1>
-          <p className="text-sm text-muted-foreground">
-            Chart of Accounts, ACID Journal Entries, General Ledger, Trial Balance, Balance Sheet, Cash Flow, Bank Reconciliation & Year Closing.
+          <p className="hidden md:block text-sm text-muted-foreground">
+            Chart of Accounts, ACID Journal Entries, General Ledger, Trial Balance, Balance Sheet, Cash Flow, Bank Reconciliation &amp; Year Closing.
           </p>
         </div>
 
@@ -452,13 +452,13 @@ export default function DoubleEntryAccountingPage() {
       )}
 
       <Tabs value={activeTab} onValueChange={setActiveTab} className="space-y-4">
-        <TabsList className="flex flex-wrap h-auto gap-1">
-          <TabsTrigger value="coa">Chart of Accounts</TabsTrigger>
-          <TabsTrigger value="journals">Journal & Opening Balance</TabsTrigger>
-          <TabsTrigger value="gl">General Ledger</TabsTrigger>
-          <TabsTrigger value="statements">Trial Balance / P&L / Balance Sheet / Cash Flow</TabsTrigger>
-          <TabsTrigger value="reconciliation">Bank Reconciliation</TabsTrigger>
-          <TabsTrigger value="closing">Financial Year Closing</TabsTrigger>
+        <TabsList className="flex w-full !h-auto flex-wrap justify-start gap-1.5 p-1.5">
+          <TabsTrigger value="coa" className="text-xs sm:text-sm">Chart of Accounts</TabsTrigger>
+          <TabsTrigger value="journals" className="text-xs sm:text-sm">Journals &amp; Opening</TabsTrigger>
+          <TabsTrigger value="gl" className="text-xs sm:text-sm">General Ledger</TabsTrigger>
+          <TabsTrigger value="statements" className="text-xs sm:text-sm">Financial Statements</TabsTrigger>
+          <TabsTrigger value="reconciliation" className="text-xs sm:text-sm">Bank Reconciliation</TabsTrigger>
+          <TabsTrigger value="closing" className="text-xs sm:text-sm">Year Closing</TabsTrigger>
         </TabsList>
 
         {/* 1. CHART OF ACCOUNTS */}
@@ -535,38 +535,65 @@ export default function DoubleEntryAccountingPage() {
                 <Download className="h-4 w-4 mr-1" /> Export CSV
               </Button>
             </CardHeader>
-            <CardContent className="overflow-x-auto">
-              <Table>
-                <TableHeader>
-                  <TableRow>
-                    <TableHead>Code</TableHead>
-                    <TableHead>Account Name</TableHead>
-                    <TableHead>Category</TableHead>
-                    <TableHead>Normal</TableHead>
-                    <TableHead className="text-right">Opening Balance</TableHead>
-                    <TableHead className="text-right">Current Balance</TableHead>
-                  </TableRow>
-                </TableHeader>
-                <TableBody>
-                  {accounts.map((acc) => (
-                    <TableRow key={acc._id}>
-                      <TableCell className="font-mono font-semibold">{acc.code}</TableCell>
-                      <TableCell>
-                        <div className="font-medium">{acc.name}</div>
-                        {acc.description && (
-                          <div className="text-xs text-muted-foreground">{acc.description}</div>
-                        )}
-                      </TableCell>
-                      <TableCell>
-                        <Badge variant="outline" className="uppercase text-xs">{acc.type}</Badge>
-                      </TableCell>
-                      <TableCell className="capitalize text-xs text-muted-foreground">{acc.normalBalance}</TableCell>
-                      <TableCell className="text-right font-mono">{fmt(acc.openingBalance)}</TableCell>
-                      <TableCell className="text-right font-mono font-semibold">{fmt(acc.currentBalance)}</TableCell>
+            <CardContent>
+              {/* Desktop Table */}
+              <div className="hidden md:block overflow-x-auto">
+                <Table>
+                  <TableHeader>
+                    <TableRow>
+                      <TableHead>Code</TableHead>
+                      <TableHead>Account Name</TableHead>
+                      <TableHead>Category</TableHead>
+                      <TableHead>Normal</TableHead>
+                      <TableHead className="text-right">Opening Balance</TableHead>
+                      <TableHead className="text-right">Current Balance</TableHead>
                     </TableRow>
-                  ))}
-                </TableBody>
-              </Table>
+                  </TableHeader>
+                  <TableBody>
+                    {accounts.map((acc) => (
+                      <TableRow key={acc._id}>
+                        <TableCell className="font-mono font-semibold">{acc.code}</TableCell>
+                        <TableCell>
+                          <div className="font-medium">{acc.name}</div>
+                          {acc.description && (
+                            <div className="text-xs text-muted-foreground">{acc.description}</div>
+                          )}
+                        </TableCell>
+                        <TableCell>
+                          <Badge variant="outline" className="uppercase text-xs">{acc.type}</Badge>
+                        </TableCell>
+                        <TableCell className="capitalize text-xs text-muted-foreground">{acc.normalBalance}</TableCell>
+                        <TableCell className="text-right font-mono">{fmt(acc.openingBalance)}</TableCell>
+                        <TableCell className="text-right font-mono font-semibold">{fmt(acc.currentBalance)}</TableCell>
+                      </TableRow>
+                    ))}
+                  </TableBody>
+                </Table>
+              </div>
+              {/* Mobile Cards */}
+              <div className="block md:hidden space-y-3">
+                {accounts.map((acc) => (
+                  <div key={acc._id} className="p-3.5 rounded-xl border bg-card space-y-2">
+                    <div className="flex items-start justify-between gap-2">
+                      <div>
+                        <span className="font-mono text-xs font-bold text-primary">{acc.code}</span>
+                        <p className="font-semibold text-sm text-foreground">{acc.name}</p>
+                      </div>
+                      <Badge variant="outline" className="uppercase text-[10px] shrink-0">{acc.type}</Badge>
+                    </div>
+                    <div className="grid grid-cols-2 gap-2 pt-2 border-t text-xs">
+                      <div>
+                        <span className="text-muted-foreground block">Opening</span>
+                        <span className="font-mono font-medium">{fmt(acc.openingBalance)}</span>
+                      </div>
+                      <div className="text-right">
+                        <span className="text-muted-foreground block">Current Balance</span>
+                        <span className="font-mono font-bold text-primary">{fmt(acc.currentBalance)}</span>
+                      </div>
+                    </div>
+                  </div>
+                ))}
+              </div>
             </CardContent>
           </Card>
         </TabsContent>
@@ -576,7 +603,7 @@ export default function DoubleEntryAccountingPage() {
           <Card>
             <CardHeader>
               <CardTitle className="text-base">Post Double-Entry Journal (Manual / Opening Balance / VAT / Adjustment)</CardTitle>
-              <CardDescription>
+              <CardDescription className="hidden md:block">
                 Every entry enforces Total Debit === Total Credit atomically. Posted entries are locked and can only be corrected via Reversal Entry.
               </CardDescription>
             </CardHeader>
@@ -628,8 +655,8 @@ export default function DoubleEntryAccountingPage() {
                   </div>
                 </div>
 
-                <div className="border rounded-md p-3 space-y-2">
-                  <div className="grid grid-cols-12 gap-2 text-xs font-semibold text-muted-foreground">
+                <div className="border rounded-md p-3 space-y-3">
+                  <div className="hidden md:grid grid-cols-12 gap-2 text-xs font-semibold text-muted-foreground">
                     <div className="col-span-4">Account</div>
                     <div className="col-span-2">Debit (৳)</div>
                     <div className="col-span-2">Credit (৳)</div>
@@ -637,8 +664,8 @@ export default function DoubleEntryAccountingPage() {
                     <div className="col-span-1"></div>
                   </div>
                   {journalForm.lines.map((line, idx) => (
-                    <div key={idx} className="grid grid-cols-12 gap-2 items-center">
-                      <div className="col-span-4">
+                    <div key={idx} className="grid grid-cols-1 md:grid-cols-12 gap-2 items-center p-2.5 md:p-0 rounded-lg border md:border-0 bg-muted/20 md:bg-transparent">
+                      <div className="md:col-span-4">
                         <Select
                           value={line.accountId}
                           onValueChange={(v) => {
@@ -657,12 +684,12 @@ export default function DoubleEntryAccountingPage() {
                           </SelectContent>
                         </Select>
                       </div>
-                      <div className="col-span-2">
+                      <div className="md:col-span-2">
                         <Input
                           type="number"
                           step="0.01"
                           min="0"
-                          placeholder="0.00"
+                          placeholder="Debit 0.00"
                           value={line.debit}
                           onChange={(e) => {
                             const next = [...journalForm.lines];
@@ -671,12 +698,12 @@ export default function DoubleEntryAccountingPage() {
                           }}
                         />
                       </div>
-                      <div className="col-span-2">
+                      <div className="md:col-span-2">
                         <Input
                           type="number"
                           step="0.01"
                           min="0"
-                          placeholder="0.00"
+                          placeholder="Credit 0.00"
                           value={line.credit}
                           onChange={(e) => {
                             const next = [...journalForm.lines];
@@ -685,7 +712,7 @@ export default function DoubleEntryAccountingPage() {
                           }}
                         />
                       </div>
-                      <div className="col-span-3">
+                      <div className="md:col-span-3">
                         <Input
                           placeholder="Line memo"
                           value={line.memo}
@@ -696,7 +723,7 @@ export default function DoubleEntryAccountingPage() {
                           }}
                         />
                       </div>
-                      <div className="col-span-1 flex justify-end">
+                      <div className="md:col-span-1 flex justify-end">
                         {journalForm.lines.length > 2 && (
                           <Button
                             type="button"
@@ -748,71 +775,111 @@ export default function DoubleEntryAccountingPage() {
             <CardHeader>
               <CardTitle className="text-base">Posted Journal Entries ({journals.length})</CardTitle>
             </CardHeader>
-            <CardContent className="overflow-x-auto">
-              <Table>
-                <TableHeader>
-                  <TableRow>
-                    <TableHead>Code & Date</TableHead>
-                    <TableHead>Type</TableHead>
-                    <TableHead>Description & Lines</TableHead>
-                    <TableHead className="text-right">Total</TableHead>
-                    <TableHead>Status</TableHead>
-                    <TableHead className="text-right">Action</TableHead>
-                  </TableRow>
-                </TableHeader>
-                <TableBody>
-                  {journals.map((j) => (
-                    <TableRow key={j._id}>
-                      <TableCell className="whitespace-nowrap">
-                        <div className="font-mono font-semibold text-xs">{j.entryCode}</div>
-                        <div className="text-xs text-muted-foreground">
-                          {new Date(j.date).toLocaleDateString()}
+            <CardContent>
+              {/* Desktop Table */}
+              <div className="hidden md:block overflow-x-auto">
+                <Table>
+                  <TableHeader>
+                    <TableRow>
+                      <TableHead>Code &amp; Date</TableHead>
+                      <TableHead>Type</TableHead>
+                      <TableHead>Description &amp; Lines</TableHead>
+                      <TableHead className="text-right">Total</TableHead>
+                      <TableHead>Status</TableHead>
+                      <TableHead className="text-right">Action</TableHead>
+                    </TableRow>
+                  </TableHeader>
+                  <TableBody>
+                    {journals.map((j) => (
+                      <TableRow key={j._id}>
+                        <TableCell className="whitespace-nowrap">
+                          <div className="font-mono font-semibold text-xs">{j.entryCode}</div>
+                          <div className="text-xs text-muted-foreground">
+                            {new Date(j.date).toLocaleDateString()}
+                          </div>
+                        </TableCell>
+                        <TableCell>
+                          <Badge variant="outline" className="text-xs">{j.entryType}</Badge>
+                        </TableCell>
+                        <TableCell>
+                          <div className="font-medium text-sm">{j.description}</div>
+                          <div className="mt-1 space-y-0.5 text-xs text-muted-foreground">
+                            {j.lines.map((l, i) => (
+                              <div key={i} className="font-mono">
+                                {l.accountCode} {l.accountName}:{' '}
+                                {l.debit > 0 ? `Dr ${fmt(l.debit)}` : `Cr ${fmt(l.credit)}`}
+                              </div>
+                            ))}
+                          </div>
+                        </TableCell>
+                        <TableCell className="text-right font-mono font-semibold">
+                          {fmt(j.totalDebit)}
+                        </TableCell>
+                        <TableCell>
+                          <Badge variant={j.status === 'reversed' ? 'destructive' : 'secondary'}>
+                            {j.status === 'reversed' ? 'Reversed' : 'Posted (Locked)'}
+                          </Badge>
+                        </TableCell>
+                        <TableCell className="text-right">
+                          {j.status === 'posted' && j.entryType !== 'reversal' && (
+                            <Button
+                              variant="outline"
+                              size="sm"
+                              onClick={() => handleReverseJournal(j)}
+                            >
+                              <RotateCcw className="h-3.5 w-3.5 mr-1" /> Reverse
+                            </Button>
+                          )}
+                        </TableCell>
+                      </TableRow>
+                    ))}
+                    {journals.length === 0 && (
+                      <TableRow>
+                        <TableCell colSpan={6} className="text-center text-muted-foreground py-8">
+                          No journal entries posted yet.
+                        </TableCell>
+                      </TableRow>
+                    )}
+                  </TableBody>
+                </Table>
+              </div>
+              {/* Mobile Cards */}
+              <div className="block md:hidden space-y-3">
+                {journals.length === 0 ? (
+                  <p className="text-center text-muted-foreground py-8 text-sm">No journal entries posted yet.</p>
+                ) : (
+                  journals.map((j) => (
+                    <div key={j._id} className="p-3.5 rounded-xl border bg-card space-y-2.5">
+                      <div className="flex items-center justify-between gap-2">
+                        <div>
+                          <span className="font-mono text-xs font-bold text-primary">{j.entryCode}</span>
+                          <span className="text-xs text-muted-foreground ml-2">{new Date(j.date).toLocaleDateString()}</span>
                         </div>
-                      </TableCell>
-                      <TableCell>
-                        <Badge variant="outline" className="text-xs">{j.entryType}</Badge>
-                      </TableCell>
-                      <TableCell>
-                        <div className="font-medium text-sm">{j.description}</div>
-                        <div className="mt-1 space-y-0.5 text-xs text-muted-foreground">
-                          {j.lines.map((l, i) => (
-                            <div key={i} className="font-mono">
-                              {l.accountCode} {l.accountName}:{' '}
-                              {l.debit > 0 ? `Dr ${fmt(l.debit)}` : `Cr ${fmt(l.credit)}`}
-                            </div>
-                          ))}
-                        </div>
-                      </TableCell>
-                      <TableCell className="text-right font-mono font-semibold">
-                        {fmt(j.totalDebit)}
-                      </TableCell>
-                      <TableCell>
-                        <Badge variant={j.status === 'reversed' ? 'destructive' : 'secondary'}>
-                          {j.status === 'reversed' ? 'Reversed' : 'Posted (Locked)'}
+                        <Badge variant={j.status === 'reversed' ? 'destructive' : 'secondary'} className="text-[10px]">
+                          {j.status === 'reversed' ? 'Reversed' : 'Posted'}
                         </Badge>
-                      </TableCell>
-                      <TableCell className="text-right">
+                      </div>
+                      <p className="font-medium text-sm">{j.description}</p>
+                      <div className="space-y-1 text-xs text-muted-foreground bg-muted/30 p-2 rounded-lg font-mono">
+                        {j.lines.map((l, i) => (
+                          <div key={i} className="flex justify-between gap-2">
+                            <span className="truncate">{l.accountCode} {l.accountName}</span>
+                            <span className="shrink-0">{l.debit > 0 ? `Dr ${fmt(l.debit)}` : `Cr ${fmt(l.credit)}`}</span>
+                          </div>
+                        ))}
+                      </div>
+                      <div className="flex items-center justify-between pt-2 border-t">
+                        <span className="font-mono font-bold text-sm text-primary">{fmt(j.totalDebit)}</span>
                         {j.status === 'posted' && j.entryType !== 'reversal' && (
-                          <Button
-                            variant="outline"
-                            size="sm"
-                            onClick={() => handleReverseJournal(j)}
-                          >
+                          <Button variant="outline" size="sm" onClick={() => handleReverseJournal(j)}>
                             <RotateCcw className="h-3.5 w-3.5 mr-1" /> Reverse
                           </Button>
                         )}
-                      </TableCell>
-                    </TableRow>
-                  ))}
-                  {journals.length === 0 && (
-                    <TableRow>
-                      <TableCell colSpan={6} className="text-center text-muted-foreground py-8">
-                        No journal entries posted yet.
-                      </TableCell>
-                    </TableRow>
-                  )}
-                </TableBody>
-              </Table>
+                      </div>
+                    </div>
+                  ))
+                )}
+              </div>
             </CardContent>
           </Card>
         </TabsContent>
@@ -823,11 +890,11 @@ export default function DoubleEntryAccountingPage() {
             <CardHeader className="flex flex-col md:flex-row md:items-center justify-between gap-3">
               <div>
                 <CardTitle className="text-base">General Ledger (Account Statement)</CardTitle>
-                <CardDescription>Chronological running balance for any Chart of Account.</CardDescription>
+                <CardDescription className="hidden md:block">Chronological running balance for any Chart of Account.</CardDescription>
               </div>
-              <div className="flex items-center gap-2">
+              <div className="flex flex-wrap items-center gap-2">
                 <Select value={glAccountId} onValueChange={(v) => setGlAccountId(v || '')}>
-                  <SelectTrigger className="w-72"><SelectValue placeholder="Choose account" /></SelectTrigger>
+                  <SelectTrigger className="w-full sm:w-72"><SelectValue placeholder="Choose account" /></SelectTrigger>
                   <SelectContent>
                     {accounts.map((a) => (
                       <SelectItem key={a._id} value={a._id}>
@@ -858,40 +925,73 @@ export default function DoubleEntryAccountingPage() {
                 </Button>
               </div>
             </CardHeader>
-            <CardContent className="overflow-x-auto">
-              <Table>
-                <TableHeader>
-                  <TableRow>
-                    <TableHead>Date</TableHead>
-                    <TableHead>Journal</TableHead>
-                    <TableHead>Description</TableHead>
-                    <TableHead className="text-right">Debit</TableHead>
-                    <TableHead className="text-right">Credit</TableHead>
-                    <TableHead className="text-right">Running Balance</TableHead>
-                  </TableRow>
-                </TableHeader>
-                <TableBody>
-                  {glRows.map((row, i) => (
-                    <TableRow key={i}>
-                      <TableCell className="whitespace-nowrap text-xs">
-                        {new Date(row.date).toLocaleDateString()}
-                      </TableCell>
-                      <TableCell className="font-mono text-xs">{row.entryCode}</TableCell>
-                      <TableCell className="text-sm">{row.description}</TableCell>
-                      <TableCell className="text-right font-mono">{row.debit > 0 ? fmt(row.debit) : '—'}</TableCell>
-                      <TableCell className="text-right font-mono">{row.credit > 0 ? fmt(row.credit) : '—'}</TableCell>
-                      <TableCell className="text-right font-mono font-semibold">{fmt(row.runningBalance)}</TableCell>
-                    </TableRow>
-                  ))}
-                  {glRows.length === 0 && (
+            <CardContent>
+              {/* Desktop Table */}
+              <div className="hidden md:block overflow-x-auto">
+                <Table>
+                  <TableHeader>
                     <TableRow>
-                      <TableCell colSpan={6} className="text-center text-muted-foreground py-8">
-                        No ledger transactions for this account in the selected date range.
-                      </TableCell>
+                      <TableHead>Date</TableHead>
+                      <TableHead>Journal</TableHead>
+                      <TableHead>Description</TableHead>
+                      <TableHead className="text-right">Debit</TableHead>
+                      <TableHead className="text-right">Credit</TableHead>
+                      <TableHead className="text-right">Running Balance</TableHead>
                     </TableRow>
-                  )}
-                </TableBody>
-              </Table>
+                  </TableHeader>
+                  <TableBody>
+                    {glRows.map((row, i) => (
+                      <TableRow key={i}>
+                        <TableCell className="whitespace-nowrap text-xs">
+                          {new Date(row.date).toLocaleDateString()}
+                        </TableCell>
+                        <TableCell className="font-mono text-xs">{row.entryCode}</TableCell>
+                        <TableCell className="text-sm">{row.description}</TableCell>
+                        <TableCell className="text-right font-mono">{row.debit > 0 ? fmt(row.debit) : '—'}</TableCell>
+                        <TableCell className="text-right font-mono">{row.credit > 0 ? fmt(row.credit) : '—'}</TableCell>
+                        <TableCell className="text-right font-mono font-semibold">{fmt(row.runningBalance)}</TableCell>
+                      </TableRow>
+                    ))}
+                    {glRows.length === 0 && (
+                      <TableRow>
+                        <TableCell colSpan={6} className="text-center text-muted-foreground py-8">
+                          No ledger transactions for this account in the selected date range.
+                        </TableCell>
+                      </TableRow>
+                    )}
+                  </TableBody>
+                </Table>
+              </div>
+              {/* Mobile Cards */}
+              <div className="block md:hidden space-y-3">
+                {glRows.length === 0 ? (
+                  <p className="text-center text-muted-foreground py-8 text-sm">No ledger transactions in this date range.</p>
+                ) : (
+                  glRows.map((row, i) => (
+                    <div key={i} className="p-3.5 rounded-xl border bg-card space-y-2">
+                      <div className="flex items-center justify-between text-xs">
+                        <span className="font-mono font-bold text-primary">{row.entryCode}</span>
+                        <span className="text-muted-foreground">{new Date(row.date).toLocaleDateString()}</span>
+                      </div>
+                      <p className="text-sm font-medium">{row.description}</p>
+                      <div className="grid grid-cols-3 gap-2 pt-2 border-t text-xs font-mono">
+                        <div>
+                          <span className="text-muted-foreground block font-sans">Debit</span>
+                          {row.debit > 0 ? fmt(row.debit) : '—'}
+                        </div>
+                        <div>
+                          <span className="text-muted-foreground block font-sans">Credit</span>
+                          {row.credit > 0 ? fmt(row.credit) : '—'}
+                        </div>
+                        <div className="text-right">
+                          <span className="text-muted-foreground block font-sans">Balance</span>
+                          <span className="font-bold text-primary">{fmt(row.runningBalance)}</span>
+                        </div>
+                      </div>
+                    </div>
+                  ))
+                )}
+              </div>
             </CardContent>
           </Card>
         </TabsContent>
@@ -912,32 +1012,54 @@ export default function DoubleEntryAccountingPage() {
                     {statements.trialBalance.isBalanced ? 'Balanced (Dr = Cr)' : 'Unbalanced'}
                   </Badge>
                 </CardHeader>
-                <CardContent className="overflow-x-auto">
-                  <Table>
-                    <TableHeader>
-                      <TableRow>
-                        <TableHead>Code</TableHead>
-                        <TableHead>Account</TableHead>
-                        <TableHead className="text-right">Debit Balance</TableHead>
-                        <TableHead className="text-right">Credit Balance</TableHead>
-                      </TableRow>
-                    </TableHeader>
-                    <TableBody>
-                      {statements.trialBalance.rows.map((r: any) => (
-                        <TableRow key={r.accountId}>
-                          <TableCell className="font-mono">{r.code}</TableCell>
-                          <TableCell>{r.name}</TableCell>
-                          <TableCell className="text-right font-mono">{r.debitBalance > 0 ? fmt(r.debitBalance) : '—'}</TableCell>
-                          <TableCell className="text-right font-mono">{r.creditBalance > 0 ? fmt(r.creditBalance) : '—'}</TableCell>
+                <CardContent>
+                  {/* Desktop Table */}
+                  <div className="hidden md:block overflow-x-auto">
+                    <Table>
+                      <TableHeader>
+                        <TableRow>
+                          <TableHead>Code</TableHead>
+                          <TableHead>Account</TableHead>
+                          <TableHead className="text-right">Debit Balance</TableHead>
+                          <TableHead className="text-right">Credit Balance</TableHead>
                         </TableRow>
-                      ))}
-                      <TableRow className="font-bold bg-muted/40">
-                        <TableCell colSpan={2}>Total</TableCell>
-                        <TableCell className="text-right font-mono">{fmt(statements.trialBalance.totalDebit)}</TableCell>
-                        <TableCell className="text-right font-mono">{fmt(statements.trialBalance.totalCredit)}</TableCell>
-                      </TableRow>
-                    </TableBody>
-                  </Table>
+                      </TableHeader>
+                      <TableBody>
+                        {statements.trialBalance.rows.map((r: any) => (
+                          <TableRow key={r.accountId}>
+                            <TableCell className="font-mono">{r.code}</TableCell>
+                            <TableCell>{r.name}</TableCell>
+                            <TableCell className="text-right font-mono">{r.debitBalance > 0 ? fmt(r.debitBalance) : '—'}</TableCell>
+                            <TableCell className="text-right font-mono">{r.creditBalance > 0 ? fmt(r.creditBalance) : '—'}</TableCell>
+                          </TableRow>
+                        ))}
+                        <TableRow className="font-bold bg-muted/40">
+                          <TableCell colSpan={2}>Total</TableCell>
+                          <TableCell className="text-right font-mono">{fmt(statements.trialBalance.totalDebit)}</TableCell>
+                          <TableCell className="text-right font-mono">{fmt(statements.trialBalance.totalCredit)}</TableCell>
+                        </TableRow>
+                      </TableBody>
+                    </Table>
+                  </div>
+                  {/* Mobile Cards */}
+                  <div className="block md:hidden space-y-2.5">
+                    {statements.trialBalance.rows.map((r: any) => (
+                      <div key={r.accountId} className="p-3 rounded-xl border bg-card space-y-1.5">
+                        <div className="flex items-center justify-between text-sm">
+                          <span className="font-semibold">{r.name}</span>
+                          <span className="font-mono text-xs text-muted-foreground">{r.code}</span>
+                        </div>
+                        <div className="grid grid-cols-2 gap-2 pt-1.5 border-t text-xs font-mono">
+                          <div><span className="text-muted-foreground font-sans">Dr: </span>{r.debitBalance > 0 ? fmt(r.debitBalance) : '—'}</div>
+                          <div className="text-right"><span className="text-muted-foreground font-sans">Cr: </span>{r.creditBalance > 0 ? fmt(r.creditBalance) : '—'}</div>
+                        </div>
+                      </div>
+                    ))}
+                    <div className="p-3 rounded-xl bg-muted font-bold text-xs font-mono flex justify-between">
+                      <span>Total Dr: {fmt(statements.trialBalance.totalDebit)}</span>
+                      <span>Total Cr: {fmt(statements.trialBalance.totalCredit)}</span>
+                    </div>
+                  </div>
                 </CardContent>
               </Card>
 
@@ -1088,7 +1210,7 @@ export default function DoubleEntryAccountingPage() {
               <CardTitle className="text-base flex items-center gap-2">
                 <Landmark className="h-4 w-4 text-primary" /> New Bank Reconciliation
               </CardTitle>
-              <CardDescription>Match your Bank Statement closing balance against your General Ledger book balance.</CardDescription>
+              <CardDescription className="hidden md:block">Match your Bank Statement closing balance against your General Ledger book balance.</CardDescription>
             </CardHeader>
             <CardContent className="space-y-4">
               <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
@@ -1155,44 +1277,71 @@ export default function DoubleEntryAccountingPage() {
             <CardHeader>
               <CardTitle className="text-base">Reconciliation History</CardTitle>
             </CardHeader>
-            <CardContent className="overflow-x-auto">
-              <Table>
-                <TableHeader>
-                  <TableRow>
-                    <TableHead>Code</TableHead>
-                    <TableHead>Account</TableHead>
-                    <TableHead>Statement Date</TableHead>
-                    <TableHead className="text-right">Statement Bal</TableHead>
-                    <TableHead className="text-right">Book Bal</TableHead>
-                    <TableHead className="text-right">Difference</TableHead>
-                    <TableHead>Status</TableHead>
-                  </TableRow>
-                </TableHeader>
-                <TableBody>
-                  {reconciliations.map((rec) => (
-                    <TableRow key={rec._id}>
-                      <TableCell className="font-mono text-xs">{rec.reconciliationCode}</TableCell>
-                      <TableCell>{rec.accountCode} — {rec.accountName}</TableCell>
-                      <TableCell>{new Date(rec.statementDate).toLocaleDateString()}</TableCell>
-                      <TableCell className="text-right font-mono">{fmt(rec.statementClosingBalance)}</TableCell>
-                      <TableCell className="text-right font-mono">{fmt(rec.bookBalance)}</TableCell>
-                      <TableCell className="text-right font-mono">{fmt(rec.difference)}</TableCell>
-                      <TableCell>
-                        <Badge variant={rec.status === 'reconciled' ? 'default' : 'secondary'}>
+            <CardContent>
+              {/* Desktop Table */}
+              <div className="hidden md:block overflow-x-auto">
+                <Table>
+                  <TableHeader>
+                    <TableRow>
+                      <TableHead>Code</TableHead>
+                      <TableHead>Account</TableHead>
+                      <TableHead>Statement Date</TableHead>
+                      <TableHead className="text-right">Statement Bal</TableHead>
+                      <TableHead className="text-right">Book Bal</TableHead>
+                      <TableHead className="text-right">Difference</TableHead>
+                      <TableHead>Status</TableHead>
+                    </TableRow>
+                  </TableHeader>
+                  <TableBody>
+                    {reconciliations.map((rec) => (
+                      <TableRow key={rec._id}>
+                        <TableCell className="font-mono text-xs">{rec.reconciliationCode}</TableCell>
+                        <TableCell>{rec.accountCode} — {rec.accountName}</TableCell>
+                        <TableCell>{new Date(rec.statementDate).toLocaleDateString()}</TableCell>
+                        <TableCell className="text-right font-mono">{fmt(rec.statementClosingBalance)}</TableCell>
+                        <TableCell className="text-right font-mono">{fmt(rec.bookBalance)}</TableCell>
+                        <TableCell className="text-right font-mono">{fmt(rec.difference)}</TableCell>
+                        <TableCell>
+                          <Badge variant={rec.status === 'reconciled' ? 'default' : 'secondary'}>
+                            {rec.status}
+                          </Badge>
+                        </TableCell>
+                      </TableRow>
+                    ))}
+                    {reconciliations.length === 0 && (
+                      <TableRow>
+                        <TableCell colSpan={7} className="text-center text-muted-foreground py-6">
+                          No reconciliations recorded yet.
+                        </TableCell>
+                      </TableRow>
+                    )}
+                  </TableBody>
+                </Table>
+              </div>
+              {/* Mobile Cards */}
+              <div className="block md:hidden space-y-3">
+                {reconciliations.length === 0 ? (
+                  <p className="text-center text-muted-foreground py-6 text-sm">No reconciliations recorded yet.</p>
+                ) : (
+                  reconciliations.map((rec) => (
+                    <div key={rec._id} className="p-3.5 rounded-xl border bg-card space-y-2">
+                      <div className="flex items-center justify-between gap-2">
+                        <span className="font-mono text-xs font-bold text-primary">{rec.reconciliationCode}</span>
+                        <Badge variant={rec.status === 'reconciled' ? 'default' : 'secondary'} className="text-[10px]">
                           {rec.status}
                         </Badge>
-                      </TableCell>
-                    </TableRow>
-                  ))}
-                  {reconciliations.length === 0 && (
-                    <TableRow>
-                      <TableCell colSpan={7} className="text-center text-muted-foreground py-6">
-                        No reconciliations recorded yet.
-                      </TableCell>
-                    </TableRow>
-                  )}
-                </TableBody>
-              </Table>
+                      </div>
+                      <p className="text-sm font-medium">{rec.accountCode} — {rec.accountName}</p>
+                      <p className="text-xs text-muted-foreground">{new Date(rec.statementDate).toLocaleDateString()}</p>
+                      <div className="grid grid-cols-3 gap-2 pt-2 border-t text-xs font-mono">
+                        <div><span className="text-muted-foreground block font-sans">Stmt</span>{fmt(rec.statementClosingBalance)}</div>
+                        <div><span className="text-muted-foreground block font-sans">Book</span>{fmt(rec.bookBalance)}</div>
+                        <div className="text-right"><span className="text-muted-foreground block font-sans">Diff</span><span className="font-bold">{fmt(rec.difference)}</span></div>
+                      </div>
+                    </div>
+                  ))
+                )}
+              </div>
             </CardContent>
           </Card>
         </TabsContent>
@@ -1202,10 +1351,10 @@ export default function DoubleEntryAccountingPage() {
           <Card>
             <CardHeader>
               <CardTitle className="text-base flex items-center gap-2">
-                <Lock className="h-4 w-4 text-primary" /> Financial Year Closing & Lock
+                <Lock className="h-4 w-4 text-primary" /> Financial Year Closing &amp; Lock
               </CardTitle>
-              <CardDescription>
-                Closes all Revenue & Expense accounts into Retained Earnings (3100) and permanently locks the fiscal year from further backdated journal entries.
+              <CardDescription className="hidden md:block">
+                Closes all Revenue &amp; Expense accounts into Retained Earnings (3100) and permanently locks the fiscal year from further backdated journal entries.
               </CardDescription>
             </CardHeader>
             <CardContent className="space-y-4">
@@ -1237,38 +1386,62 @@ export default function DoubleEntryAccountingPage() {
             <CardHeader>
               <CardTitle className="text-base">Closed Financial Years</CardTitle>
             </CardHeader>
-            <CardContent className="overflow-x-auto">
-              <Table>
-                <TableHeader>
-                  <TableRow>
-                    <TableHead>Fiscal Year</TableHead>
-                    <TableHead className="text-right">Total Revenue</TableHead>
-                    <TableHead className="text-right">Total Expense</TableHead>
-                    <TableHead className="text-right">Net Income</TableHead>
-                    <TableHead>Closing Journal</TableHead>
-                    <TableHead>Closed By</TableHead>
-                  </TableRow>
-                </TableHeader>
-                <TableBody>
-                  {closedYears.map((fy) => (
-                    <TableRow key={fy._id}>
-                      <TableCell className="font-bold">FY {fy.fiscalYear}</TableCell>
-                      <TableCell className="text-right font-mono">{fmt(fy.totalRevenue)}</TableCell>
-                      <TableCell className="text-right font-mono">{fmt(fy.totalExpense)}</TableCell>
-                      <TableCell className="text-right font-mono font-semibold">{fmt(fy.netIncome)}</TableCell>
-                      <TableCell className="font-mono text-xs">{fy.closingJournalCode || 'N/A'}</TableCell>
-                      <TableCell className="text-xs text-muted-foreground">{fy.closedByEmail}</TableCell>
-                    </TableRow>
-                  ))}
-                  {closedYears.length === 0 && (
+            <CardContent>
+              {/* Desktop Table */}
+              <div className="hidden md:block overflow-x-auto">
+                <Table>
+                  <TableHeader>
                     <TableRow>
-                      <TableCell colSpan={6} className="text-center text-muted-foreground py-6">
-                        No financial years have been closed yet.
-                      </TableCell>
+                      <TableHead>Fiscal Year</TableHead>
+                      <TableHead className="text-right">Total Revenue</TableHead>
+                      <TableHead className="text-right">Total Expense</TableHead>
+                      <TableHead className="text-right">Net Income</TableHead>
+                      <TableHead>Closing Journal</TableHead>
+                      <TableHead>Closed By</TableHead>
                     </TableRow>
-                  )}
-                </TableBody>
-              </Table>
+                  </TableHeader>
+                  <TableBody>
+                    {closedYears.map((fy) => (
+                      <TableRow key={fy._id}>
+                        <TableCell className="font-bold">FY {fy.fiscalYear}</TableCell>
+                        <TableCell className="text-right font-mono">{fmt(fy.totalRevenue)}</TableCell>
+                        <TableCell className="text-right font-mono">{fmt(fy.totalExpense)}</TableCell>
+                        <TableCell className="text-right font-mono font-semibold">{fmt(fy.netIncome)}</TableCell>
+                        <TableCell className="font-mono text-xs">{fy.closingJournalCode || 'N/A'}</TableCell>
+                        <TableCell className="text-xs text-muted-foreground">{fy.closedByEmail}</TableCell>
+                      </TableRow>
+                    ))}
+                    {closedYears.length === 0 && (
+                      <TableRow>
+                        <TableCell colSpan={6} className="text-center text-muted-foreground py-6">
+                          No financial years have been closed yet.
+                        </TableCell>
+                      </TableRow>
+                    )}
+                  </TableBody>
+                </Table>
+              </div>
+              {/* Mobile Cards */}
+              <div className="block md:hidden space-y-3">
+                {closedYears.length === 0 ? (
+                  <p className="text-center text-muted-foreground py-6 text-sm">No financial years have been closed yet.</p>
+                ) : (
+                  closedYears.map((fy) => (
+                    <div key={fy._id} className="p-3.5 rounded-xl border bg-card space-y-2">
+                      <div className="flex items-center justify-between">
+                        <span className="font-bold text-sm">FY {fy.fiscalYear}</span>
+                        <span className="font-mono text-xs text-muted-foreground">{fy.closingJournalCode || 'N/A'}</span>
+                      </div>
+                      <div className="grid grid-cols-3 gap-2 pt-2 border-t text-xs font-mono">
+                        <div><span className="text-muted-foreground block font-sans">Revenue</span>{fmt(fy.totalRevenue)}</div>
+                        <div><span className="text-muted-foreground block font-sans">Expense</span>{fmt(fy.totalExpense)}</div>
+                        <div className="text-right"><span className="text-muted-foreground block font-sans">Net</span><span className="font-bold text-primary">{fmt(fy.netIncome)}</span></div>
+                      </div>
+                      <p className="text-[11px] text-muted-foreground truncate">Closed by: {fy.closedByEmail}</p>
+                    </div>
+                  ))
+                )}
+              </div>
             </CardContent>
           </Card>
         </TabsContent>
