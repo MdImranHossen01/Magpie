@@ -111,14 +111,14 @@ export default function FooterV2() {
     ? settings.footerNavigation
     : [
       { label: 'Shop All', href: '/shop' },
-      ...(isResellerStore ? [] : [{ label: 'Become Reseller', href: '/reseller-program' }]),
+      { label: 'Request Quotation', href: '/request-quotation' },
       { label: 'New Arrivals', href: '/shop?filter=new' },
       { label: 'Order Tracking', href: '/track-order' },
       { label: 'Contact Support', href: '/contact' }
     ];
   const footerNav = rawFooterNav
     .filter((link: any) => link.label !== 'Contact Support')
-    .filter((link: any) => !(isResellerStore && (link.href === '/reseller-program' || link.label?.toLowerCase().includes('reseller'))));
+    .filter((link: any) => !(link.href === '/reseller-program' || link.label?.toLowerCase().includes('reseller')));
 
   return (
     <footer className="bg-background border-t border-muted text-foreground pt-16 pb-8 px-4 font-jost">

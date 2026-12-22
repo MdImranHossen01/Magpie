@@ -250,22 +250,6 @@ export default function AdminNotificationPopover() {
               </Link>
 
               <Link prefetch={false}
-                href="/admin/resellers"
-                onClick={() => setOpen(false)}
-                className="flex items-center justify-between p-2 rounded-lg bg-card hover:bg-primary/[0.06] border border-border/60 transition-colors"
-              >
-                <span className="flex items-center gap-1.5 font-medium truncate">
-                  <Users className="h-3.5 w-3.5 text-emerald-600 shrink-0" /> Pending Resellers
-                </span>
-                <Badge
-                  variant={queues.pendingResellers > 0 ? 'default' : 'secondary'}
-                  className="text-[10px] h-5 px-1.5 shrink-0"
-                >
-                  {queues.pendingResellers}
-                </Badge>
-              </Link>
-
-              <Link prefetch={false}
                 href="/admin/products"
                 onClick={() => setOpen(false)}
                 className="flex items-center justify-between p-2 rounded-lg bg-card hover:bg-primary/[0.06] border border-border/60 transition-colors"

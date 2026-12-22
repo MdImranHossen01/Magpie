@@ -288,25 +288,6 @@ export default function AdminNotificationsPage() {
           </Card>
         </Link>
 
-        <Link href="/admin/resellers" className="group">
-          <Card className="hover:border-emerald-500/50 hover:shadow-md transition-all">
-            <CardContent className="p-4 sm:p-5">
-              <div className="flex items-center justify-between">
-                <span className="text-xs font-medium text-muted-foreground">Pending Resellers</span>
-                <div className="p-2 rounded-lg bg-emerald-500/10 text-emerald-600">
-                  <Users className="h-4 w-4" />
-                </div>
-              </div>
-              <div className="mt-3 flex items-baseline justify-between">
-                <span className="text-2xl font-black">{queues.pendingResellers}</span>
-                <span className="text-[11px] text-emerald-600 font-semibold group-hover:underline flex items-center gap-0.5">
-                  Verify <ExternalLink className="h-2.5 w-2.5" />
-                </span>
-              </div>
-            </CardContent>
-          </Card>
-        </Link>
-
         <Link href="/admin/products" className="group">
           <Card className="hover:border-amber-500/50 hover:shadow-md transition-all">
             <CardContent className="p-4 sm:p-5">
@@ -347,8 +328,6 @@ export default function AdminNotificationsPage() {
           { key: 'all', label: `All (${notifications.length})` },
           { key: 'unread', label: `Unread (${unreadCount})` },
           { key: 'order', label: 'Orders' },
-          { key: 'payout', label: 'Payouts' },
-          { key: 'reseller', label: 'Resellers' },
           { key: 'product', label: 'Products' },
           { key: 'system', label: 'System' },
         ].map((tab) => (

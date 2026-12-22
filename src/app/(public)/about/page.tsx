@@ -1,41 +1,41 @@
 import { Metadata } from 'next';
 import Link from 'next/link';
-import { 
-  Store, 
-  ShieldCheck, 
-  TrendingUp, 
-  Sparkles, 
-  Truck, 
-  Wallet, 
-  Layers, 
-  ArrowRight, 
-  Cpu, 
-  Globe, 
+import {
+  Gift,
+  ShieldCheck,
+  Sparkles,
+  Truck,
+  Layers,
+  ArrowRight,
+  Award,
   CheckCircle2,
-  Users
+  Building2,
+  Palette,
+  FileText,
+  Clock,
 } from 'lucide-react';
 import connectToDatabase from '@/lib/db';
 import GlobalSettings from '@/models/GlobalSettings';
 import { Button } from '@/components/ui/button';
 
 export const metadata: Metadata = {
-  title: `About Us | ${process.env.NEXT_PUBLIC_STORE_NAME || 'Store'}`,
-  description: 'We are Bangladesh\'s leading B2B + B2C Multi-Vendor Dropshipping Platform & SaaS, empowering resellers and entrepreneurs to launch branded online stores with zero inventory capital.',
+  title: `About Us | ${process.env.NEXT_PUBLIC_STORE_NAME || 'MAGPIE'}`,
+  description:
+    'MAGPIE is a premier Corporate Gift Items & Promotional Merchandising company in Bangladesh, specializing in custom logo branding, executive gift sets, and nationwide B2B bulk supply.',
 };
 
 async function getSettings() {
   try {
     await connectToDatabase();
-    const settings = await GlobalSettings.findOne().lean();
+    const settings = await GlobalSettings.findOne().sort({ updatedAt: -1 }).lean();
     if (!settings) {
       return {
-        brandName: process.env.NEXT_PUBLIC_STORE_NAME || "Store",
-        siteDescription: "Premium B2B + B2C Multi-Vendor Dropshipping Platform & SaaS",
+        brandName: process.env.NEXT_PUBLIC_STORE_NAME || 'MAGPIE',
         contact: {
-          email: process.env.NEXT_PUBLIC_SUPPORT_EMAIL || (process.env.NEXT_PUBLIC_ROOT_DOMAIN ? `support@${process.env.NEXT_PUBLIC_ROOT_DOMAIN}` : ""),
-          phone: "+8801234567890",
-          address: "Dhaka, Bangladesh"
-        }
+          email: process.env.NEXT_PUBLIC_SUPPORT_EMAIL || '',
+          phone: '+880 1234-567890',
+          address: 'Dhaka, Bangladesh',
+        },
       };
     }
     return JSON.parse(JSON.stringify(settings));
@@ -47,7 +47,7 @@ async function getSettings() {
 
 export default async function AboutPage() {
   const settings = await getSettings();
-  const brandName = settings?.brandName || process.env.NEXT_PUBLIC_STORE_NAME || "Store";
+  const brandName = settings?.brandName || process.env.NEXT_PUBLIC_STORE_NAME || 'MAGPIE';
 
   return (
     <div className="flex flex-col min-h-screen bg-background">
@@ -57,74 +57,72 @@ export default async function AboutPage() {
         <div className="container mx-auto px-4 max-w-5xl text-center relative z-10 space-y-6">
           <div className="inline-flex items-center gap-2 bg-primary/10 text-primary border border-primary/20 px-4 py-1.5 rounded-full text-xs font-bold tracking-wide">
             <Sparkles className="h-4 w-4" />
-            Next-Gen E-Commerce & Dropshipping Ecosystem
+            Corporate Gifting &amp; Custom Merchandising Partner
           </div>
-          
+
           <h1 className="text-4xl sm:text-5xl md:text-6xl font-black tracking-tight text-foreground leading-tight">
-            Powering Independent Retailers & <span className="text-primary">Entrepreneurs</span>
+            Elevating Corporate Identity Through <span className="text-primary">Thoughtful Gifting</span>
           </h1>
 
           <p className="text-muted-foreground text-base md:text-lg max-w-3xl mx-auto leading-relaxed">
-            <strong className="text-foreground">{brandName}</strong> is a premier Corporate Gift Items & Merchandising company in Bangladesh. We deliver customized corporate gifts, promotional merchandise, and bulk B2B orders with complete quality assurance and on-time nationwide delivery.
+            <strong className="text-foreground">{brandName}</strong> is a premier Corporate Gift Items &amp; Promotional Merchandising company in Bangladesh. From executive leather diaries, laser-engraved metal pens, and insulated drinkware to bespoke festive hampers — we craft branded merchandise that leaves a lasting impression.
           </p>
 
           <div className="flex flex-wrap gap-4 justify-center pt-2">
             <Button asChild size="lg" className="font-bold rounded-xl shadow-lg hover:shadow-xl">
               <Link href="/request-quotation" className="flex items-center gap-2">
-                <Store className="h-5 w-5" />
+                <FileText className="h-5 w-5" />
                 Request a Quotation
                 <ArrowRight className="h-4 w-4" />
               </Link>
             </Button>
             <Button asChild variant="outline" size="lg" className="rounded-xl">
-              <Link href="/shop">
-                Explore Catalog
-              </Link>
+              <Link href="/shop">Explore Catalog</Link>
             </Button>
           </div>
         </div>
       </section>
 
-      {/* ── 2. Platform Stats ── */}
+      {/* ── 2. Key Highlights ── */}
       <section className="py-12 bg-card/60 backdrop-blur-sm border-b border-border/60">
         <div className="container mx-auto px-4 max-w-5xl">
           <div className="grid grid-cols-2 md:grid-cols-4 gap-6 text-center">
             <div className="p-4 space-y-1">
-              <p className="text-3xl md:text-4xl font-black text-primary">0 ৳</p>
-              <p className="text-xs md:text-sm text-muted-foreground font-semibold">Inventory Capital Required</p>
+              <p className="text-3xl md:text-4xl font-black text-primary">25+</p>
+              <p className="text-xs md:text-sm text-muted-foreground font-semibold">Flexible Bulk MOQ</p>
             </div>
             <div className="p-4 space-y-1">
               <p className="text-3xl md:text-4xl font-black text-primary">64</p>
-              <p className="text-xs md:text-sm text-muted-foreground font-semibold">Districts Courier Coverage</p>
+              <p className="text-xs md:text-sm text-muted-foreground font-semibold">Districts Nationwide Delivery</p>
             </div>
             <div className="p-4 space-y-1">
               <p className="text-3xl md:text-4xl font-black text-primary">100%</p>
-              <p className="text-xs md:text-sm text-muted-foreground font-semibold">Automated Order Routing</p>
+              <p className="text-xs md:text-sm text-muted-foreground font-semibold">Custom Logo Quality Check</p>
             </div>
             <div className="p-4 space-y-1">
-              <p className="text-3xl md:text-4xl font-black text-primary">24/7</p>
-              <p className="text-xs md:text-sm text-muted-foreground font-semibold">Instant Wallet Settlement</p>
+              <p className="text-3xl md:text-4xl font-black text-primary">72h</p>
+              <p className="text-xs md:text-sm text-muted-foreground font-semibold">Express Turnaround Available</p>
             </div>
           </div>
         </div>
       </section>
 
-      {/* ── 3. Mission & Vision ── */}
+      {/* ── 3. Mission, Vision & Workflow ── */}
       <section className="py-16 md:py-24">
         <div className="container mx-auto px-4 max-w-6xl">
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-12 items-center">
             <div className="space-y-6">
               <div className="inline-flex items-center gap-2 bg-primary/10 text-primary px-3 py-1 rounded-full text-xs font-bold">
-                <TrendingUp className="h-3.5 w-3.5" />
-                Our Vision & Mission
+                <Building2 className="h-3.5 w-3.5" />
+                Who We Are
               </div>
 
               <h2 className="text-3xl md:text-4xl font-black tracking-tight text-foreground leading-tight">
-                Democratizing E-Commerce for Every Dreamer
+                Your End-to-End B2B Corporate Gifting Studio
               </h2>
 
               <p className="text-muted-foreground text-sm md:text-base leading-relaxed">
-                Traditional retail requires massive upfront capital for inventory stocking, warehouse rent, packaging, and delivery partnerships. {brandName} eliminates these barriers by providing a complete end-to-end dropshipping engine.
+                Whether you are welcoming new employees, appreciating loyal clients, hosting an annual conference, or celebrating corporate milestones, {brandName} handles every stage — product sourcing, custom branding, luxury packaging, quality inspection, and pan-Bangladesh delivery.
               </p>
 
               <div className="space-y-4 pt-2">
@@ -133,7 +131,7 @@ export default async function AboutPage() {
                     <CheckCircle2 className="h-5 w-5 text-primary" /> Our Mission
                   </h4>
                   <p className="text-xs sm:text-sm text-muted-foreground leading-relaxed pl-7">
-                    To connect verified suppliers and manufacturers with ambitious digital retailers, providing cutting-edge multi-tenant storefront technology and automated logistics to build successful e-commerce businesses.
+                    To empower businesses and institutions across Bangladesh with high-quality, thoughtfully customized corporate gifts and promotional merchandise delivered with transparent pricing and dependable timelines.
                   </p>
                 </div>
 
@@ -142,37 +140,49 @@ export default async function AboutPage() {
                     <CheckCircle2 className="h-5 w-5 text-primary" /> Our Vision
                   </h4>
                   <p className="text-xs sm:text-sm text-muted-foreground leading-relaxed pl-7">
-                    To become the premier B2B + B2C dropshipping SaaS platform in South Asia, fostering a vibrant ecosystem of self-reliant entrepreneurs and reliable consumer shopping.
+                    To be Bangladesh&apos;s most trusted corporate merchandising partner, setting the benchmark for craftsmanship, design precision, and seamless B2B procurement.
                   </p>
                 </div>
               </div>
             </div>
 
-            {/* Visual Feature Card */}
+            {/* Process Card */}
             <div className="relative rounded-3xl overflow-hidden bg-gradient-to-br from-card via-background to-primary/10 p-8 border border-border/80 shadow-xl space-y-6">
               <div className="h-12 w-12 rounded-2xl bg-primary/10 text-primary flex items-center justify-center font-bold">
-                <Cpu className="h-6 w-6" />
+                <Gift className="h-6 w-6" />
               </div>
-              <h3 className="text-2xl font-black text-foreground">How It Works</h3>
+              <h3 className="text-2xl font-black text-foreground">How Corporate Ordering Works</h3>
               <p className="text-sm text-muted-foreground leading-relaxed">
-                Our platform operates on a reverse order pipeline:
+                A transparent, 4-step B2B procurement workflow built for corporate teams:
               </p>
-              <div className="space-y-3 font-mono text-xs text-foreground/90">
-                <div className="p-3 bg-muted/40 rounded-xl border border-border/60 flex items-center gap-3">
-                  <span className="h-6 w-6 rounded-full bg-primary text-primary-foreground font-bold flex items-center justify-center text-[11px] shrink-0">1</span>
-                  <span><strong>Storefront:</strong> Reseller showcases products under their brand & pricing.</span>
+              <div className="space-y-3 text-sm text-foreground/90">
+                <div className="flex items-start gap-3 p-3 rounded-xl bg-background/80 border border-border/60">
+                  <span className="h-6 w-6 rounded-full bg-primary text-primary-foreground text-xs font-bold flex items-center justify-center shrink-0">1</span>
+                  <div>
+                    <p className="font-bold">Browse &amp; Request Quotation</p>
+                    <p className="text-xs text-muted-foreground">Select items, quantities, and branding preferences to receive a formal PDF quotation.</p>
+                  </div>
                 </div>
-                <div className="p-3 bg-muted/40 rounded-xl border border-border/60 flex items-center gap-3">
-                  <span className="h-6 w-6 rounded-full bg-primary text-primary-foreground font-bold flex items-center justify-center text-[11px] shrink-0">2</span>
-                  <span><strong>Mother Hub:</strong> Orders sync automatically to the central warehouse.</span>
+                <div className="flex items-start gap-3 p-3 rounded-xl bg-background/80 border border-border/60">
+                  <span className="h-6 w-6 rounded-full bg-primary text-primary-foreground text-xs font-bold flex items-center justify-center shrink-0">2</span>
+                  <div>
+                    <p className="font-bold">Digital Mockup &amp; Sample Approval</p>
+                    <p className="text-xs text-muted-foreground">Review logo placement, engraving/embossing mockups, and physical samples before production.</p>
+                  </div>
                 </div>
-                <div className="p-3 bg-muted/40 rounded-xl border border-border/60 flex items-center gap-3">
-                  <span className="h-6 w-6 rounded-full bg-primary text-primary-foreground font-bold flex items-center justify-center text-[11px] shrink-0">3</span>
-                  <span><strong>Courier API:</strong> Packaged & dispatched with reseller branding.</span>
+                <div className="flex items-start gap-3 p-3 rounded-xl bg-background/80 border border-border/60">
+                  <span className="h-6 w-6 rounded-full bg-primary text-primary-foreground text-xs font-bold flex items-center justify-center shrink-0">3</span>
+                  <div>
+                    <p className="font-bold">Precision Branding &amp; QC</p>
+                    <p className="text-xs text-muted-foreground">Laser engraving, UV printing, foil embossing, and multi-point quality inspection.</p>
+                  </div>
                 </div>
-                <div className="p-3 bg-muted/40 rounded-xl border border-border/60 flex items-center gap-3">
-                  <span className="h-6 w-6 rounded-full bg-primary text-primary-foreground font-bold flex items-center justify-center text-[11px] shrink-0">4</span>
-                  <span><strong>Settlement:</strong> Delivered orders credit profit instantly to wallet.</span>
+                <div className="flex items-start gap-3 p-3 rounded-xl bg-background/80 border border-border/60">
+                  <span className="h-6 w-6 rounded-full bg-primary text-primary-foreground text-xs font-bold flex items-center justify-center shrink-0">4</span>
+                  <div>
+                    <p className="font-bold">On-Time Delivery &amp; VAT Documentation</p>
+                    <p className="text-xs text-muted-foreground">Scheduled delivery with official Invoice, Delivery Challan, and Money Receipt.</p>
+                  </div>
                 </div>
               </div>
             </div>
@@ -180,64 +190,88 @@ export default async function AboutPage() {
         </div>
       </section>
 
-      {/* ── 4. Core Pillars ── */}
+      {/* ── 4. Core Capabilities ── */}
       <section className="py-16 md:py-24 bg-card/40 border-y border-border/60">
-        <div className="container mx-auto px-4 max-w-6xl">
-          <div className="text-center max-w-2xl mx-auto mb-16 space-y-3">
-            <h2 className="text-3xl md:text-4xl font-black text-foreground">
-              Core Platform <span className="text-primary">Architecture</span>
+        <div className="container mx-auto px-4 max-w-6xl space-y-12">
+          <div className="text-center max-w-2xl mx-auto space-y-3">
+            <h2 className="text-3xl md:text-4xl font-black tracking-tight text-foreground">
+              Why Leading Organizations Choose <span className="text-primary">{brandName}</span>
             </h2>
-            <p className="text-muted-foreground text-sm sm:text-base">
-              Engineered with enterprise-grade modularity and performance in mind
+            <p className="text-sm md:text-base text-muted-foreground">
+              Crafted for corporate procurement teams, HR departments, and brand managers.
             </p>
           </div>
 
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-8">
-            <div className="bg-card p-8 rounded-2xl border border-border hover:border-primary/40 transition-all shadow-sm space-y-4">
-              <div className="h-12 w-12 rounded-xl bg-primary/10 text-primary flex items-center justify-center">
-                <Globe className="h-6 w-6" />
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
+            {[
+              {
+                icon: Palette,
+                title: 'In-House Logo Customization',
+                desc: 'Laser engraving, UV printing, screen printing, embroidery, and blind/foil embossing tailored to your exact brand guidelines.',
+              },
+              {
+                icon: Layers,
+                title: 'Curated Gift Box Packaging',
+                desc: 'Magnetic-flap executive boxes, foam-cut inserts, custom sleeves, and personalized greeting cards.',
+              },
+              {
+                icon: ShieldCheck,
+                title: 'Strict Quality Assurance',
+                desc: 'Every batch undergoes thorough inspection for finish, print durability, and packaging integrity prior to dispatch.',
+              },
+              {
+                icon: FileText,
+                title: 'Corporate Invoicing & Compliance',
+                desc: 'Formal PDF quotations, VAT/Mushak invoices, delivery challans, and money receipts for smooth corporate accounting.',
+              },
+              {
+                icon: Truck,
+                title: 'Nationwide & Multi-Branch Delivery',
+                desc: 'Reliable bulk delivery across Dhaka and all 64 districts, including multi-office drop-offs.',
+              },
+              {
+                icon: Clock,
+                title: 'Dedicated Account Support',
+                desc: 'Fast response times, order milestone tracking, and express turnaround options for urgent corporate events.',
+              },
+            ].map((item, idx) => (
+              <div
+                key={idx}
+                className="p-6 rounded-2xl bg-card border border-border/70 hover:border-primary/40 transition-colors space-y-3"
+              >
+                <div className="h-11 w-11 rounded-xl bg-primary/10 text-primary flex items-center justify-center">
+                  <item.icon className="h-5 w-5" />
+                </div>
+                <h3 className="font-bold text-lg text-foreground">{item.title}</h3>
+                <p className="text-sm text-muted-foreground leading-relaxed">{item.desc}</p>
               </div>
-              <h3 className="text-xl font-bold text-foreground">Multi-Tenant SaaS</h3>
-              <p className="text-muted-foreground text-xs sm:text-sm leading-relaxed">
-                Dynamic subdomain generation and custom domain mapping (CNAME) with isolated tenant data scoping in MongoDB.
-              </p>
-            </div>
-
-            <div className="bg-card p-8 rounded-2xl border border-border hover:border-primary/40 transition-all shadow-sm space-y-4">
-              <div className="h-12 w-12 rounded-xl bg-primary/10 text-primary flex items-center justify-center">
-                <Layers className="h-6 w-6" />
-              </div>
-              <h3 className="text-xl font-bold text-foreground">Real-Time Inventory Sync</h3>
-              <p className="text-muted-foreground text-xs sm:text-sm leading-relaxed">
-                Master product catalog with instant multi-store stock, pricing, image, and category synchronization.
-              </p>
-            </div>
-
-            <div className="bg-card p-8 rounded-2xl border border-border hover:border-primary/40 transition-all shadow-sm space-y-4">
-              <div className="h-12 w-12 rounded-xl bg-primary/10 text-primary flex items-center justify-center">
-                <Truck className="h-6 w-6" />
-              </div>
-              <h3 className="text-xl font-bold text-foreground">Integrated Logistics</h3>
-              <p className="text-muted-foreground text-xs sm:text-sm leading-relaxed">
-                Direct integration with leading national couriers (Steadfast, Pathao, RedX) for automated booking and live parcel tracking.
-              </p>
-            </div>
+            ))}
           </div>
         </div>
       </section>
 
-      {/* ── 5. Developer & Technology Section ── */}
-      <section className="py-16 bg-gradient-to-b from-card to-background border-b border-border/60 relative overflow-hidden">
-        <div className="container mx-auto px-4 max-w-3xl text-center space-y-6 relative z-10">
-          <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-primary/10 text-primary text-[10px] font-bold tracking-widest uppercase">
-            <span>Engineering & Development</span>
+      {/* ── 5. CTA Section ── */}
+      <section className="py-16 md:py-24">
+        <div className="container mx-auto px-4 max-w-4xl text-center space-y-6">
+          <div className="inline-flex items-center gap-2 text-primary font-bold text-xs uppercase tracking-widest">
+            <Award className="h-4 w-4" /> Ready to Elevate Your Brand?
           </div>
-          <h3 className="text-2xl md:text-3xl font-black tracking-tight text-foreground">
-            Crafted with Modern Next.js Architecture
-          </h3>
-          <p className="text-sm md:text-base text-muted-foreground leading-relaxed">
-            {brandName} is powered by a high-performance technology stack utilizing Next.js App Router, Tailwind CSS design system, MongoDB, and Redis caching. Designed for lightning-fast speeds, dynamic themes, and enterprise scalability by <a href="https://www.jiapixel.com" target="_blank" rel="noopener" className="text-primary font-semibold hover:underline">Jia Pixel</a>.
+          <h2 className="text-3xl md:text-4xl font-black tracking-tight text-foreground">
+            Let&apos;s Craft Your Next Corporate Gift Collection
+          </h2>
+          <p className="text-muted-foreground max-w-2xl mx-auto text-sm md:text-base">
+            Share your requirements, budget, and quantity — our team will prepare a tailored catalog proposal and formal quotation for your organization.
           </p>
+          <div className="flex flex-wrap justify-center gap-4 pt-2">
+            <Button asChild size="lg" className="rounded-xl font-bold">
+              <Link href="/request-quotation">
+                Request a Quotation <ArrowRight className="ml-2 h-4 w-4" />
+              </Link>
+            </Button>
+            <Button asChild variant="outline" size="lg" className="rounded-xl">
+              <Link href="/contact">Contact Our Team</Link>
+            </Button>
+          </div>
         </div>
       </section>
     </div>

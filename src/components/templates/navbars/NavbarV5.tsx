@@ -117,10 +117,10 @@ export default function NavbarV5() {
   const rawNavLinks = [
     { label: 'Discovery', href: '/shop' },
     { label: 'Atelier', href: '/categories' },
-    ...(isResellerStore ? [] : [{ label: 'Become Reseller', href: '/reseller-program' }]),
+    { label: 'Request Quote', href: '/request-quotation' },
     { label: 'Journal', href: '/blog' }
   ];
-  const NAV_LINKS = rawNavLinks.filter((i) => !(isResellerStore && i.href === '/reseller-program'));
+  const NAV_LINKS = rawNavLinks;
 
   return (
     <>

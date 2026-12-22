@@ -47,7 +47,7 @@ import { MobileMenu } from '@/components/layout/MobileMenu';
 const navItems = [
   { href: '/', label: 'Home' },
   { href: '/shop', label: 'Shop' },
-  { href: '/reseller-program', label: 'Become Reseller' },
+  { href: '/request-quotation', label: 'Request Quote' },
   { href: '/blog', label: 'Blogs' },
   { href: '/contact', label: 'Contact' },
 ];
