@@ -1,4 +1,5 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
+import { cache } from 'react';
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
@@ -21,7 +22,17 @@ import {
 
 export const revalidate = 31536000;
 
-async function findPortfolioItem(rawSlug: string) {
+export async function generateStaticParams() {
+  try {
+    await dbConnect();
+    const docs = await PortfolioItem.find({ isActive: true }).select('slug').limit(100).lean();
+    return docs.filter((d: any) => d.slug).map((d: any) => ({ slug: String(d.slug) }));
+  } catch {
+    return [];
+  }
+}
+
+const findPortfolioItem = cache(async (rawSlug: string) => {
   await dbConnect();
   const decoded = decodeURIComponent(rawSlug);
   const orConditions: any[] = [{ slug: decoded }, { slug: rawSlug }];
@@ -29,7 +40,7 @@ async function findPortfolioItem(rawSlug: string) {
     orConditions.push({ _id: decoded });
   }
   return PortfolioItem.findOne({ isActive: true, $or: orConditions }).lean();
-}
+});
 
 export async function generateMetadata({
   params,

@@ -4,7 +4,6 @@
 import Link from 'next/link';
 import { Cpu, ShieldCheck, Zap, MoveRight, Mail, Phone, MapPin, Circle } from 'lucide-react';
 import { Button } from '@/components/ui/button';
-import DeveloperLogo from '@/components/ui/developerlogo';
 import { useSettings } from '@/components/SettingsProvider';
 import { formatBrandText } from '@/components/ui/logo';
 import * as SocialIcons from '@/components/ui/social-icons';
@@ -127,7 +126,6 @@ export default function FooterV3() {
                   <Link href="#" className="hover:text-primary transition-colors">DE_PRIVACY</Link>
                   <Link href="#" className="hover:text-primary transition-colors">DE_TERMS</Link>
                </div>
-               <DeveloperLogo className="opacity-40 grayscale hover:grayscale-0 hover:opacity-100 invert scale-75 md:scale-90" />
             </div>
          </div>
       </footer>

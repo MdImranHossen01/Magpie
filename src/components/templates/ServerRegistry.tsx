@@ -24,6 +24,7 @@ const ProductDetailsV2 = dynamic(() => import('./product-details/ProductDetailsV
 const ProductDetailsV3 = dynamic(() => import('./product-details/ProductDetailsV3'));
 const ProductDetailsV4 = dynamic(() => import('./product-details/ProductDetailsV4'));
 const ProductDetailsV5 = dynamic(() => import('./product-details/ProductDetailsV5'));
+const ProductDetailsV6 = dynamic(() => import('./product-details/ProductDetailsV6'));
 
 export const ProductDetailsSelector = ({ style, product }: { style: string, product: any }) => {
   switch (style) {
@@ -32,6 +33,7 @@ export const ProductDetailsSelector = ({ style, product }: { style: string, prod
     case 'v3': return <ProductDetailsV3 product={product} />;
     case 'v4': return <ProductDetailsV4 product={product} />;
     case 'v5': return <ProductDetailsV5 product={product} />;
+    case 'v6': return <ProductDetailsV6 product={product} />;
     default: return <ProductDetailsV1 product={product} />;
   }
 };

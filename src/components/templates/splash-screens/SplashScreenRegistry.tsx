@@ -8,6 +8,7 @@ import SplashScreenV4 from "./SplashScreenV4";
 import SplashScreenV5 from "./SplashScreenV5";
 import SplashScreenV6 from "./SplashScreenV6";
 import SplashScreenV7 from "./SplashScreenV7";
+import SplashScreenV8 from "./SplashScreenV8";
 
 export interface SplashScreenProps {
   logoUrl?: string;
@@ -22,6 +23,7 @@ export const SPLASH_SCREEN_VERSIONS = [
   { id: "v5", label: "Version V5 (Eclipse Expand)" },
   { id: "v6", label: "Version V6 (Bouncing Dots)" },
   { id: "v7", label: "Version V7 (Gooey Ball)" },
+  { id: "v8", label: "Version V8 (Flipping Petals)" },
 ] as const;
 
 export type SplashScreenVersion = (typeof SPLASH_SCREEN_VERSIONS)[number]["id"];
@@ -34,6 +36,7 @@ export const SPLASH_SCREEN_REGISTRY: Record<string, ComponentType<SplashScreenPr
   v5: SplashScreenV5,
   v6: SplashScreenV6,
   v7: SplashScreenV7,
+  v8: SplashScreenV8,
 };
 
 export function getSplashScreenComponent(version?: string): ComponentType<SplashScreenProps> {

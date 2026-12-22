@@ -169,7 +169,7 @@ export function ProductActionMenu({ product, className }: ProductActionMenuProps
   return (
     <>
       <div
-        className={cn('z-30', className)}
+        className={cn('absolute bottom-2.5 right-2.5 z-30', className)}
         onClick={(e) => {
           e.preventDefault();
           e.stopPropagation();

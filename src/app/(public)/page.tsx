@@ -77,10 +77,9 @@ export async function generateMetadata(): Promise<Metadata> {
 export default async function Home() {
   // Only fetch above-the-fold critical data upfront.
   // All other sections stream in independently via Suspense.
-  const [banners, settings, categories, portfolioItems] = await Promise.all([
+  const [banners, settings, portfolioItems] = await Promise.all([
     getCachedBanners(),
     getCachedSettings(),
-    getCachedCategories(),
     getCachedPortfolioItems(5),
   ]);
 
@@ -93,6 +92,7 @@ export default async function Home() {
 
   const orgSchema = settings ? await generateOrganizationSchema(settings) : null;
   const isLayoutV3 = ui.layout === 'v3';
+  const categories = isLayoutV3 ? await getCachedCategories() : [];
 
   return (
     <div className="relative flex flex-col min-h-screen">

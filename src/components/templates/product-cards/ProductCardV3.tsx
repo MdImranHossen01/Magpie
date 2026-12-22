@@ -261,8 +261,11 @@ export default function ProductCardV3({ product: initialProduct, isFlashSale }: 
           </TooltipProvider>
         </div>
 
-        {/* Admin & Reseller Action Menu */}
-        <ProductActionMenu product={product} />
+        {/* Admin Action Menu */}
+        <ProductActionMenu
+          product={product}
+          className="absolute bottom-2.5 right-2.5 md:group-hover:right-12 transition-all duration-300 z-30"
+        />
       </div>
 
       {/* Content Section */}

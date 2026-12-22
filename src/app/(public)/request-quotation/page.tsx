@@ -50,11 +50,12 @@ function RequestQuotationContent() {
   const [tracking, setTracking] = useState(false);
   const [trackedQuote, setTrackedQuote] = useState<any>(null);
 
-  // Live product auto-suggestion state
+  // Live product auto-suggestion state (with client-side query cache to avoid duplicate API calls)
   const [activeRowIdx, setActiveRowIdx] = useState<number | null>(null);
   const [suggestions, setSuggestions] = useState<any[]>([]);
   const [loadingSuggestions, setLoadingSuggestions] = useState(false);
   const searchAbortRef = useRef<AbortController | null>(null);
+  const suggestionCacheRef = useRef<Map<string, any[]>>(new Map());
 
   const activeQuery =
     activeRowIdx !== null ? (form.items[activeRowIdx]?.productName || '').trim() : '';
@@ -62,6 +63,14 @@ function RequestQuotationContent() {
   useEffect(() => {
     if (activeRowIdx === null) {
       setSuggestions([]);
+      return;
+    }
+
+    const cacheKey = activeQuery.toLowerCase();
+    const cached = suggestionCacheRef.current.get(cacheKey);
+    if (cached) {
+      setSuggestions(cached);
+      setLoadingSuggestions(false);
       return;
     }
 
@@ -78,13 +87,15 @@ function RequestQuotationContent() {
         });
         if (!res.ok) return;
         const data = await res.json();
-        setSuggestions(Array.isArray(data.products) ? data.products : []);
+        const list = Array.isArray(data.products) ? data.products : [];
+        suggestionCacheRef.current.set(cacheKey, list);
+        setSuggestions(list);
       } catch (err: any) {
         if (err?.name !== 'AbortError') setSuggestions([]);
       } finally {
         setLoadingSuggestions(false);
       }
-    }, 220);
+    }, 250);
 
     return () => clearTimeout(timer);
   }, [activeRowIdx, activeQuery]);
