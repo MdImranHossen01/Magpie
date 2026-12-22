@@ -26,14 +26,8 @@ export async function GET(
       .populate('user', 'name email image')
       .populate({
         path: 'items.product',
-        select: 'name price images slug uploadedBy',
-        populate: {
-          path: 'uploadedBy',
-          select: 'storeName subdomain customDomain pickupAddress contact',
-        },
-      })
-      .populate('resellerId', 'storeName subdomain customDomain pickupAddress contact')
-      .populate('storefrontResellerId', 'storeName subdomain customDomain pickupAddress contact');
+        select: 'name price images slug',
+      });
 
     if (!order) {
       return NextResponse.json({ message: 'Order not found' }, { status: 404 });

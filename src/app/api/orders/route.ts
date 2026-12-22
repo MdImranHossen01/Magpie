@@ -926,15 +926,9 @@ export async function GET(req: NextRequest) {
 
     const orders = await ordersQuery
       .populate('user', 'name email')
-      .populate('resellerId', 'storeName subdomain customDomain')
-      .populate('storefrontResellerId', 'storeName subdomain customDomain')
       .populate({
         path: 'items.product',
-        select: 'name slug isMotherProduct uploadedBy',
-        populate: {
-          path: 'uploadedBy',
-          select: 'storeName subdomain customDomain',
-        },
+        select: 'name slug isMotherProduct',
       });
 
     let processedOrders = orders;

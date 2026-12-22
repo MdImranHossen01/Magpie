@@ -90,7 +90,6 @@ export const getCachedProducts = (query = {}, limit = 10, sort: any = { createdA
         .select('-embedding -description -batches -variants.batches -attributes')
         .populate('categories', 'name slug parentCategory isActive')
         .populate('brand', 'name slug image isActive')
-        .populate('uploadedBy', 'storeName subdomain')
         .sort(sort as any)
         .limit(limit)
         .lean();
@@ -120,7 +119,6 @@ export const getCachedProductBySlug = (slug: string) => {
         .select('-embedding')
         .populate('categories')
         .populate('brand')
-        .populate('uploadedBy', 'storeName subdomain')
         .lean();
       return serialize(sanitizeProductPrices(product));
     },

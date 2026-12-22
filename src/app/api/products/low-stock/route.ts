@@ -25,7 +25,6 @@ export async function GET(req: NextRequest) {
         { 'variants.stock': { $lt: 5 } }
       ]
     })
-      .populate('uploadedBy', 'storeName subdomain')
       .lean();
 
     const lowStockItems: any[] = [];

@@ -82,8 +82,7 @@ export async function GET(req: NextRequest) {
       .sort({ createdAt: -1 })
       .skip((page - 1) * limit)
       .limit(limit)
-      .populate('user', 'name email')
-      .populate('resellerId', 'storeName subdomain customDomain');
+      .populate('user', 'name email');
 
     return NextResponse.json({
       carts,
