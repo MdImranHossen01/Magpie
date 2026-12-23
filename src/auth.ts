@@ -1,16 +1,30 @@
 import NextAuth from 'next-auth';
 import CredentialsProvider from 'next-auth/providers/credentials';
+import GoogleProvider from 'next-auth/providers/google';
 import connectToDatabase from './lib/db';
 import User from './models/User';
 import bcrypt from 'bcryptjs';
 import { normalizePhoneNumber } from './lib/utils';
+import { getGoogleAuthCredentials } from './lib/googleAuthConfig';
 
 import authConfig from './auth.config';
 
-export const { handlers, signIn, signOut, auth } = NextAuth({
+export const { handlers, signIn, signOut, auth } = NextAuth(async () => {
+  const googleCreds = await getGoogleAuthCredentials();
+
+  return {
   ...authConfig,
   providers: [
     ...authConfig.providers,
+    ...(googleCreds.enabled
+      ? [
+          GoogleProvider({
+            clientId: googleCreds.clientId,
+            clientSecret: googleCreds.clientSecret,
+            allowDangerousEmailAccountLinking: true,
+          }),
+        ]
+      : []),
     CredentialsProvider({
       name: 'Credentials',
       credentials: {
@@ -163,5 +177,40 @@ export const { handlers, signIn, signOut, auth } = NextAuth({
       
       return token;
     },
+    async signIn({ user, account }) {
+      if (account?.provider === 'google') {
+        if (!user.email) return false;
+        try {
+          await connectToDatabase();
+          const cleanEmail = user.email.toLowerCase();
+          const isSuperAdmin = cleanEmail === 'imranshuvo101@gmail.com';
+          const savedUser = await User.findOneAndUpdate(
+            { email: cleanEmail },
+            {
+              $set: {
+                name: user.name || 'User',
+                image: user.image || '',
+                ...(isSuperAdmin ? { role: 'super_admin' } : {}),
+              },
+              $setOnInsert: {
+                email: cleanEmail,
+                role: isSuperAdmin ? 'super_admin' : 'user',
+              },
+            },
+            { upsert: true, new: true }
+          );
+          if (savedUser) {
+            user.id = savedUser._id.toString();
+            (user as any).role = isSuperAdmin ? 'super_admin' : savedUser.role;
+          }
+          return true;
+        } catch (error) {
+          console.error('Error in Google signIn:', error);
+          return false;
+        }
+      }
+      return true;
+    },
   },
+  };
 });

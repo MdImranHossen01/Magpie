@@ -33,6 +33,7 @@ import { cn } from "@/lib/utils";
 import { Logo } from '@/components/ui/logo';
 import { useSettings } from '@/components/SettingsProvider';
 import { AuthV2Shell } from '@/components/templates/auth/AuthV2Shell';
+import { GoogleSignInButton } from '@/components/auth/GoogleSignInButton';
 
 const loginSchema = z.object({
   email: z.string().min(1, { message: 'Email or Mobile Number is required' }),
@@ -191,6 +192,12 @@ export default function LoginPage() {
           </form>
         </Form>
 
+        <GoogleSignInButton
+          variant="glass"
+          disabled={isLoading}
+          callbackUrl={searchParams.get('callbackUrl') || searchParams.get('redirect') || '/'}
+        />
+
         <div className="text-center text-xs text-white/70 mt-5">
           Don&apos;t have an account?{' '}
           <Link href="/register" className="font-bold text-white hover:underline underline-offset-4">
@@ -306,6 +313,11 @@ export default function LoginPage() {
                   </Button>
                 </form>
               </Form>
+              <GoogleSignInButton
+                variant="default"
+                disabled={isLoading}
+                callbackUrl={searchParams.get('callbackUrl') || searchParams.get('redirect') || '/'}
+              />
             </div>
 
 

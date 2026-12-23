@@ -92,6 +92,10 @@ export interface IGlobalSettings extends Document {
     geminiApiKey?: string;
     openRouterApiKey?: string;
   };
+  googleAuthConfig?: {
+    clientId?: string;
+    clientSecret?: string;
+  };
   uiTemplates?: {
     layout?: string;
     navbar?: string;
@@ -258,6 +262,10 @@ const GlobalSettingsSchema: Schema<IGlobalSettings> = new Schema(
         turnstileSecretKey: '',
         enableCaptchaOnQuotation: false,
       },
+    },
+    googleAuthConfig: {
+      clientId: { type: String, default: '' },
+      clientSecret: { type: String, default: '' },
     },
     footerNavigation: [
       {

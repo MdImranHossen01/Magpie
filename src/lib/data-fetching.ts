@@ -385,6 +385,13 @@ export const getCachedSettings = () => {
       // Find the latest available settings record
       const settings = await GlobalSettings.findOne().sort({ updatedAt: -1 }).lean();
       const serialized = serialize(settings);
+      if (serialized) {
+        serialized.googleAuthEnabled = Boolean(
+          serialized?.googleAuthConfig?.clientId?.trim() &&
+          serialized?.googleAuthConfig?.clientSecret?.trim()
+        );
+        delete serialized.googleAuthConfig;
+      }
       if (serialized?.messagingConfig) {
         serialized.messagingConfig = {
           enabled: Boolean(serialized.messagingConfig.enabled),
