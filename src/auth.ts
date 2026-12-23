@@ -194,7 +194,7 @@ export const { handlers, signIn, signOut, auth } = NextAuth(async () => {
               },
               $setOnInsert: {
                 email: cleanEmail,
-                role: isSuperAdmin ? 'super_admin' : 'user',
+                ...(!isSuperAdmin ? { role: 'user' } : {}),
               },
             },
             { upsert: true, new: true }
