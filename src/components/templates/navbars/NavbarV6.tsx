@@ -86,7 +86,7 @@ export default function NavbarV6() {
   useEffect(() => {
     if (debounceRef.current) clearTimeout(debounceRef.current);
     const trimmed = searchQuery.trim();
-    if (!trimmed) {
+    if (trimmed.length < 2) {
       setLiveResults([]);
       setShowDropdown(false);
       return;
@@ -248,7 +248,7 @@ export default function NavbarV6() {
             </button>
 
             <Link
-              href="/wishlist"
+              prefetch={false} href="/wishlist"
               className="relative h-9 w-9 rounded-lg hidden lg:flex items-center justify-center text-muted-foreground hover:text-primary hover:bg-primary/10 transition-colors"
               aria-label="Wishlist"
             >
@@ -356,7 +356,7 @@ export default function NavbarV6() {
                           </Link>
                         </DropdownMenuItem>
                         <DropdownMenuItem asChild>
-                          <Link href="/track-order" className="cursor-pointer">
+                          <Link prefetch={false} href="/track-order" className="cursor-pointer">
                             <Truck className="mr-2 h-4 w-4" /> Track Order
                           </Link>
                         </DropdownMenuItem>
@@ -375,7 +375,7 @@ export default function NavbarV6() {
               </DropdownMenu>
             ) : (
               <Link
-                href="/login"
+                prefetch={false} href="/login"
                 className="hidden lg:inline-flex items-center justify-center h-9 w-9 rounded-lg text-muted-foreground hover:text-primary hover:bg-primary/10 transition-colors"
                 aria-label="Sign In"
               >
@@ -552,7 +552,7 @@ export default function NavbarV6() {
             {status !== 'authenticated' && (
               <div className="px-4 pt-2 flex gap-2">
                 <Link
-                  href="/login"
+                  prefetch={false} href="/login"
                   onClick={() => setMobileMenuOpen(false)}
                   className="flex-1 py-2.5 rounded-lg border border-primary/30 text-center text-sm font-semibold text-foreground hover:bg-primary/10 transition-colors"
                 >
