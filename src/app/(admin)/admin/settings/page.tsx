@@ -26,10 +26,10 @@ import { PasswordChangeForm } from '@/components/user/PasswordChangeForm';
 const settingsSchema = z.object({
   brandName: z.string().min(2, 'Brand Name is required'),
   contact: z.object({
-    email: z.string().email('Invalid email'),
-    phone: z.string().min(10, 'Invalid phone number'),
-    address: z.string().min(5, 'Address is required'),
-  }),
+    email: z.string().email('Invalid email').or(z.literal('')).default(''),
+    phone: z.string().default(''),
+    address: z.string().default(''),
+  }).default({ email: '', phone: '', address: '' }),
   socialLinks: z.object({
     facebook: z.string().nullish().transform(v => v ?? ''),
     twitter: z.string().nullish().transform(v => v ?? ''),
@@ -38,6 +38,14 @@ const settingsSchema = z.object({
     linkedin: z.string().nullish().transform(v => v ?? ''),
     tiktok: z.string().nullish().transform(v => v ?? ''),
     whatsapp: z.string().nullish().transform(v => v ?? ''),
+  }).default({
+    facebook: '',
+    twitter: '',
+    instagram: '',
+    youtube: '',
+    linkedin: '',
+    tiktok: '',
+    whatsapp: '',
   }),
   marqueeText: z.string().nullish().transform(val => val ?? ''),
   platformCommissionRate: z.number().min(0, 'Commission cannot be negative').max(100, 'Cannot exceed 100%').optional(),

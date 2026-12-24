@@ -11,7 +11,6 @@ import { ScrollShowcaseSection } from '@/components/storefront/ScrollShowcaseSec
 import { HorizontalShowcaseSection } from '@/components/storefront/HorizontalShowcaseSection';
 import {
   StreamedBlogRecent,
-  StreamedNewsletter,
   StreamedFAQSection,
 } from '@/components/storefront/HomePageSections';
 
@@ -172,10 +171,7 @@ export default async function Home() {
               {/* 4. Recent Blogs */}
               <StreamedBlogRecent />
 
-              {/* 5. Newsletter */}
-              <StreamedNewsletter layout={ui.layout} />
-
-              {/* 6. FAQ Section (Before Footer) */}
+              {/* 5. FAQ Section (Before Footer) */}
               <StreamedFAQSection />
             </div>
           </div>
@@ -198,10 +194,7 @@ export default async function Home() {
           {/* 4. Recent Blogs */}
           <StreamedBlogRecent />
 
-          {/* 5. Newsletter */}
-          <StreamedNewsletter layout={ui.layout} />
-
-          {/* 6. FAQ Section (Before Footer) */}
+          {/* 5. FAQ Section (Before Footer) */}
           <StreamedFAQSection />
         </>
       )}
