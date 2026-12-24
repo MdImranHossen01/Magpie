@@ -15,6 +15,7 @@ import {
   Settings,
   Truck,
   Package,
+  Store,
   User,
   X,
   Mic,
@@ -26,6 +27,7 @@ import { handleSignOut } from '@/lib/logout';
 import { CartDrawer } from '@/components/layout/CartDrawer';
 import { useSettings } from '@/components/SettingsProvider';
 import { Logo } from '@/components/ui/logo';
+import { ImpersonationDropdownCard } from '@/components/admin/ImpersonationDropdownCard';
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -288,47 +290,82 @@ export default function NavbarV6() {
                     />
                   </button>
                 </DropdownMenuTrigger>
-                <DropdownMenuContent align="end" className="w-56 bg-card/95 backdrop-blur-xl border-primary/20">
-                  <DropdownMenuLabel className="font-normal">
-                    <div className="flex flex-col space-y-1">
-                      <p className="text-sm font-semibold leading-none">{session.user.name}</p>
-                      <p className="text-xs leading-none text-muted-foreground truncate">
-                        {session.user.email}
-                      </p>
-                    </div>
-                  </DropdownMenuLabel>
-                  <DropdownMenuSeparator />
+                <DropdownMenuContent align="end" className="w-64 p-2 bg-card/95 backdrop-blur-xl border-primary/20">
+                  <ImpersonationDropdownCard />
                   <DropdownMenuGroup>
-                    {isAdmin && (
-                      <DropdownMenuItem asChild>
-                        <Link href="/admin/dashboard" className="cursor-pointer">
-                          <LayoutDashboard className="mr-2 h-4 w-4" />
-                          <span>Admin Dashboard</span>
-                        </Link>
-                      </DropdownMenuItem>
+                    <DropdownMenuLabel className="font-normal">
+                      <div className="flex flex-col space-y-1">
+                        <p className="text-sm font-semibold leading-none">{session.user.name}</p>
+                        <p className="text-xs leading-none text-muted-foreground truncate">
+                          {session.user.email}
+                        </p>
+                      </div>
+                    </DropdownMenuLabel>
+                    <DropdownMenuSeparator />
+
+                    {/* Role Based Navigation (Matches NavbarV1) */}
+                    {userRole === 'super_admin' ? (
+                      <>
+                        <DropdownMenuItem asChild>
+                          <Link prefetch={false} href="/admin/dashboard" className="cursor-pointer">
+                            <LayoutDashboard className="mr-2 h-4 w-4" /> Admin Dashboard
+                          </Link>
+                        </DropdownMenuItem>
+                        <DropdownMenuItem asChild>
+                          <Link prefetch={false} href="/admin/system-design" className="cursor-pointer">
+                            <Settings className="mr-2 h-4 w-4" /> Infrastructure &amp; Marketing
+                          </Link>
+                        </DropdownMenuItem>
+                      </>
+                    ) : userRole === 'admin' ? (
+                      <>
+                        <DropdownMenuItem asChild>
+                          <Link prefetch={false} href="/admin/dashboard" className="cursor-pointer">
+                            <LayoutDashboard className="mr-2 h-4 w-4" /> Admin Dashboard
+                          </Link>
+                        </DropdownMenuItem>
+                        <DropdownMenuItem asChild>
+                          <Link prefetch={false} href="/admin/orders" className="cursor-pointer">
+                            <Truck className="mr-2 h-4 w-4" /> Manage Orders
+                          </Link>
+                        </DropdownMenuItem>
+                      </>
+                    ) : userRole === 'reseller' ? (
+                      <>
+                        <DropdownMenuItem asChild>
+                          <Link prefetch={false} href="/reseller-dashboard" className="cursor-pointer">
+                            <LayoutDashboard className="mr-2 h-4 w-4" /> Reseller Dashboard
+                          </Link>
+                        </DropdownMenuItem>
+                        <DropdownMenuItem asChild>
+                          <Link prefetch={false} href="/reseller/products" className="cursor-pointer">
+                            <Store className="mr-2 h-4 w-4" /> My Products
+                          </Link>
+                        </DropdownMenuItem>
+                        <DropdownMenuItem asChild>
+                          <Link prefetch={false} href="/reseller/orders" className="cursor-pointer">
+                            <Truck className="mr-2 h-4 w-4" /> Store Orders
+                          </Link>
+                        </DropdownMenuItem>
+                      </>
+                    ) : (
+                      <>
+                        <DropdownMenuItem asChild>
+                          <Link prefetch={false} href="/dashboard" className="cursor-pointer">
+                            <LayoutDashboard className="mr-2 h-4 w-4" /> Dashboard
+                          </Link>
+                        </DropdownMenuItem>
+                        <DropdownMenuItem asChild>
+                          <Link href="/track-order" className="cursor-pointer">
+                            <Truck className="mr-2 h-4 w-4" /> Track Order
+                          </Link>
+                        </DropdownMenuItem>
+                      </>
                     )}
-                    <DropdownMenuItem asChild>
-                      <Link href="/orders" className="cursor-pointer">
-                        <Package className="mr-2 h-4 w-4" />
-                        <span>My Orders</span>
-                      </Link>
-                    </DropdownMenuItem>
-                    <DropdownMenuItem asChild>
-                      <Link href="/track-order" className="cursor-pointer">
-                        <Truck className="mr-2 h-4 w-4" />
-                        <span>Track Order</span>
-                      </Link>
-                    </DropdownMenuItem>
-                    <DropdownMenuItem asChild>
-                      <Link href="/profile" className="cursor-pointer">
-                        <Settings className="mr-2 h-4 w-4" />
-                        <span>Profile Settings</span>
-                      </Link>
-                    </DropdownMenuItem>
                   </DropdownMenuGroup>
                   <DropdownMenuSeparator />
                   <DropdownMenuItem
-                    onClick={() => handleSignOut('/login')}
+                    onClick={() => handleSignOut()}
                     className="text-destructive focus:text-destructive cursor-pointer"
                   >
                     <LogOut className="mr-2 h-4 w-4" />
