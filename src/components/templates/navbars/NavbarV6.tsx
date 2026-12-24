@@ -15,7 +15,6 @@ import {
   Package,
   User,
   X,
-  FileText,
 } from 'lucide-react';
 import { useAppSelector } from '@/store/hooks';
 import { useSession } from 'next-auth/react';
@@ -73,8 +72,8 @@ export default function NavbarV6() {
   const navItems = [
     { href: '/', label: 'Home' },
     { href: '/shop', label: 'Shop' },
-    { href: '/services', label: 'Services' },
     { href: '/portfolio', label: 'Portfolio' },
+    { href: '/blog', label: 'Blogs' },
     { href: '/contact', label: 'Contact' },
   ];
 
@@ -241,18 +240,6 @@ export default function NavbarV6() {
               </Link>
             )}
 
-            {/* Glowing Request Quote CTA */}
-            <div className="relative hidden md:block ml-1 group">
-              <div className="absolute -inset-0.5 bg-gradient-to-r from-primary/60 to-accent/60 rounded-lg blur opacity-70 group-hover:opacity-100 transition-all duration-500" />
-              <Link
-                href="/request-quotation"
-                className="relative z-10 px-4 py-2 bg-primary hover:bg-primary/90 text-primary-foreground rounded-lg text-xs font-bold tracking-wide flex items-center gap-1.5 transition-all duration-300"
-              >
-                <FileText className="h-3.5 w-3.5" />
-                <span>Get Quote</span>
-              </Link>
-            </div>
-
             {/* 3-Line Morphing Mobile Hamburger */}
             <button
               type="button"
@@ -329,8 +316,8 @@ export default function NavbarV6() {
                 </Link>
               );
             })}
-            <div className="px-4 pt-2 flex gap-2">
-              {status !== 'authenticated' && (
+            {status !== 'authenticated' && (
+              <div className="px-4 pt-2 flex gap-2">
                 <Link
                   href="/login"
                   onClick={() => setMobileMenuOpen(false)}
@@ -338,15 +325,8 @@ export default function NavbarV6() {
                 >
                   Sign In
                 </Link>
-              )}
-              <Link
-                href="/request-quotation"
-                onClick={() => setMobileMenuOpen(false)}
-                className="flex-1 py-2.5 rounded-lg bg-primary text-primary-foreground text-center text-sm font-bold hover:bg-primary/90 transition-colors"
-              >
-                Get Quote
-              </Link>
-            </div>
+              </div>
+            )}
           </div>
         </div>
       </div>

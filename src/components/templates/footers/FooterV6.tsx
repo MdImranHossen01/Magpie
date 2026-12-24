@@ -76,9 +76,9 @@ export default function FooterV6() {
       ? settings.footerNavigation
       : [
           { label: 'Shop All', href: '/shop' },
-          { label: 'Services', href: '/services' },
           { label: 'Portfolio', href: '/portfolio' },
           { label: 'Request Quote', href: '/request-quotation' },
+          { label: 'Blogs', href: '/blog' },
           { label: 'Contact', href: '/contact' },
         ];
 
