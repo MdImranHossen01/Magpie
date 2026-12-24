@@ -119,10 +119,17 @@ export async function POST(request: NextRequest) {
                     'Content-Type': 'application/json' 
                 },
                 body: JSON.stringify(payload),
+                signal: AbortSignal.timeout(5000),
             }
         );
 
-        const result = await response.json();
+        const rawText = await response.text();
+        let result: any = {};
+        try {
+            result = rawText ? JSON.parse(rawText) : {};
+        } catch {
+            result = { raw: rawText.slice(0, 200) };
+        }
 
         if (!response.ok || result.code !== 0) {
             return NextResponse.json(
@@ -134,6 +141,6 @@ export async function POST(request: NextRequest) {
         return NextResponse.json({ success: true, eventId });
     } catch (error) {
         console.error('[TikTok API] Unexpected error:', error);
-        return NextResponse.json({ error: 'Internal server error' }, { status: 500 });
+        return NextResponse.json({ skipped: true, reason: 'TikTok tracking unavailable' }, { status: 200 });
     }
 }
