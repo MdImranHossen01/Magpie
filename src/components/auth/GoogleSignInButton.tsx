@@ -13,7 +13,7 @@ interface GoogleSignInButtonProps {
 }
 
 export function GoogleSignInButton({
-  callbackUrl = '/',
+  callbackUrl = '/dashboard',
   variant = 'default',
   disabled = false,
 }: GoogleSignInButtonProps) {

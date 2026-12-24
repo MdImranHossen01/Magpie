@@ -205,16 +205,16 @@ export default function AdminNotificationsPage() {
     <div className="space-y-6 max-w-5xl mx-auto pb-12">
       {/* Header */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-        <div>
-          <div className="flex items-center gap-3">
-            <h1 className="text-2xl sm:text-3xl font-black">Admin Notifications & Action Center</h1>
+        <div className="min-w-0">
+          <div className="flex flex-col items-start sm:flex-row sm:items-center gap-1.5 sm:gap-3">
+            <h1 className="text-lg sm:text-3xl font-black truncate max-w-full">Admin Notifications & Action Center</h1>
             {unreadCount > 0 && (
-              <Badge variant="destructive" className="rounded-full text-xs px-2.5 py-0.5">
+              <Badge variant="destructive" className="rounded-full text-xs px-2.5 py-0.5 shrink-0">
                 {unreadCount} Unread
               </Badge>
             )}
           </div>
-          <p className="text-xs sm:text-sm text-muted-foreground mt-1">
+          <p className="hidden sm:block text-sm text-muted-foreground mt-1">
             Real-time management for customer orders, payouts, reseller registrations, and system alerts.
           </p>
         </div>

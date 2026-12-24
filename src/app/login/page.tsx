@@ -203,7 +203,7 @@ export default function LoginPage() {
         <GoogleSignInButton
           variant="glass"
           disabled={isLoading}
-          callbackUrl={searchParams.get('callbackUrl') || searchParams.get('redirect') || '/'}
+          callbackUrl={searchParams.get('callbackUrl') || searchParams.get('redirect') || '/dashboard'}
         />
 
         <div className="text-center text-xs text-white/70 mt-5">
@@ -223,7 +223,7 @@ export default function LoginPage() {
           <GoogleSignInButton
             variant="default"
             disabled={isLoading}
-            callbackUrl={searchParams.get('callbackUrl') || searchParams.get('redirect') || '/'}
+            callbackUrl={searchParams.get('callbackUrl') || searchParams.get('redirect') || '/dashboard'}
           />
 
           <Form {...form}>
@@ -418,7 +418,7 @@ export default function LoginPage() {
               <GoogleSignInButton
                 variant="default"
                 disabled={isLoading}
-                callbackUrl={searchParams.get('callbackUrl') || searchParams.get('redirect') || '/'}
+                callbackUrl={searchParams.get('callbackUrl') || searchParams.get('redirect') || '/dashboard'}
               />
             </div>
 
