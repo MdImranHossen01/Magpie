@@ -1306,7 +1306,7 @@ function OrdersContent() {
                         {/* Internal Note */}
                         {order.internalNote && (
                           <div className="mt-1 text-xs bg-amber-50 dark:bg-amber-950/30 text-amber-900 dark:text-amber-200 p-1.5 rounded border border-amber-300 dark:border-amber-800 font-medium whitespace-normal break-words" title={`Internal Note: ${order.internalNote}`}>
-                            <span className="font-bold text-amber-700 dark:text-amber-300">🔒 Reseller / Internal Note:</span> {order.internalNote}
+                            <span className="font-bold text-amber-700 dark:text-amber-300">🔒 Internal Note:</span> {order.internalNote}
                           </div>
                         )}
                         {/* System Note */}
@@ -1633,7 +1633,7 @@ function OrdersContent() {
                   )}
                   {order.internalNote && (
                     <div className="text-[11px] bg-amber-50 dark:bg-amber-950/30 text-amber-900 dark:text-amber-200 p-1.5 rounded-md border border-amber-300 dark:border-amber-800 font-medium whitespace-pre-line">
-                      <span className="font-bold text-amber-700 dark:text-amber-300">🔒 Reseller / Internal Note:</span> {order.internalNote}
+                      <span className="font-bold text-amber-700 dark:text-amber-300">🔒 Internal Note:</span> {order.internalNote}
                     </div>
                   )}
                   {order.systemNote && (
