@@ -100,8 +100,9 @@ export function AuthV3Shell({ title, subtitle, wide = false, children }: AuthV3S
           <div className="flex justify-center mb-5">
             <Link href="/" aria-label="Home" className="inline-flex items-center">
               <Logo
-                imageClassName="size-10"
-                textClassName="text-xl font-bold tracking-tight text-background dark:text-foreground font-logo"
+                showText={false}
+                imageClassName="!size-16 sm:!size-20 rounded-full border-2 border-background/25 dark:border-foreground/25 bg-background/95 dark:bg-card p-1.5 shadow-lg overflow-hidden"
+                sizes="80px"
               />
             </Link>
           </div>
