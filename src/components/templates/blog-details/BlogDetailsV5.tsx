@@ -47,7 +47,7 @@ export default function BlogDetailsV5({ blog, readingTime }: BlogDetailsV5Props)
             <div className="text-primary font-bold text-xs flex items-center gap-2">
                <Zap className="h-4 w-4 fill-current" /> EXECUTION_START: BLOG_DETAILS
             </div>
-            <h1 className="text-3xl md:text-5xl font-black text-white tracking-tighter leading-none border-l-4 border-primary pl-6">
+            <h1 className="text-2xl md:text-3xl font-black text-white tracking-tight leading-snug border-l-4 border-primary pl-6">
                {blog?.title || 'UNTITLED_LOG'}
             </h1>
             <div className="flex items-center gap-6 text-[10px] text-neutral-500 pt-2 uppercase">

@@ -98,7 +98,7 @@ export default function BlogDetailsV4({ blog, readingTime }: BlogDetailsV4Props)
               <Sparkles className="h-4 w-4 fill-primary text-primary" /> Curated Experience
             </div>
 
-            <h1 className="text-7xl md:text-[12rem] font-black text-white tracking-tighter leading-[0.75] animate-in slide-in-from-bottom-20 duration-1000 delay-300">
+            <h1 className="text-3xl md:text-5xl font-black text-white tracking-tight leading-tight animate-in slide-in-from-bottom-20 duration-1000 delay-300">
               <span className="block opacity-10 italic font-serif" aria-hidden="true">{firstWord}</span>
               <span className="block -mt-6 md:-mt-12">{blog.title}</span>
             </h1>

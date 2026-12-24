@@ -22,7 +22,7 @@ export default function BlogDetailsV1({ blog, readingTime }: { blog: any, readin
             </Link>
             
             <div className="space-y-6">
-              <h1 className="text-3xl md:text-6xl font-black tracking-tighter leading-[1.1]">
+              <h1 className="text-2xl md:text-4xl font-bold tracking-tight leading-snug">
                 {blog.title}
               </h1>
               <div className="flex flex-wrap items-center gap-6 text-muted-foreground">

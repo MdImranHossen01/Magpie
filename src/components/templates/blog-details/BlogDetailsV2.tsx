@@ -60,7 +60,7 @@ export default function BlogDetailsV2({ blog, readingTime }: BlogDetailsV2Props)
             <div className="flex items-center gap-2"><Clock className="h-4 w-4" /> {readingTime || 0} Minute Immersion</div>
           </div>
 
-          <h1 className="text-6xl md:text-8xl font-serif italic tracking-tighter leading-[0.9] text-foreground">
+          <h1 className="text-3xl md:text-5xl font-serif italic tracking-tight leading-tight text-foreground">
             {blog.title || 'Untitled Narrative'}
           </h1>
 

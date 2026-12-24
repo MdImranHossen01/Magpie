@@ -92,7 +92,7 @@ export default function BlogDetailsV3({ blog, readingTime }: BlogDetailsV3Props)
             <div className="inline-flex items-center gap-3 px-6 py-2 bg-black/10 backdrop-blur-3xl rounded-xl border border-white/10 text-white font-mono font-black uppercase tracking-[0.4em] text-[10px]">
               <Zap className="h-4 w-4 fill-primary text-primary" /> Core Intel Insight
             </div>
-            <h1 className="text-6xl md:text-[10rem] font-black tracking-tighter text-foreground leading-[0.8] uppercase break-words drop-shadow-2xl">
+            <h1 className="text-3xl md:text-5xl font-black tracking-tight text-foreground leading-tight uppercase break-words drop-shadow-2xl">
               {blog.title}
             </h1>
             <div className="flex items-center justify-center gap-12 text-foreground/60 font-mono font-black uppercase tracking-widest text-[10px]">
