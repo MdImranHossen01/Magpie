@@ -180,7 +180,7 @@ export default function ProductCardV4({ product: initialProduct, isFlashSale }: 
 
   return (
     <div
-      className="group relative flex flex-col bg-background rounded-none p-4 transition-all duration-700 hover:shadow-2xl hover:shadow-primary/5"
+      className="group relative h-full flex flex-col bg-background rounded-none p-4 transition-all duration-700 hover:shadow-2xl hover:shadow-primary/5"
       data-aos="fade-up"
     >
       {/* Boutique Image Container */}

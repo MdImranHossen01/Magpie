@@ -180,7 +180,7 @@ export default function ProductCardV5({ product: initialProduct, isFlashSale }: 
 
   return (
     <div
-      className="group relative flex flex-col bg-transparent"
+      className="group relative h-full flex flex-col bg-transparent"
       onMouseEnter={() => setIsHovered(true)}
       onMouseLeave={() => setIsHovered(false)}
       data-aos="fade-up"

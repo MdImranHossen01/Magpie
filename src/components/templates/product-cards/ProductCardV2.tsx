@@ -179,7 +179,7 @@ export default function ProductCardV2({ product: initialProduct, isFlashSale }: 
 
   return (
     <div
-      className="group relative flex flex-col bg-background rounded-none border border-border/50 overflow-hidden transition-all duration-500 hover:shadow-[0_20px_50px_rgba(0,0,0,0.1)] dark:hover:shadow-[0_20px_50px_rgba(255,255,255,0.05)]"
+      className="group relative h-full flex flex-col bg-background rounded-none border border-border/50 overflow-hidden transition-all duration-500 hover:shadow-[0_20px_50px_rgba(0,0,0,0.1)] dark:hover:shadow-[0_20px_50px_rgba(255,255,255,0.05)]"
       onMouseEnter={() => setIsHovered(true)}
       onMouseLeave={() => setIsHovered(false)}
       data-aos="fade-up"
