@@ -180,7 +180,7 @@ export default function ProductCardV3({ product: initialProduct, isFlashSale }: 
 
   return (
     <div
-      className="group relative flex flex-col bg-background border border-neutral-200 dark:border-neutral-800 transition-all duration-300 hover:border-primary"
+      className="group relative h-full flex flex-col bg-background border border-neutral-200 dark:border-neutral-800 transition-all duration-300 hover:border-primary"
       data-aos="fade-up"
     >
       {/* Industrial Visual Container */}
