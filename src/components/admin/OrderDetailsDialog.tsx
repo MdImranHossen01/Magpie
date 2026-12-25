@@ -27,6 +27,7 @@ interface OrderDetailsDialogProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   onUpdate: () => void;
+  initialSettings?: any;
 }
 
 let cachedAdminDialogSettings: any = null;
@@ -38,9 +39,10 @@ export default function OrderDetailsDialog({
   open,
   onOpenChange,
   onUpdate,
+  initialSettings,
 }: OrderDetailsDialogProps) {
   const [order, setOrder] = useState<any>(null);
-  const [settings, setSettings] = useState<any>(null);
+  const [settings, setSettings] = useState<any>(initialSettings || null);
   const [loading, setLoading] = useState(false);
   const [bookingLoading, setBookingLoading] = useState(false);
   
@@ -121,10 +123,14 @@ export default function OrderDetailsDialog({
       setLoading(true);
       try {
         const now = Date.now();
-        const hasFreshSettings = cachedAdminDialogSettings && now - cachedAdminDialogSettingsAt < ADMIN_SETTINGS_CACHE_TTL_MS;
+        const resolvedCachedSettings =
+          initialSettings ||
+          (cachedAdminDialogSettings && now - cachedAdminDialogSettingsAt < ADMIN_SETTINGS_CACHE_TTL_MS
+            ? cachedAdminDialogSettings
+            : null);
         const [orderRes, settingsRes] = await Promise.all([
             fetch(`/api/orders/${orderId}`, { signal: controller.signal }),
-            hasFreshSettings ? Promise.resolve(null) : fetch(`/api/settings`, { signal: controller.signal })
+            resolvedCachedSettings ? Promise.resolve(null) : fetch(`/api/settings`, { signal: controller.signal })
         ]);
 
         if (!orderRes.ok) {
@@ -140,11 +146,11 @@ export default function OrderDetailsDialog({
         }
 
         const orderData = await orderRes.json();
-        const settingsData = hasFreshSettings
-          ? cachedAdminDialogSettings
+        const settingsData = resolvedCachedSettings
+          ? resolvedCachedSettings
           : await settingsRes!.json();
 
-        if (!hasFreshSettings && settingsData) {
+        if (settingsData) {
           cachedAdminDialogSettings = settingsData;
           cachedAdminDialogSettingsAt = Date.now();
         }
