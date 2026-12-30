@@ -416,7 +416,7 @@ export async function POST(req: NextRequest) {
               message: savedCommentMsg.toObject(),
             });
 
-            if (!mc.fbCommentAutoReply || !pageToken) continue;
+            if (!mc.fbCommentAutoReply || !mc.aiAutoReply || !pageToken) continue;
 
             const commentText = rawComment.toLowerCase();
             const matched = keywords.length === 0 || keywords.some((k) => commentText.includes(k));
