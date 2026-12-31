@@ -97,6 +97,7 @@ function computeOrderTotals(data: any) {
   const totalCost = totalPurchaseCost + totalExtraExpenses;
   const netProfit = totalSales - totalCost;
 
+  const previousDue = Math.max(0, Number(data.previousDue) || 0);
   const customerAdvance = Math.max(0, Number(data.customerAdvance) || 0);
   const customerPaid = Math.max(customerAdvance, Number(data.customerPaid) || customerAdvance);
   const customerDue = Math.max(0, totalSales - customerPaid);
@@ -116,6 +117,7 @@ function computeOrderTotals(data: any) {
     totalExtraExpenses: Number(totalExtraExpenses.toFixed(2)),
     totalCost: Number(totalCost.toFixed(2)),
     netProfit: Number(netProfit.toFixed(2)),
+    previousDue: Number(previousDue.toFixed(2)),
     customerAdvance: Number(customerAdvance.toFixed(2)),
     customerPaid: Number(customerPaid.toFixed(2)),
     customerDue: Number(customerDue.toFixed(2)),
@@ -183,12 +185,32 @@ export async function POST(request: NextRequest) {
 
     await dbConnect();
     const totals = computeOrderTotals(body);
+    const txDate = body.orderDate ? new Date(body.orderDate) : new Date();
+    const receiveAccount = await resolveLedgerAccount(body.receiveAccountId);
+    const payAccount = await resolveLedgerAccount(body.payAccountId);
+
+    const initialPayments =
+      totals.customerPaid > 0
+        ? [
+            {
+              receiptCode: generateCode('RCP'),
+              date: txDate,
+              amount: totals.customerPaid,
+              method: receiveAccount?.name || body.paymentMethod || 'Cash',
+              accountCode: receiveAccount?.code || 'CASH',
+              type: (totals.customerDue <= 0 ? 'final' : 'advance') as 'final' | 'advance',
+              reference: body.paymentReference?.trim() || '',
+              note: 'Initial payment recorded with order',
+              createdByEmail: session?.user?.email || undefined,
+            },
+          ]
+        : [];
 
     const order = await CorporateOrder.create({
       orderCode: generateCode('MGP'),
       quotationId: body.quotationId || null,
       quotationCode: body.quotationCode || undefined,
-      orderDate: body.orderDate ? new Date(body.orderDate) : new Date(),
+      orderDate: txDate,
       deliveryDate: body.deliveryDate ? new Date(body.deliveryDate) : null,
       customerName: body.customerName.trim(),
       companyName: body.companyName?.trim() || '',
@@ -200,6 +222,15 @@ export async function POST(request: NextRequest) {
       supplierName: body.supplierName?.trim() || '',
       status: body.status || 'Confirmed',
       notes: body.notes?.trim() || '',
+      payments: initialPayments,
+      history: [
+        {
+          action: 'order_created',
+          summary: `Order created (Sales ৳${totals.totalSales.toLocaleString()}, Paid ৳${totals.customerPaid.toLocaleString()})`,
+          actorEmail: session?.user?.email || undefined,
+          timestamp: new Date(),
+        },
+      ],
       createdBy: (session?.user as any)?.id || null,
       createdByEmail: session?.user?.email || undefined,
       ...totals,
@@ -221,9 +252,6 @@ export async function POST(request: NextRequest) {
     // Sync to Ledger (AR/AP), Accounts (Cash/Bank/MFS), Income & Expense, and Double-Entry Journal
     if (order.status !== 'Cancelled') {
       try {
-        const txDate = order.orderDate || new Date();
-        const receiveAccount = await resolveLedgerAccount(body.receiveAccountId);
-        const payAccount = await resolveLedgerAccount(body.payAccountId);
 
         // 1. Accounts Receivable (Debit full sales amount)
         if (order.totalSales > 0) {

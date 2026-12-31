@@ -113,8 +113,10 @@ export function generateCorporateInvoicePdf(order: any, brandName = 'MAGPIE') {
     <table class="totals">
       <tr><td>Subtotal</td><td class="right">${fmt(order.totalSales)}</td></tr>
       ${order.vatAmount ? `<tr><td>VAT/Tax (${order.vatPercent || 0}%)</td><td class="right">${fmt(order.vatAmount)}</td></tr>` : ''}
+      ${Number(order.previousDue || 0) > 0 ? `<tr><td>Previous Due</td><td class="right">${fmt(order.previousDue)}</td></tr>` : ''}
+      ${Number(order.previousDue || 0) > 0 ? `<tr><td><strong>Grand Total</strong></td><td class="right"><strong>${fmt((Number(order.totalSales) || 0) + (Number(order.previousDue) || 0))}</strong></td></tr>` : ''}
       <tr><td>Paid / Advance</td><td class="right">${fmt(order.customerPaid)}</td></tr>
-      <tr class="grand"><td>Amount Due</td><td class="right">${fmt(order.customerDue)}</td></tr>
+      <tr class="grand"><td>Amount Due</td><td class="right">${fmt(Math.max(0, (Number(order.totalSales) || 0) + (Number(order.previousDue) || 0) - (Number(order.customerPaid) || 0)))}</td></tr>
     </table>
     <div class="signatures">
       <div class="sig">Customer Signature</div>
@@ -154,8 +156,10 @@ export function generateMoneyReceiptPdf(order: any, payment?: any, brandName = '
     </div>
     <table class="totals">
       <tr><td>Total Order Value</td><td class="right">${fmt(order.totalSales)}</td></tr>
+      ${Number(order.previousDue || 0) > 0 ? `<tr><td>Previous Due</td><td class="right">${fmt(order.previousDue)}</td></tr>` : ''}
+      ${Number(order.previousDue || 0) > 0 ? `<tr><td><strong>Grand Total</strong></td><td class="right"><strong>${fmt((Number(order.totalSales) || 0) + (Number(order.previousDue) || 0))}</strong></td></tr>` : ''}
       <tr><td>Total Paid To Date</td><td class="right">${fmt(order.customerPaid)}</td></tr>
-      <tr class="grand"><td>Remaining Due</td><td class="right">${fmt(order.customerDue)}</td></tr>
+      <tr class="grand"><td>Remaining Due</td><td class="right">${fmt(Math.max(0, (Number(order.totalSales) || 0) + (Number(order.previousDue) || 0) - (Number(order.customerPaid) || 0)))}</td></tr>
     </table>
     <div class="signatures">
       <div class="sig">Depositor Signature</div>

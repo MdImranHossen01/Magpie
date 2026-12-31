@@ -5,11 +5,12 @@ import connectToDatabase from '@/lib/db';
 import Bill from '@/models/Bill';
 import User from '@/models/User';
 import Order from '@/models/Order';
+import CorporateOrder from '@/models/CorporateOrder';
 
 export async function GET(req: NextRequest) {
   try {
     const session = await auth();
-    if (!session || !(['admin', 'super_admin', 'manager', 'moderator'].includes((session?.user as any)?.role))) {
+    if (!session || !(['admin', 'super_admin', 'manager', 'moderator', 'accountant', 'staff'].includes((session?.user as any)?.role))) {
       return NextResponse.json({ message: 'Unauthorized' }, { status: 401 });
     }
 
@@ -49,24 +50,65 @@ export async function GET(req: NextRequest) {
       .limit(200)
       .lean();
 
+    // 4. Get corporate order clients + aggregate outstanding due per customer
+    const corpClients = await CorporateOrder.find(
+      {},
+      { customerName: 1, companyName: 1, customerPhone: 1, customerEmail: 1, customerAddress: 1, customerDue: 1, status: 1, createdAt: 1 }
+    )
+      .sort({ createdAt: -1 })
+      .limit(500)
+      .lean();
+
     const registryMap = new Map<string, {
       name: string;
+      companyName?: string;
       phone: string;
       email: string;
       address: string;
+      previousDue: number;
     }>();
+
+    // Add corporate clients first (includes companyName & sums active customerDue)
+    corpClients.forEach((cc: any) => {
+      const key = (cc.customerPhone || cc.customerEmail || cc.customerName || '').trim().toLowerCase();
+      if (!key) return;
+      const due = cc.status !== 'Cancelled' ? Math.max(0, Number(cc.customerDue) || 0) : 0;
+      const existing = registryMap.get(key);
+      if (!existing) {
+        registryMap.set(key, {
+          name: cc.customerName || '',
+          companyName: cc.companyName || '',
+          phone: cc.customerPhone || '',
+          email: cc.customerEmail || '',
+          address: cc.customerAddress || '',
+          previousDue: due,
+        });
+      } else {
+        existing.previousDue = Number((existing.previousDue + due).toFixed(2));
+      }
+    });
 
     // Add bill clients to registry
     billClients.forEach((bc: any) => {
       const key = (bc.phone || bc.email || bc.name || '').trim().toLowerCase();
       if (!key) return;
 
-      registryMap.set(key, {
-        name: bc.name || '',
-        phone: bc.phone || '',
-        email: bc.email || '',
-        address: bc.address || ''
-      });
+      const existing = registryMap.get(key);
+      if (existing) {
+        if (!existing.name && bc.name) existing.name = bc.name;
+        if (!existing.phone && bc.phone) existing.phone = bc.phone;
+        if (!existing.email && bc.email) existing.email = bc.email;
+        if (!existing.address && bc.address) existing.address = bc.address;
+      } else {
+        registryMap.set(key, {
+          name: bc.name || '',
+          companyName: '',
+          phone: bc.phone || '',
+          email: bc.email || '',
+          address: bc.address || '',
+          previousDue: 0,
+        });
+      }
     });
 
     // Merge recent order clients
@@ -85,7 +127,8 @@ export async function GET(req: NextRequest) {
           name: sa.fullName || '',
           phone: sa.phone || '',
           email: '',
-          address: fullAddr || ''
+          address: fullAddr || '',
+          previousDue: 0,
         });
       }
     });
@@ -110,7 +153,8 @@ export async function GET(req: NextRequest) {
           name: u.name || '',
           phone: u.phone || '',
           email: u.email || '',
-          address: addressString || ''
+          address: addressString || '',
+          previousDue: 0,
         });
       }
     });

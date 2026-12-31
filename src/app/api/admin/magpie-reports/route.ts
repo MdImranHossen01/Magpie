@@ -38,6 +38,7 @@ export async function GET(request: NextRequest) {
       .lean(),
     Expense.find({
       resellerId: null,
+      type: { $ne: 'income' },
       date: { $gte: startDate, $lte: endDate },
     }).lean(),
     Partner.find().sort({ status: 1, joinedDate: 1 }).lean(),
@@ -49,10 +50,15 @@ export async function GET(request: NextRequest) {
     BusinessLoan.find({ resellerId: null }).lean(),
   ]);
 
+  const orderCodeSet = new Set(orders.map((o: any) => o.orderCode).filter(Boolean));
+  const operatingExpenses = (expenses as any[]).filter(
+    (e) => !e.reference || !orderCodeSet.has(e.reference)
+  );
+
   const totalSales = orders.reduce((s, o) => s + (o.totalSales || 0), 0);
   const totalPurchase = orders.reduce((s, o) => s + (o.totalPurchaseCost || 0), 0);
   const totalOrderExtraExpense = orders.reduce((s, o) => s + (o.totalExtraExpenses || 0), 0);
-  const totalOperatingExpense = expenses.reduce((s, e: any) => s + (Number(e.amount) || 0), 0);
+  const totalOperatingExpense = operatingExpenses.reduce((s, e: any) => s + (Number(e.amount) || 0), 0);
   const totalExpense = totalOrderExtraExpense + totalOperatingExpense;
   const netProfit = totalSales - totalPurchase - totalExpense;
   const totalReceivable = orders.reduce((s, o) => s + (o.customerDue || 0), 0);
@@ -84,7 +90,7 @@ export async function GET(request: NextRequest) {
       monthlyMap[m].orderCount += 1;
     }
   }
-  for (const e of expenses as any[]) {
+  for (const e of operatingExpenses) {
     const m = new Date(e.date).getMonth();
     if (monthlyMap[m]) {
       monthlyMap[m].expense += Number(e.amount) || 0;

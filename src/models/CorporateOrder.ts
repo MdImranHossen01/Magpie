@@ -105,6 +105,7 @@ export interface ICorporateOrder extends Document {
   totalCost: number;
   netProfit: number;
   // Receivables (Customer)
+  previousDue?: number;
   customerAdvance: number;
   customerPaid: number;
   customerDue: number;
@@ -205,6 +206,7 @@ const CorporateOrderSchema = new Schema<ICorporateOrder>(
     totalExtraExpenses: { type: Number, required: true, default: 0 },
     totalCost: { type: Number, required: true, default: 0 },
     netProfit: { type: Number, required: true, default: 0 },
+    previousDue: { type: Number, default: 0, min: 0 },
     customerAdvance: { type: Number, default: 0, min: 0 },
     customerPaid: { type: Number, default: 0, min: 0 },
     customerDue: { type: Number, default: 0 },

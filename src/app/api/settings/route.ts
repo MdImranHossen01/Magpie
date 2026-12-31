@@ -176,7 +176,7 @@ export async function POST(req: NextRequest) {
       if (allowedFields.includes(key)) {
         allowedBody[key] = body[key];
       }
-      if (superAdminFields.includes(key) && canManageSystemFields) {
+      if (superAdminFields.includes(key) && isSuperAdmin) {
         allowedBody[key] = body[key];
       }
       if (key === 'messagingConfig' && isSuperAdmin) {

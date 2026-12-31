@@ -686,25 +686,63 @@ export async function GET(req: NextRequest) {
     const totalLiquidBalance = cashBalance + bankBalance + mfsBalance;
     const totalAssetValue = stockStats.totalStockValue + totalReceivable + totalLiquidBalance;
 
-    // Merge Expenses with Daily Chart Data
-    const allExpensesInRange = await Expense.aggregate([
-      {
-        $match: {
-          date: { $gte: startDate, $lte: endDate },
-          type: { $ne: 'income' }
+    // Merge Expenses & Corporate Orders with Daily Chart Data + Last 7 Days Matrix
+    const sevenDaysStart = new Date();
+    sevenDaysStart.setDate(sevenDaysStart.getDate() - 6);
+    sevenDaysStart.setHours(0, 0, 0, 0);
+
+    const [allExpensesInRange, corpChartInRange, sevenDaysCorpOrders] = await Promise.all([
+      Expense.aggregate([
+        {
+          $match: {
+            date: { $gte: startDate, $lte: endDate },
+            type: { $ne: 'income' }
+          }
+        },
+        {
+          $group: {
+            _id: { $dateToString: { format: '%Y-%m-%d', date: '$date' } },
+            expense: { $sum: '$amount' }
+          }
         }
-      },
-      {
-        $group: {
-          _id: { $dateToString: { format: '%Y-%m-%d', date: '$date' } },
-          expense: { $sum: '$amount' }
-        }
-      }
+      ]),
+      CorporateOrder.aggregate([
+        {
+          $match: {
+            status: { $ne: 'Cancelled' },
+            orderDate: { $gte: startDate, $lte: endDate },
+          },
+        },
+        {
+          $group: {
+            _id: { $dateToString: { format: '%Y-%m-%d', date: '$orderDate' } },
+            revenue: { $sum: '$totalSales' },
+            orders: { $sum: 1 },
+            cogs: { $sum: '$totalPurchaseCost' },
+          },
+        },
+      ]).catch(() => []),
+      CorporateOrder.aggregate([
+        {
+          $match: {
+            status: { $ne: 'Cancelled' },
+            orderDate: { $gte: sevenDaysStart },
+          },
+        },
+        {
+          $group: {
+            _id: { $dateToString: { format: '%Y-%m-%d', date: '$orderDate' } },
+            sales: { $sum: '$totalSales' },
+            orders: { $sum: 1 },
+            collected: { $sum: '$customerPaid' },
+          },
+        },
+      ]).catch(() => []),
     ]);
 
     const chartDateMap = new Map<string, any>();
 
-    // 1. Seed order statistics
+    // 1. Seed e-commerce order statistics
     chartData.forEach((d: any) => {
       chartDateMap.set(d.date, {
         date: d.date,
@@ -715,6 +753,32 @@ export async function GET(req: NextRequest) {
         expense: 0,
         netIncome: d.profit || 0
       });
+    });
+
+    // 1b. Merge daily corporate order statistics
+    (corpChartInRange as any[]).forEach((c: any) => {
+      const dateKey = c._id;
+      const rev = c.revenue || 0;
+      const cogs = c.cogs || 0;
+      const gross = rev - cogs;
+      const existing = chartDateMap.get(dateKey);
+      if (existing) {
+        existing.revenue += rev;
+        existing.orders += c.orders || 0;
+        existing.cogs += cogs;
+        existing.profit += gross;
+        existing.netIncome = existing.profit - (existing.expense || 0);
+      } else {
+        chartDateMap.set(dateKey, {
+          date: dateKey,
+          revenue: rev,
+          orders: c.orders || 0,
+          cogs,
+          profit: gross,
+          expense: 0,
+          netIncome: gross,
+        });
+      }
     });
 
     // 2. Merge daily expenses (including dates with expenses but no orders)
@@ -740,7 +804,7 @@ export async function GET(req: NextRequest) {
 
     const completeChartData = Array.from(chartDateMap.values()).sort((a, b) => a.date.localeCompare(b.date));
 
-    // Build 7-Day Performance Matrix Table
+    // Build 7-Day Performance Matrix Table (E-Commerce + Corporate Orders + Expenses)
     const last7DaysMap = new Map();
     sevenDaysOrders.forEach((o: any) => {
       last7DaysMap.set(o._id, {
@@ -749,6 +813,14 @@ export async function GET(req: NextRequest) {
         collected: o.deliveredSales || 0,
         expense: 0
       });
+    });
+
+    (sevenDaysCorpOrders as any[]).forEach((c: any) => {
+      const existing = last7DaysMap.get(c._id) || { sales: 0, orders: 0, collected: 0, expense: 0 };
+      existing.sales += c.sales || 0;
+      existing.orders += c.orders || 0;
+      existing.collected += c.collected || 0;
+      last7DaysMap.set(c._id, existing);
     });
 
     sevenDaysExpenses.forEach((e: any) => {
