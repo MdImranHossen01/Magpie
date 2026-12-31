@@ -21,13 +21,13 @@ export function FAQSection({ faqs }: { faqs: FAQItem[] }) {
     if (!faqs || faqs.length === 0) return null;
 
     return (
-        <section className="py-12 md:py-20 relative overflow-hidden bg-transparent">
+        <section className="py-6 md:py-20 relative overflow-hidden bg-transparent">
 
 
             <div className="container mx-auto px-4 relative z-10">
                 {/* Section Header */}
-                <div className="flex flex-col md:flex-row items-center md:items-end justify-between mb-16 gap-6">
-                    <div className="flex flex-col items-center md:items-start text-center md:text-left space-y-4">
+                <div className="flex flex-col md:flex-row items-center md:items-end justify-between mb-5 md:mb-16 gap-3 md:gap-6">
+                    <div className="flex flex-col items-center md:items-start text-center md:text-left space-y-2 md:space-y-4">
                         <h2 className="text-2xl md:text-4xl font-black tracking-tighter">
                             Got Questions? We've Got <span className="text-primary italic">Answers</span>
                         </h2>
@@ -35,7 +35,7 @@ export function FAQSection({ faqs }: { faqs: FAQItem[] }) {
 
                 </div>
 
-                <div className="grid lg:grid-cols-12 gap-12 lg:gap-20 items-center">
+                <div className="grid lg:grid-cols-12 gap-5 md:gap-12 lg:gap-20 items-center">
                     {/* Left Side: Animation */}
                     <motion.div
                         initial={{ opacity: 0, scale: 0.9, x: -30 }}
@@ -44,7 +44,7 @@ export function FAQSection({ faqs }: { faqs: FAQItem[] }) {
                         transition={{ duration: 0.7, ease: "easeOut" }}
                         className="lg:col-span-5 relative group"
                     >
-                        <div className="relative z-10 rounded-2xl p-4 md:p-8 overflow-hidden">
+                        <div className="relative z-10 rounded-2xl p-2 md:p-8 overflow-hidden">
                             <Lottie
                                 animationData={faqAnimation}
                                 loop={true}

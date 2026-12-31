@@ -26,11 +26,11 @@ export function BlogRecent({ blogs }: BlogRecentProps) {
   const blog = blogs[0];
 
   return (
-    <section className="py-12 bg-transparent">
+    <section className="py-6 md:py-12 bg-transparent">
       <div className="container mx-auto px-4 ">
         {/* Section Header */}
-        <div className="flex flex-col md:flex-row items-center md:items-end justify-between mb-12 gap-6">
-          <div className="flex flex-col items-center md:items-start text-center md:text-left space-y-4">
+        <div className="flex flex-col md:flex-row items-center md:items-end justify-between mb-5 md:mb-12 gap-3 md:gap-6">
+          <div className="flex flex-col items-center md:items-start text-center md:text-left space-y-2 md:space-y-4">
             <h2 className="text-2xl md:text-4xl font-black tracking-tighter">
               Latest from our <span className="text-primary italic">Blog</span>
             </h2>
@@ -72,7 +72,7 @@ export function BlogRecent({ blogs }: BlogRecentProps) {
           </div>
 
           {/* Right — Content */}
-          <div className="flex flex-col justify-center p-8 md:p-12 lg:p-16 space-y-6">
+          <div className="flex flex-col justify-center p-5 md:p-12 lg:p-16 space-y-3.5 md:space-y-6">
             <div className="flex items-center gap-2 text-[11px] font-bold text-muted-foreground uppercase tracking-widest">
               <Calendar className="h-3.5 w-3.5 text-primary" />
               {(() => {

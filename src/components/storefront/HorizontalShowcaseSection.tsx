@@ -168,6 +168,33 @@ const HORIZONTAL_SHOWCASE_CSS = `
 }
 
 @media (max-width: 768px) {
+  .hs-intro-section {
+    min-height: auto;
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 1rem;
+    padding: 2rem 1.5rem 1.75rem;
+  }
+  .hs-intro-heading {
+    position: static;
+    margin-bottom: 0;
+  }
+  .hs-intro-caption {
+    position: static;
+    width: 100%;
+    max-width: 340px;
+  }
+  .hs-outro-section {
+    min-height: auto;
+    padding: 2rem 1.5rem;
+    gap: 1.25rem;
+  }
+  .hs-outro-img {
+    height: auto;
+    max-height: 360px;
+    width: 100%;
+  }
   .hs-pin-img {
     height: 62vh;
     min-width: 78vw;

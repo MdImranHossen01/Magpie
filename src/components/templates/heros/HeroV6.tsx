@@ -112,15 +112,16 @@ const HERO_V6_CSS = `
   margin: 0 auto;
   display: flex;
   flex-direction: column-reverse;
-  row-gap: 2rem;
+  row-gap: 1.25rem;
   column-gap: 3rem;
-  padding-block: 1rem 2.5rem;
+  padding-block: 0.75rem 1.25rem;
 }
 
 @media screen and (min-width: 48rem) {
   .hero-v6-main {
     flex-direction: row;
     align-items: center;
+    row-gap: 2rem;
     padding-block: 1.25rem 2.5rem;
   }
 }

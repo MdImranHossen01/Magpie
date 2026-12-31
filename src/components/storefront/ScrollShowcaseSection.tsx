@@ -252,6 +252,21 @@ const SCROLL_SHOWCASE_CSS = `
   text-align: center;
 }
 
+@media (max-width: 768px) {
+  .ss-header {
+    min-height: auto;
+    padding-block: 2rem 1.5rem;
+  }
+  .ss-content {
+    padding-block: 0.5rem 1rem;
+  }
+  .ss-outro {
+    min-height: auto;
+    padding-block: 2rem 2.25rem;
+    gap: 1rem;
+  }
+}
+
 .ss-outro h3 {
   --ss-font-level: 6;
   font-weight: 700;
