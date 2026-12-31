@@ -234,7 +234,7 @@ export default function AdminProfitDistributionPage() {
         <CardHeader>
           <CardTitle className="text-base">Distribution History</CardTitle>
         </CardHeader>
-        <CardContent className="p-0 overflow-x-auto">
+        <CardContent className="p-0">
           {loading ? (
             <div className="flex justify-center py-12">
               <Loader2 className="h-6 w-6 animate-spin text-primary" />
@@ -244,47 +244,16 @@ export default function AdminProfitDistributionPage() {
               No profit or loss distributions recorded yet.
             </div>
           ) : (
-            <Table>
-              <TableHeader>
-                <TableRow>
-                  <TableHead>Period / Code</TableHead>
-                  <TableHead className="text-right">Revenue</TableHead>
-                  <TableHead className="text-right">Total Cost & Exp.</TableHead>
-                  <TableHead className="text-right">Net Profit / Loss</TableHead>
-                  <TableHead>Partner Allocations</TableHead>
-                  <TableHead>Status</TableHead>
-                  {canApprove && <TableHead className="text-right">Action</TableHead>}
-                </TableRow>
-              </TableHeader>
-              <TableBody>
+            <>
+              {/* Mobile Card View */}
+              <div className="md:hidden p-3 space-y-3">
                 {distributions.map((d) => (
-                  <TableRow key={d._id}>
-                    <TableCell className="text-xs">
-                      <div className="font-semibold text-sm">{d.periodLabel}</div>
-                      <div className="font-mono text-muted-foreground">{d.distributionCode}</div>
-                      <div className="text-muted-foreground">
-                        Effective: {new Date(d.effectiveDate).toLocaleDateString()}
+                  <div key={d._id} className="rounded-xl border border-border bg-card p-3.5 space-y-3">
+                    <div className="flex items-start justify-between gap-2">
+                      <div className="min-w-0">
+                        <div className="font-semibold text-sm text-foreground">{d.periodLabel}</div>
+                        <div className="font-mono text-xs text-muted-foreground">{d.distributionCode}</div>
                       </div>
-                    </TableCell>
-                    <TableCell className="text-right">৳{(d.totalRevenue || 0).toLocaleString()}</TableCell>
-                    <TableCell className="text-right">
-                      ৳{((d.totalOrderCost || 0) + (d.totalOperatingExpense || 0)).toLocaleString()}
-                    </TableCell>
-                    <TableCell className="text-right font-bold">
-                      <span className={d.isLoss ? 'text-destructive' : 'text-primary'}>
-                        {d.isLoss ? '-' : '+'}৳{Math.abs(d.netProfitOrLoss || 0).toLocaleString()}
-                      </span>
-                    </TableCell>
-                    <TableCell>
-                      <div className="flex flex-wrap gap-1">
-                        {(d.allocations || []).map((a: any, idx: number) => (
-                          <Badge key={idx} variant="secondary" className="text-xs">
-                            {a.partnerName} ({a.sharePercent}%): ৳{Number(a.amount).toLocaleString()}
-                          </Badge>
-                        ))}
-                      </div>
-                    </TableCell>
-                    <TableCell>
                       <Badge
                         variant={
                           d.approvalStatus === 'approved'
@@ -293,19 +262,58 @@ export default function AdminProfitDistributionPage() {
                             ? 'destructive'
                             : 'secondary'
                         }
-                        className="capitalize text-xs"
+                        className="capitalize text-xs shrink-0"
                       >
                         {d.isLocked && <Lock className="h-3 w-3 mr-1" />}
                         {d.approvalStatus}
                       </Badge>
-                    </TableCell>
+                    </div>
+
+                    <div className="grid grid-cols-2 gap-2 rounded-lg bg-muted/40 p-2.5 text-xs">
+                      <div>
+                        <div className="text-muted-foreground">Revenue</div>
+                        <div className="font-semibold text-foreground mt-0.5">৳{(d.totalRevenue || 0).toLocaleString()}</div>
+                      </div>
+                      <div>
+                        <div className="text-muted-foreground">Total Cost & Exp.</div>
+                        <div className="font-semibold text-foreground mt-0.5">
+                          ৳{((d.totalOrderCost || 0) + (d.totalOperatingExpense || 0)).toLocaleString()}
+                        </div>
+                      </div>
+                      <div>
+                        <div className="text-muted-foreground">Net Profit / Loss</div>
+                        <div className={`font-bold mt-0.5 ${d.isLoss ? 'text-destructive' : 'text-primary'}`}>
+                          {d.isLoss ? '-' : '+'}৳{Math.abs(d.netProfitOrLoss || 0).toLocaleString()}
+                        </div>
+                      </div>
+                      <div>
+                        <div className="text-muted-foreground">Effective Date</div>
+                        <div className="text-foreground mt-0.5">
+                          {new Date(d.effectiveDate).toLocaleDateString()}
+                        </div>
+                      </div>
+                    </div>
+
+                    {(d.allocations || []).length > 0 && (
+                      <div className="space-y-1">
+                        <div className="text-[11px] font-medium text-muted-foreground">Partner Allocations</div>
+                        <div className="flex flex-wrap gap-1">
+                          {(d.allocations || []).map((a: any, idx: number) => (
+                            <Badge key={idx} variant="secondary" className="text-xs">
+                              {a.partnerName} ({a.sharePercent}%): ৳{Number(a.amount).toLocaleString()}
+                            </Badge>
+                          ))}
+                        </div>
+                      </div>
+                    )}
+
                     {canApprove && (
-                      <TableCell className="text-right">
+                      <div className="pt-1">
                         {d.approvalStatus === 'pending' && !d.isLocked ? (
-                          <div className="flex justify-end gap-1">
+                          <div className="flex gap-2">
                             <Button
                               size="sm"
-                              className="h-7 px-2 text-xs"
+                              className="flex-1 h-8 text-xs"
                               onClick={() => handleDecision(d, 'approved')}
                             >
                               <Check className="h-3.5 w-3.5 mr-1" />
@@ -314,21 +322,113 @@ export default function AdminProfitDistributionPage() {
                             <Button
                               size="sm"
                               variant="destructive"
-                              className="h-7 px-2 text-xs"
+                              className="h-8 px-3 text-xs"
                               onClick={() => handleDecision(d, 'rejected')}
                             >
-                              <X className="h-3.5 w-3.5" />
+                              <X className="h-3.5 w-3.5 mr-1" />
+                              Reject
                             </Button>
                           </div>
                         ) : (
-                          <span className="text-xs text-muted-foreground">Locked</span>
+                          <div className="text-xs text-muted-foreground flex items-center gap-1">
+                            <Lock className="h-3 w-3" /> Locked
+                          </div>
                         )}
-                      </TableCell>
+                      </div>
                     )}
-                  </TableRow>
+                  </div>
                 ))}
-              </TableBody>
-            </Table>
+              </div>
+
+              {/* Desktop Table View */}
+              <div className="hidden md:block overflow-x-auto">
+                <Table>
+                  <TableHeader>
+                    <TableRow>
+                      <TableHead>Period / Code</TableHead>
+                      <TableHead className="text-right">Revenue</TableHead>
+                      <TableHead className="text-right">Total Cost & Exp.</TableHead>
+                      <TableHead className="text-right">Net Profit / Loss</TableHead>
+                      <TableHead>Partner Allocations</TableHead>
+                      <TableHead>Status</TableHead>
+                      {canApprove && <TableHead className="text-right">Action</TableHead>}
+                    </TableRow>
+                  </TableHeader>
+                  <TableBody>
+                    {distributions.map((d) => (
+                      <TableRow key={d._id}>
+                        <TableCell className="text-xs">
+                          <div className="font-semibold text-sm">{d.periodLabel}</div>
+                          <div className="font-mono text-muted-foreground">{d.distributionCode}</div>
+                          <div className="text-muted-foreground">
+                            Effective: {new Date(d.effectiveDate).toLocaleDateString()}
+                          </div>
+                        </TableCell>
+                        <TableCell className="text-right">৳{(d.totalRevenue || 0).toLocaleString()}</TableCell>
+                        <TableCell className="text-right">
+                          ৳{((d.totalOrderCost || 0) + (d.totalOperatingExpense || 0)).toLocaleString()}
+                        </TableCell>
+                        <TableCell className="text-right font-bold">
+                          <span className={d.isLoss ? 'text-destructive' : 'text-primary'}>
+                            {d.isLoss ? '-' : '+'}৳{Math.abs(d.netProfitOrLoss || 0).toLocaleString()}
+                          </span>
+                        </TableCell>
+                        <TableCell>
+                          <div className="flex flex-wrap gap-1">
+                            {(d.allocations || []).map((a: any, idx: number) => (
+                              <Badge key={idx} variant="secondary" className="text-xs">
+                                {a.partnerName} ({a.sharePercent}%): ৳{Number(a.amount).toLocaleString()}
+                              </Badge>
+                            ))}
+                          </div>
+                        </TableCell>
+                        <TableCell>
+                          <Badge
+                            variant={
+                              d.approvalStatus === 'approved'
+                                ? 'default'
+                                : d.approvalStatus === 'rejected'
+                                ? 'destructive'
+                                : 'secondary'
+                            }
+                            className="capitalize text-xs"
+                          >
+                            {d.isLocked && <Lock className="h-3 w-3 mr-1" />}
+                            {d.approvalStatus}
+                          </Badge>
+                        </TableCell>
+                        {canApprove && (
+                          <TableCell className="text-right">
+                            {d.approvalStatus === 'pending' && !d.isLocked ? (
+                              <div className="flex justify-end gap-1">
+                                <Button
+                                  size="sm"
+                                  className="h-7 px-2 text-xs"
+                                  onClick={() => handleDecision(d, 'approved')}
+                                >
+                                  <Check className="h-3.5 w-3.5 mr-1" />
+                                  Approve
+                                </Button>
+                                <Button
+                                  size="sm"
+                                  variant="destructive"
+                                  className="h-7 px-2 text-xs"
+                                  onClick={() => handleDecision(d, 'rejected')}
+                                >
+                                  <X className="h-3.5 w-3.5" />
+                                </Button>
+                              </div>
+                            ) : (
+                              <span className="text-xs text-muted-foreground">Locked</span>
+                            )}
+                          </TableCell>
+                        )}
+                      </TableRow>
+                    ))}
+                  </TableBody>
+                </Table>
+              </div>
+            </>
           )}
         </CardContent>
       </Card>

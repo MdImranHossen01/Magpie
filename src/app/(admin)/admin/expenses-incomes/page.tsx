@@ -311,91 +311,174 @@ function ExpensesIncomesContent() {
           </div>
         </CardHeader>
         <CardContent>
-          <Table>
-            <TableHeader>
-              <TableRow>
-                <TableHead>Date</TableHead>
-                <TableHead>Title</TableHead>
-                <TableHead>Type</TableHead>
-                <TableHead className="text-right">Amount (Tk)</TableHead>
-                <TableHead className="text-right">Actions</TableHead>
-              </TableRow>
-            </TableHeader>
-            <TableBody>
-              {loading ? (
-                <TableRow>
-                  <TableCell colSpan={5} className="text-center py-10">
-                    <div className="flex items-center justify-center gap-2">
-                      <span className="h-4 w-4 animate-spin rounded-full border-2 border-primary border-t-transparent"></span>
-                      Loading transactions...
-                    </div>
-                  </TableCell>
-                </TableRow>
-              ) : filteredTransactions.length === 0 ? (
-                <TableRow>
-                  <TableCell colSpan={5} className="text-center py-10 text-muted-foreground">
-                    No transactions found.
-                  </TableCell>
-                </TableRow>
-              ) : (
-                paginatedTransactions.map((tx) => {
-                  const isExpense = (tx.type || 'expense') === 'expense';
-                  return (
-                    <TableRow key={tx._id}>
-                      <TableCell>{format(new Date(tx.date), 'dd MMM yyyy')}</TableCell>
-                      <TableCell>
-                        <div className="font-medium">{tx.title}</div>
+          {/* Mobile Card View */}
+          <div className="md:hidden space-y-3">
+            {loading ? (
+              <div className="flex items-center justify-center gap-2 py-10 text-sm text-muted-foreground">
+                <span className="h-4 w-4 animate-spin rounded-full border-2 border-primary border-t-transparent"></span>
+                Loading transactions...
+              </div>
+            ) : filteredTransactions.length === 0 ? (
+              <div className="text-center py-10 text-sm text-muted-foreground">
+                No transactions found.
+              </div>
+            ) : (
+              paginatedTransactions.map((tx) => {
+                const isExpense = (tx.type || 'expense') === 'expense';
+                return (
+                  <div key={tx._id} className="rounded-xl border border-border bg-card p-3.5 space-y-3">
+                    <div className="flex items-start justify-between gap-2">
+                      <div className="min-w-0">
+                        <div className="font-semibold text-sm text-foreground break-words">{tx.title}</div>
                         {tx.description && (
-                          <div className="text-xs text-muted-foreground mt-0.5 max-w-[300px] break-words">
-                            {tx.description}
-                          </div>
+                          <div className="text-xs text-muted-foreground mt-0.5 break-words">{tx.description}</div>
                         )}
-                      </TableCell>
-                      <TableCell>
-                        {isExpense ? (
-                          <span className="px-2 py-0.5 rounded text-xs font-semibold bg-rose-50 text-rose-700 border border-rose-200 dark:bg-rose-950/20 dark:text-rose-400 dark:border-rose-900/30">
-                            Expense
-                          </span>
-                        ) : (
-                          <span className="px-2 py-0.5 rounded text-xs font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200 dark:bg-emerald-950/20 dark:text-emerald-400 dark:border-emerald-900/30">
-                            Income
-                          </span>
-                        )}
-                      </TableCell>
-                      <TableCell className={`text-right font-semibold ${isExpense ? 'text-rose-600 dark:text-rose-400' : 'text-emerald-600 dark:text-emerald-400'}`}>
-                        {isExpense ? '-' : '+'}৳{tx.amount.toLocaleString()}
-                      </TableCell>
-                      <TableCell className="text-right">
-                        <DropdownMenu>
-                          <DropdownMenuTrigger asChild>
-                            <Button variant="ghost" size="icon" className="h-8 w-8">
-                              <MoreHorizontal className="h-4 w-4" />
-                            </Button>
-                          </DropdownMenuTrigger>
-                          <DropdownMenuContent align="end">
-                            <DropdownMenuItem
-                              onClick={() => {
-                                setEditingTransaction(tx);
-                                setIsDialogOpen(true);
-                              }}
-                            >
-                              <Edit className="mr-2 h-4 w-4" /> Edit
-                            </DropdownMenuItem>
-                            <DropdownMenuItem
-                              className="text-destructive focus:text-destructive"
-                              onClick={() => handleDelete(tx._id)}
-                            >
-                              <Trash className="mr-2 h-4 w-4" /> Delete
-                            </DropdownMenuItem>
-                          </DropdownMenuContent>
-                        </DropdownMenu>
-                      </TableCell>
-                    </TableRow>
-                  );
-                })
-              )}
-            </TableBody>
-          </Table>
+                      </div>
+                      <span
+                        className={`shrink-0 px-2 py-0.5 rounded text-xs font-semibold border ${
+                          isExpense
+                            ? 'bg-destructive/10 text-destructive border-destructive/20'
+                            : 'bg-primary/10 text-primary border-primary/20'
+                        }`}
+                      >
+                        {isExpense ? 'Expense' : 'Income'}
+                      </span>
+                    </div>
+
+                    <div className="grid grid-cols-2 gap-2 rounded-lg bg-muted/40 p-2.5 text-xs">
+                      <div>
+                        <div className="text-muted-foreground">Date</div>
+                        <div className="font-medium text-foreground mt-0.5">
+                          {format(new Date(tx.date), 'dd MMM yyyy')}
+                        </div>
+                      </div>
+                      <div>
+                        <div className="text-muted-foreground">Amount</div>
+                        <div
+                          className={`font-semibold mt-0.5 ${
+                            isExpense ? 'text-destructive' : 'text-primary'
+                          }`}
+                        >
+                          {isExpense ? '-' : '+'}৳{tx.amount.toLocaleString()}
+                        </div>
+                      </div>
+                    </div>
+
+                    <div className="flex gap-2">
+                      <Button
+                        size="sm"
+                        variant="outline"
+                        className="flex-1 h-8 text-xs"
+                        onClick={() => {
+                          setEditingTransaction(tx);
+                          setIsDialogOpen(true);
+                        }}
+                      >
+                        <Edit className="mr-1.5 h-3.5 w-3.5" /> Edit
+                      </Button>
+                      <Button
+                        size="sm"
+                        variant="outline"
+                        className="flex-1 h-8 text-xs text-destructive hover:text-destructive"
+                        onClick={() => handleDelete(tx._id)}
+                      >
+                        <Trash className="mr-1.5 h-3.5 w-3.5" /> Delete
+                      </Button>
+                    </div>
+                  </div>
+                );
+              })
+            )}
+          </div>
+
+          {/* Desktop Table View */}
+          <div className="hidden md:block">
+            <Table>
+              <TableHeader>
+                <TableRow>
+                  <TableHead>Date</TableHead>
+                  <TableHead>Title</TableHead>
+                  <TableHead>Type</TableHead>
+                  <TableHead className="text-right">Amount (Tk)</TableHead>
+                  <TableHead className="text-right">Actions</TableHead>
+                </TableRow>
+              </TableHeader>
+              <TableBody>
+                {loading ? (
+                  <TableRow>
+                    <TableCell colSpan={5} className="text-center py-10">
+                      <div className="flex items-center justify-center gap-2">
+                        <span className="h-4 w-4 animate-spin rounded-full border-2 border-primary border-t-transparent"></span>
+                        Loading transactions...
+                      </div>
+                    </TableCell>
+                  </TableRow>
+                ) : filteredTransactions.length === 0 ? (
+                  <TableRow>
+                    <TableCell colSpan={5} className="text-center py-10 text-muted-foreground">
+                      No transactions found.
+                    </TableCell>
+                  </TableRow>
+                ) : (
+                  paginatedTransactions.map((tx) => {
+                    const isExpense = (tx.type || 'expense') === 'expense';
+                    return (
+                      <TableRow key={tx._id}>
+                        <TableCell>{format(new Date(tx.date), 'dd MMM yyyy')}</TableCell>
+                        <TableCell>
+                          <div className="font-medium">{tx.title}</div>
+                          {tx.description && (
+                            <div className="text-xs text-muted-foreground mt-0.5 max-w-[300px] break-words">
+                              {tx.description}
+                            </div>
+                          )}
+                        </TableCell>
+                        <TableCell>
+                          {isExpense ? (
+                            <span className="px-2 py-0.5 rounded text-xs font-semibold bg-destructive/10 text-destructive border border-destructive/20">
+                              Expense
+                            </span>
+                          ) : (
+                            <span className="px-2 py-0.5 rounded text-xs font-semibold bg-primary/10 text-primary border border-primary/20">
+                              Income
+                            </span>
+                          )}
+                        </TableCell>
+                        <TableCell className={`text-right font-semibold ${isExpense ? 'text-destructive' : 'text-primary'}`}>
+                          {isExpense ? '-' : '+'}৳{tx.amount.toLocaleString()}
+                        </TableCell>
+                        <TableCell className="text-right">
+                          <DropdownMenu>
+                            <DropdownMenuTrigger asChild>
+                              <Button variant="ghost" size="icon" className="h-8 w-8">
+                                <MoreHorizontal className="h-4 w-4" />
+                              </Button>
+                            </DropdownMenuTrigger>
+                            <DropdownMenuContent align="end">
+                              <DropdownMenuItem
+                                onClick={() => {
+                                  setEditingTransaction(tx);
+                                  setIsDialogOpen(true);
+                                }}
+                              >
+                                <Edit className="mr-2 h-4 w-4" /> Edit
+                              </DropdownMenuItem>
+                              <DropdownMenuItem
+                                className="text-destructive focus:text-destructive"
+                                onClick={() => handleDelete(tx._id)}
+                              >
+                                <Trash className="mr-2 h-4 w-4" /> Delete
+                              </DropdownMenuItem>
+                            </DropdownMenuContent>
+                          </DropdownMenu>
+                        </TableCell>
+                      </TableRow>
+                    );
+                  })
+                )}
+              </TableBody>
+            </Table>
+          </div>
           {totalPages > 1 && (
             <div className="py-4 border-t bg-background px-6">
               <Pagination

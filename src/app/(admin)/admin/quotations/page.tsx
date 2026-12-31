@@ -145,7 +145,7 @@ export default function AdminQuotationsPage() {
       </div>
 
       <Card>
-        <CardContent className="p-0 overflow-x-auto">
+        <CardContent className="p-0">
           {loading ? (
             <div className="flex justify-center py-12">
               <Loader2 className="h-6 w-6 animate-spin text-primary" />
@@ -155,132 +155,263 @@ export default function AdminQuotationsPage() {
               No quotation requests yet.
             </div>
           ) : (
-            <Table>
-              <TableHeader>
-                <TableRow>
-                  <TableHead>Quotation ID / Date</TableHead>
-                  <TableHead>Customer</TableHead>
-                  <TableHead>Requested Items</TableHead>
-                  <TableHead>Quoted Amount</TableHead>
-                  <TableHead>Status</TableHead>
-                  <TableHead className="text-right">Actions</TableHead>
-                </TableRow>
-              </TableHeader>
-              <TableBody>
+            <>
+              {/* Mobile Card View */}
+              <div className="md:hidden p-3 space-y-3">
                 {quotations.map((q) => {
                   const cleanPhone = String(q.phone || '').replace(/\D/g, '');
                   const waPhone = cleanPhone.startsWith('01') ? `88${cleanPhone}` : cleanPhone;
                   return (
-                    <TableRow key={q._id}>
-                      <TableCell className="text-xs">
-                        <div className="font-mono font-bold text-primary">{q.quotationCode}</div>
-                        <div className="text-muted-foreground">
-                          {new Date(q.createdAt).toLocaleDateString()}
+                    <div key={q._id} className="rounded-xl border border-border bg-card p-3.5 space-y-3">
+                      <div className="flex items-start justify-between gap-2">
+                        <div className="min-w-0">
+                          <div className="font-mono font-bold text-primary text-sm">{q.quotationCode}</div>
+                          <div className="text-xs text-muted-foreground">
+                            {new Date(q.createdAt).toLocaleDateString()}
+                          </div>
                         </div>
-                      </TableCell>
-                      <TableCell className="text-xs">
-                        <div className="font-semibold text-sm">{q.customerName}</div>
+                        <div className="flex flex-col items-end gap-1 shrink-0">
+                          <Badge variant="secondary" className="text-xs">{q.status}</Badge>
+                          {q.convertedOrderCode && (
+                            <Badge variant="outline" className="text-[10px]">
+                              Order: {q.convertedOrderCode}
+                            </Badge>
+                          )}
+                        </div>
+                      </div>
+
+                      <div className="space-y-1 text-xs">
+                        <div className="font-semibold text-sm text-foreground">{q.customerName}</div>
                         {q.companyName && <div className="text-muted-foreground">{q.companyName}</div>}
-                        <div>{q.phone}</div>
-                        {q.email && <div className="text-muted-foreground">{q.email}</div>}
-                      </TableCell>
-                      <TableCell className="text-xs max-w-[260px]">
+                        <div className="text-foreground">{q.phone}</div>
+                        {q.email && <div className="text-muted-foreground break-all">{q.email}</div>}
+                      </div>
+
+                      <div className="rounded-lg bg-muted/40 p-2.5 text-xs space-y-1">
+                        <div className="text-[11px] font-medium text-muted-foreground">Requested Items</div>
                         {(q.items || []).map((it: any, idx: number) => (
-                          <div key={idx}>
+                          <div key={idx} className="text-foreground">
                             • {it.productName} × {it.quantity}
                             {it.customizationNote ? ` (${it.customizationNote})` : ''}
                           </div>
                         ))}
                         {q.message && <div className="text-muted-foreground mt-1 italic">{q.message}</div>}
-                      </TableCell>
-                      <TableCell>
-                        <Input
-                          type="number"
-                          className="w-28 h-8 text-xs"
-                          defaultValue={q.quotedAmount || ''}
-                          placeholder="৳ Amount"
-                          onBlur={(e) => {
-                            const val = Number(e.target.value);
-                            if (!isNaN(val) && val > 0 && val !== q.quotedAmount) {
-                              handleUpdate(q, q.status === 'Pending' ? 'Quoted' : q.status, val);
-                            }
-                          }}
-                        />
-                      </TableCell>
-                      <TableCell>
-                        <select
-                          className="h-8 rounded-md border border-input bg-background px-2 text-xs"
-                          value={q.status}
-                          onChange={(e) => handleUpdate(q, e.target.value)}
-                        >
-                          {Q_STATUSES.map((s) => (
-                            <option key={s} value={s}>
-                              {s}
-                            </option>
-                          ))}
-                        </select>
-                        {q.convertedOrderCode && (
-                          <div className="mt-1">
-                            <Badge variant="secondary" className="text-[10px]">
-                              Order: {q.convertedOrderCode}
-                            </Badge>
-                          </div>
+                      </div>
+
+                      <div className="grid grid-cols-2 gap-2 text-xs">
+                        <div>
+                          <div className="text-muted-foreground mb-1">Quoted Amount</div>
+                          <Input
+                            type="number"
+                            className="w-full h-8 text-xs"
+                            defaultValue={q.quotedAmount || ''}
+                            placeholder="৳ Amount"
+                            onBlur={(e) => {
+                              const val = Number(e.target.value);
+                              if (!isNaN(val) && val > 0 && val !== q.quotedAmount) {
+                                handleUpdate(q, q.status === 'Pending' ? 'Quoted' : q.status, val);
+                              }
+                            }}
+                          />
+                        </div>
+                        <div>
+                          <div className="text-muted-foreground mb-1">Status</div>
+                          <select
+                            className="w-full h-8 rounded-md border border-input bg-background px-2 text-xs text-foreground"
+                            value={q.status}
+                            onChange={(e) => handleUpdate(q, e.target.value)}
+                          >
+                            {Q_STATUSES.map((s) => (
+                              <option key={s} value={s}>
+                                {s}
+                              </option>
+                            ))}
+                          </select>
+                        </div>
+                      </div>
+
+                      <div className="flex flex-wrap gap-2 pt-1">
+                        {waPhone && (
+                          <Button size="sm" variant="outline" className="h-8 text-xs" asChild>
+                            <a
+                              href={`https://wa.me/${waPhone}?text=${encodeURIComponent(
+                                `Hello ${q.customerName}, regarding your MAGPIE Quotation ${q.quotationCode}...`
+                              )}`}
+                              target="_blank"
+                              rel="noopener noreferrer"
+                              title="WhatsApp Customer"
+                            >
+                              <MessageCircle className="h-3.5 w-3.5 mr-1" /> WhatsApp
+                            </a>
+                          </Button>
                         )}
-                      </TableCell>
-                      <TableCell className="text-right">
-                        <div className="flex justify-end gap-1">
-                          {waPhone && (
-                            <Button size="icon" variant="outline" className="h-8 w-8" asChild>
-                              <a
-                                href={`https://wa.me/${waPhone}?text=${encodeURIComponent(
-                                  `Hello ${q.customerName}, regarding your MAGPIE Quotation ${q.quotationCode}...`
-                                )}`}
-                                target="_blank"
-                                rel="noopener noreferrer"
-                                title="WhatsApp Customer"
-                              >
-                                <MessageCircle className="h-4 w-4" />
-                              </a>
-                            </Button>
-                          )}
-                          {q.email && (
-                            <Button size="icon" variant="outline" className="h-8 w-8" asChild>
-                              <a
-                                href={`mailto:${q.email}?subject=${encodeURIComponent(
-                                  `MAGPIE Quotation ${q.quotationCode}`
-                                )}`}
-                                title="Email Customer"
-                              >
-                                <Mail className="h-4 w-4" />
-                              </a>
-                            </Button>
-                          )}
+                        {q.email && (
+                          <Button size="sm" variant="outline" className="h-8 text-xs" asChild>
+                            <a
+                              href={`mailto:${q.email}?subject=${encodeURIComponent(
+                                `MAGPIE Quotation ${q.quotationCode}`
+                              )}`}
+                              title="Email Customer"
+                            >
+                              <Mail className="h-3.5 w-3.5 mr-1" /> Email
+                            </a>
+                          </Button>
+                        )}
+                        <Button
+                          size="sm"
+                          variant="outline"
+                          className="h-8 text-xs"
+                          onClick={() => generateQuotationPdf(q)}
+                          title="Generate Quotation PDF"
+                        >
+                          <FileText className="h-3.5 w-3.5 mr-1" /> PDF
+                        </Button>
+                        {q.status !== 'Converted' && (
                           <Button
                             size="sm"
-                            variant="outline"
-                            className="h-8 text-xs"
-                            onClick={() => generateQuotationPdf(q)}
-                            title="Generate Quotation PDF"
+                            className="h-8 text-xs flex-1"
+                            onClick={() => handleConvertToOrder(q)}
                           >
-                            <FileText className="h-3.5 w-3.5 mr-1" /> PDF
+                            <ArrowRightCircle className="h-3.5 w-3.5 mr-1" />
+                            Convert
                           </Button>
-                          {q.status !== 'Converted' && (
-                            <Button
-                              size="sm"
-                              className="h-8 text-xs"
-                              onClick={() => handleConvertToOrder(q)}
-                            >
-                              <ArrowRightCircle className="h-3.5 w-3.5 mr-1" />
-                              Convert
-                            </Button>
-                          )}
-                        </div>
-                      </TableCell>
-                    </TableRow>
+                        )}
+                      </div>
+                    </div>
                   );
                 })}
-              </TableBody>
-            </Table>
+              </div>
+
+              {/* Desktop Table View */}
+              <div className="hidden md:block overflow-x-auto">
+                <Table>
+                  <TableHeader>
+                    <TableRow>
+                      <TableHead>Quotation ID / Date</TableHead>
+                      <TableHead>Customer</TableHead>
+                      <TableHead>Requested Items</TableHead>
+                      <TableHead>Quoted Amount</TableHead>
+                      <TableHead>Status</TableHead>
+                      <TableHead className="text-right">Actions</TableHead>
+                    </TableRow>
+                  </TableHeader>
+                  <TableBody>
+                    {quotations.map((q) => {
+                      const cleanPhone = String(q.phone || '').replace(/\D/g, '');
+                      const waPhone = cleanPhone.startsWith('01') ? `88${cleanPhone}` : cleanPhone;
+                      return (
+                        <TableRow key={q._id}>
+                          <TableCell className="text-xs">
+                            <div className="font-mono font-bold text-primary">{q.quotationCode}</div>
+                            <div className="text-muted-foreground">
+                              {new Date(q.createdAt).toLocaleDateString()}
+                            </div>
+                          </TableCell>
+                          <TableCell className="text-xs">
+                            <div className="font-semibold text-sm">{q.customerName}</div>
+                            {q.companyName && <div className="text-muted-foreground">{q.companyName}</div>}
+                            <div>{q.phone}</div>
+                            {q.email && <div className="text-muted-foreground">{q.email}</div>}
+                          </TableCell>
+                          <TableCell className="text-xs max-w-[260px]">
+                            {(q.items || []).map((it: any, idx: number) => (
+                              <div key={idx}>
+                                • {it.productName} × {it.quantity}
+                                {it.customizationNote ? ` (${it.customizationNote})` : ''}
+                              </div>
+                            ))}
+                            {q.message && <div className="text-muted-foreground mt-1 italic">{q.message}</div>}
+                          </TableCell>
+                          <TableCell>
+                            <Input
+                              type="number"
+                              className="w-28 h-8 text-xs"
+                              defaultValue={q.quotedAmount || ''}
+                              placeholder="৳ Amount"
+                              onBlur={(e) => {
+                                const val = Number(e.target.value);
+                                if (!isNaN(val) && val > 0 && val !== q.quotedAmount) {
+                                  handleUpdate(q, q.status === 'Pending' ? 'Quoted' : q.status, val);
+                                }
+                              }}
+                            />
+                          </TableCell>
+                          <TableCell>
+                            <select
+                              className="h-8 rounded-md border border-input bg-background px-2 text-xs"
+                              value={q.status}
+                              onChange={(e) => handleUpdate(q, e.target.value)}
+                            >
+                              {Q_STATUSES.map((s) => (
+                                <option key={s} value={s}>
+                                  {s}
+                                </option>
+                              ))}
+                            </select>
+                            {q.convertedOrderCode && (
+                              <div className="mt-1">
+                                <Badge variant="secondary" className="text-[10px]">
+                                  Order: {q.convertedOrderCode}
+                                </Badge>
+                              </div>
+                            )}
+                          </TableCell>
+                          <TableCell className="text-right">
+                            <div className="flex justify-end gap-1">
+                              {waPhone && (
+                                <Button size="icon" variant="outline" className="h-8 w-8" asChild>
+                                  <a
+                                    href={`https://wa.me/${waPhone}?text=${encodeURIComponent(
+                                      `Hello ${q.customerName}, regarding your MAGPIE Quotation ${q.quotationCode}...`
+                                    )}`}
+                                    target="_blank"
+                                    rel="noopener noreferrer"
+                                    title="WhatsApp Customer"
+                                  >
+                                    <MessageCircle className="h-4 w-4" />
+                                  </a>
+                                </Button>
+                              )}
+                              {q.email && (
+                                <Button size="icon" variant="outline" className="h-8 w-8" asChild>
+                                  <a
+                                    href={`mailto:${q.email}?subject=${encodeURIComponent(
+                                      `MAGPIE Quotation ${q.quotationCode}`
+                                    )}`}
+                                    title="Email Customer"
+                                  >
+                                    <Mail className="h-4 w-4" />
+                                  </a>
+                                </Button>
+                              )}
+                              <Button
+                                size="sm"
+                                variant="outline"
+                                className="h-8 text-xs"
+                                onClick={() => generateQuotationPdf(q)}
+                                title="Generate Quotation PDF"
+                              >
+                                <FileText className="h-3.5 w-3.5 mr-1" /> PDF
+                              </Button>
+                              {q.status !== 'Converted' && (
+                                <Button
+                                  size="sm"
+                                  className="h-8 text-xs"
+                                  onClick={() => handleConvertToOrder(q)}
+                                >
+                                  <ArrowRightCircle className="h-3.5 w-3.5 mr-1" />
+                                  Convert
+                                </Button>
+                              )}
+                            </div>
+                          </TableCell>
+                        </TableRow>
+                      );
+                    })}
+                  </TableBody>
+                </Table>
+              </div>
+            </>
           )}
         </CardContent>
       </Card>

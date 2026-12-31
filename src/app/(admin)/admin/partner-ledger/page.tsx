@@ -223,58 +223,124 @@ export default function AdminPartnerLedgerPage() {
       </div>
 
       <Card>
-        <CardContent className="p-0 overflow-x-auto">
+        <CardContent className="p-0">
           {loading ? (
             <div className="flex justify-center py-12">
               <Loader2 className="h-6 w-6 animate-spin text-primary" />
             </div>
           ) : transactions.length === 0 ? (
-            <div className="text-center py-12 text-sm text-muted-foreground">
+            <div className="text-center py-12 text-sm text-muted-foreground px-4">
               No partner ledger entries found for the selected filter.
             </div>
           ) : (
-            <Table>
-              <TableHeader>
-                <TableRow>
-                  <TableHead>Date / Code</TableHead>
-                  <TableHead>Partner</TableHead>
-                  <TableHead>Ledger & Type</TableHead>
-                  <TableHead>Description & Account</TableHead>
-                  <TableHead className="text-right">Amount</TableHead>
-                  <TableHead>Approval</TableHead>
-                  {canApprove && <TableHead className="text-right">Action</TableHead>}
-                </TableRow>
-              </TableHeader>
-              <TableBody>
+            <>
+              {/* Desktop Table */}
+              <div className="hidden md:block overflow-x-auto">
+                <Table>
+                  <TableHeader>
+                    <TableRow>
+                      <TableHead>Date / Code</TableHead>
+                      <TableHead>Partner</TableHead>
+                      <TableHead>Ledger & Type</TableHead>
+                      <TableHead>Description & Account</TableHead>
+                      <TableHead className="text-right">Amount</TableHead>
+                      <TableHead>Approval</TableHead>
+                      {canApprove && <TableHead className="text-right">Action</TableHead>}
+                    </TableRow>
+                  </TableHeader>
+                  <TableBody>
+                    {transactions.map((tx) => (
+                      <TableRow key={tx._id}>
+                        <TableCell className="text-xs">
+                          <div className="font-semibold">
+                            {new Date(tx.effectiveDate).toLocaleDateString()}
+                          </div>
+                          <div className="text-muted-foreground font-mono">{tx.transactionCode}</div>
+                        </TableCell>
+                        <TableCell className="font-medium text-sm">{tx.partnerName}</TableCell>
+                        <TableCell>
+                          <Badge variant="outline" className="uppercase text-[10px] mr-1">
+                            {tx.ledgerType}
+                          </Badge>
+                          <div className="text-xs text-muted-foreground mt-0.5">
+                            {String(tx.transactionType).replace(/_/g, ' ')}
+                          </div>
+                        </TableCell>
+                        <TableCell className="text-xs max-w-[260px]">
+                          <div>{tx.description}</div>
+                          {tx.ledgerAccountName && (
+                            <div className="text-muted-foreground">Account: {tx.ledgerAccountName}</div>
+                          )}
+                        </TableCell>
+                        <TableCell className="text-right font-semibold">
+                          <span className={tx.direction === 'in' ? 'text-primary' : 'text-destructive'}>
+                            {tx.direction === 'in' ? '+' : '-'}৳{(tx.amount || 0).toLocaleString()}
+                          </span>
+                        </TableCell>
+                        <TableCell>
+                          <Badge
+                            variant={
+                              tx.approvalStatus === 'approved'
+                                ? 'default'
+                                : tx.approvalStatus === 'rejected'
+                                  ? 'destructive'
+                                  : 'secondary'
+                            }
+                            className="capitalize text-xs"
+                          >
+                            {tx.isLocked && <Lock className="h-3 w-3 mr-1" />}
+                            {tx.approvalStatus}
+                          </Badge>
+                        </TableCell>
+                        {canApprove && (
+                          <TableCell className="text-right">
+                            {tx.approvalStatus === 'pending' && !tx.isLocked ? (
+                              <div className="flex justify-end gap-1">
+                                <Button
+                                  size="sm"
+                                  variant="default"
+                                  className="h-7 px-2 text-xs"
+                                  onClick={() => handleDecision(tx, 'approved')}
+                                >
+                                  <Check className="h-3.5 w-3.5 mr-1" />
+                                  Approve
+                                </Button>
+                                <Button
+                                  size="sm"
+                                  variant="destructive"
+                                  className="h-7 px-2 text-xs"
+                                  onClick={() => handleDecision(tx, 'rejected')}
+                                >
+                                  <X className="h-3.5 w-3.5" />
+                                </Button>
+                              </div>
+                            ) : (
+                              <span className="text-xs text-muted-foreground">Locked</span>
+                            )}
+                          </TableCell>
+                        )}
+                      </TableRow>
+                    ))}
+                  </TableBody>
+                </Table>
+              </div>
+
+              {/* Mobile Cards */}
+              <div className="md:hidden space-y-3 p-4">
                 {transactions.map((tx) => (
-                  <TableRow key={tx._id}>
-                    <TableCell className="text-xs">
-                      <div className="font-semibold">
-                        {new Date(tx.effectiveDate).toLocaleDateString()}
+                  <div
+                    key={tx._id}
+                    className="rounded-xl border border-border bg-card p-3.5 space-y-2.5"
+                  >
+                    <div className="flex items-start justify-between gap-2">
+                      <div className="min-w-0">
+                        <div className="font-semibold text-sm text-foreground truncate">
+                          {tx.partnerName}
+                        </div>
+                        <div className="font-mono text-xs text-muted-foreground truncate">
+                          {tx.transactionCode}
+                        </div>
                       </div>
-                      <div className="text-muted-foreground font-mono">{tx.transactionCode}</div>
-                    </TableCell>
-                    <TableCell className="font-medium text-sm">{tx.partnerName}</TableCell>
-                    <TableCell>
-                      <Badge variant="outline" className="uppercase text-[10px] mr-1">
-                        {tx.ledgerType}
-                      </Badge>
-                      <div className="text-xs text-muted-foreground mt-0.5">
-                        {String(tx.transactionType).replace(/_/g, ' ')}
-                      </div>
-                    </TableCell>
-                    <TableCell className="text-xs max-w-[260px]">
-                      <div>{tx.description}</div>
-                      {tx.ledgerAccountName && (
-                        <div className="text-muted-foreground">Account: {tx.ledgerAccountName}</div>
-                      )}
-                    </TableCell>
-                    <TableCell className="text-right font-semibold">
-                      <span className={tx.direction === 'in' ? 'text-primary' : 'text-destructive'}>
-                        {tx.direction === 'in' ? '+' : '-'}৳{(tx.amount || 0).toLocaleString()}
-                      </span>
-                    </TableCell>
-                    <TableCell>
                       <Badge
                         variant={
                           tx.approvalStatus === 'approved'
@@ -283,20 +349,59 @@ export default function AdminPartnerLedgerPage() {
                               ? 'destructive'
                               : 'secondary'
                         }
-                        className="capitalize text-xs"
+                        className="capitalize text-[11px] shrink-0"
                       >
                         {tx.isLocked && <Lock className="h-3 w-3 mr-1" />}
                         {tx.approvalStatus}
                       </Badge>
-                    </TableCell>
+                    </div>
+
+                    <p className="text-xs text-foreground">{tx.description}</p>
+
+                    <div className="grid grid-cols-2 gap-2 pt-2 border-t border-border text-xs">
+                      <div className="rounded-lg bg-muted/40 p-2">
+                        <span className="text-muted-foreground block">Amount</span>
+                        <span
+                          className={`font-mono font-semibold ${
+                            tx.direction === 'in' ? 'text-primary' : 'text-destructive'
+                          }`}
+                        >
+                          {tx.direction === 'in' ? '+' : '-'}৳{(tx.amount || 0).toLocaleString()}
+                        </span>
+                      </div>
+                      <div className="rounded-lg bg-muted/40 p-2">
+                        <span className="text-muted-foreground block">Effective Date</span>
+                        <span className="font-medium text-foreground">
+                          {new Date(tx.effectiveDate).toLocaleDateString()}
+                        </span>
+                      </div>
+                      <div className="rounded-lg bg-muted/40 p-2">
+                        <span className="text-muted-foreground block">Ledger</span>
+                        <Badge variant="outline" className="uppercase text-[10px] mt-0.5">
+                          {tx.ledgerType}
+                        </Badge>
+                      </div>
+                      <div className="rounded-lg bg-muted/40 p-2">
+                        <span className="text-muted-foreground block">Type</span>
+                        <span className="text-foreground capitalize line-clamp-2">
+                          {String(tx.transactionType).replace(/_/g, ' ')}
+                        </span>
+                      </div>
+                      {tx.ledgerAccountName && (
+                        <div className="col-span-2 rounded-lg bg-muted/40 px-2.5 py-1.5 text-muted-foreground truncate">
+                          Account: <span className="text-foreground font-medium">{tx.ledgerAccountName}</span>
+                        </div>
+                      )}
+                    </div>
+
                     {canApprove && (
-                      <TableCell className="text-right">
+                      <div className="pt-2 border-t border-border">
                         {tx.approvalStatus === 'pending' && !tx.isLocked ? (
-                          <div className="flex justify-end gap-1">
+                          <div className="grid grid-cols-2 gap-2">
                             <Button
                               size="sm"
                               variant="default"
-                              className="h-7 px-2 text-xs"
+                              className="w-full h-8 text-xs"
                               onClick={() => handleDecision(tx, 'approved')}
                             >
                               <Check className="h-3.5 w-3.5 mr-1" />
@@ -305,21 +410,27 @@ export default function AdminPartnerLedgerPage() {
                             <Button
                               size="sm"
                               variant="destructive"
-                              className="h-7 px-2 text-xs"
+                              className="w-full h-8 text-xs"
                               onClick={() => handleDecision(tx, 'rejected')}
                             >
-                              <X className="h-3.5 w-3.5" />
+                              <X className="h-3.5 w-3.5 mr-1" />
+                              Reject
                             </Button>
                           </div>
                         ) : (
-                          <span className="text-xs text-muted-foreground">Locked</span>
+                          <div className="flex items-center justify-between text-xs text-muted-foreground">
+                            <span>Record Status</span>
+                            <span className="flex items-center gap-1 font-medium">
+                              <Lock className="h-3 w-3" /> Locked
+                            </span>
+                          </div>
                         )}
-                      </TableCell>
+                      </div>
                     )}
-                  </TableRow>
+                  </div>
                 ))}
-              </TableBody>
-            </Table>
+              </div>
+            </>
           )}
         </CardContent>
       </Card>

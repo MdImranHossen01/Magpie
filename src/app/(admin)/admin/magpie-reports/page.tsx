@@ -273,48 +273,97 @@ function MagpieReportsContent() {
               <CardHeader>
                 <CardTitle className="text-base">Partner-wise Investment, Profit & Withdrawal</CardTitle>
               </CardHeader>
-              <CardContent className="p-0 overflow-x-auto">
-                <Table>
-                  <TableHeader>
-                    <TableRow>
-                      <TableHead>Partner</TableHead>
-                      <TableHead className="text-right">Profit / Loss %</TableHead>
-                      <TableHead className="text-right">Capital Balance</TableHead>
-                      <TableHead className="text-right">Profit Earned</TableHead>
-                      <TableHead className="text-right">Profit Paid</TableHead>
-                      <TableHead className="text-right">Due Profit</TableHead>
-                      <TableHead className="text-right">Loan Balance</TableHead>
-                    </TableRow>
-                  </TableHeader>
-                  <TableBody>
-                    {(report.partnerSummaries || []).length === 0 ? (
-                      <TableRow>
-                        <TableCell colSpan={7} className="text-center py-8 text-xs text-muted-foreground">
-                          No partners registered yet.
-                        </TableCell>
-                      </TableRow>
-                    ) : (
-                      (report.partnerSummaries || []).map((p: any) => (
-                        <TableRow key={p._id}>
-                          <TableCell>
-                            <div className="font-semibold text-sm">{p.name}</div>
-                            <div className="text-xs text-muted-foreground">{p.partnerCode}</div>
-                          </TableCell>
-                          <TableCell className="text-right font-mono text-xs">
+              <CardContent className="p-0">
+                {/* Mobile Card View */}
+                <div className="md:hidden print:hidden p-3 space-y-3">
+                  {(report.partnerSummaries || []).length === 0 ? (
+                    <div className="text-center py-8 text-xs text-muted-foreground">
+                      No partners registered yet.
+                    </div>
+                  ) : (
+                    (report.partnerSummaries || []).map((p: any) => (
+                      <div key={p._id} className="rounded-xl border border-border bg-card p-3.5 space-y-3">
+                        <div className="flex items-start justify-between gap-2">
+                          <div>
+                            <div className="font-semibold text-sm text-foreground">{p.name}</div>
+                            <div className="text-xs text-muted-foreground font-mono">{p.partnerCode}</div>
+                          </div>
+                          <Badge variant="outline" className="font-mono text-xs shrink-0">
                             {p.profitSharePercent}% / {p.lossSharePercent}%
+                          </Badge>
+                        </div>
+
+                        <div className="grid grid-cols-2 gap-2 rounded-lg bg-muted/40 p-2.5 text-xs">
+                          <div>
+                            <div className="text-muted-foreground">Capital Balance</div>
+                            <div className="font-semibold text-foreground mt-0.5">৳{p.capitalBalance.toLocaleString()}</div>
+                          </div>
+                          <div>
+                            <div className="text-muted-foreground">Due Profit</div>
+                            <div className="font-bold text-primary mt-0.5">৳{p.dueProfit.toLocaleString()}</div>
+                          </div>
+                          <div>
+                            <div className="text-muted-foreground">Profit Earned</div>
+                            <div className="text-foreground mt-0.5">৳{p.totalProfitEarned.toLocaleString()}</div>
+                          </div>
+                          <div>
+                            <div className="text-muted-foreground">Profit Paid</div>
+                            <div className="text-foreground mt-0.5">৳{p.totalProfitPaid.toLocaleString()}</div>
+                          </div>
+                          <div className="col-span-2 pt-1 border-t border-border/60 flex items-center justify-between">
+                            <span className="text-muted-foreground">Loan Balance</span>
+                            <span className="font-medium text-foreground">৳{p.loanBalance.toLocaleString()}</span>
+                          </div>
+                        </div>
+                      </div>
+                    ))
+                  )}
+                </div>
+
+                {/* Desktop Table View */}
+                <div className="hidden md:block print:block overflow-x-auto">
+                  <Table>
+                    <TableHeader>
+                      <TableRow>
+                        <TableHead>Partner</TableHead>
+                        <TableHead className="text-right">Profit / Loss %</TableHead>
+                        <TableHead className="text-right">Capital Balance</TableHead>
+                        <TableHead className="text-right">Profit Earned</TableHead>
+                        <TableHead className="text-right">Profit Paid</TableHead>
+                        <TableHead className="text-right">Due Profit</TableHead>
+                        <TableHead className="text-right">Loan Balance</TableHead>
+                      </TableRow>
+                    </TableHeader>
+                    <TableBody>
+                      {(report.partnerSummaries || []).length === 0 ? (
+                        <TableRow>
+                          <TableCell colSpan={7} className="text-center py-8 text-xs text-muted-foreground">
+                            No partners registered yet.
                           </TableCell>
-                          <TableCell className="text-right font-semibold">৳{p.capitalBalance.toLocaleString()}</TableCell>
-                          <TableCell className="text-right">৳{p.totalProfitEarned.toLocaleString()}</TableCell>
-                          <TableCell className="text-right">৳{p.totalProfitPaid.toLocaleString()}</TableCell>
-                          <TableCell className="text-right font-bold text-primary">
-                            ৳{p.dueProfit.toLocaleString()}
-                          </TableCell>
-                          <TableCell className="text-right">৳{p.loanBalance.toLocaleString()}</TableCell>
                         </TableRow>
-                      ))
-                    )}
-                  </TableBody>
-                </Table>
+                      ) : (
+                        (report.partnerSummaries || []).map((p: any) => (
+                          <TableRow key={p._id}>
+                            <TableCell>
+                              <div className="font-semibold text-sm">{p.name}</div>
+                              <div className="text-xs text-muted-foreground">{p.partnerCode}</div>
+                            </TableCell>
+                            <TableCell className="text-right font-mono text-xs">
+                              {p.profitSharePercent}% / {p.lossSharePercent}%
+                            </TableCell>
+                            <TableCell className="text-right font-semibold">৳{p.capitalBalance.toLocaleString()}</TableCell>
+                            <TableCell className="text-right">৳{p.totalProfitEarned.toLocaleString()}</TableCell>
+                            <TableCell className="text-right">৳{p.totalProfitPaid.toLocaleString()}</TableCell>
+                            <TableCell className="text-right font-bold text-primary">
+                              ৳{p.dueProfit.toLocaleString()}
+                            </TableCell>
+                            <TableCell className="text-right">৳{p.loanBalance.toLocaleString()}</TableCell>
+                          </TableRow>
+                        ))
+                      )}
+                    </TableBody>
+                  </Table>
+                </div>
               </CardContent>
             </Card>
           )}
@@ -325,33 +374,58 @@ function MagpieReportsContent() {
               <CardHeader>
                 <CardTitle className="text-base">Cash & Bank Account Balances</CardTitle>
               </CardHeader>
-              <CardContent className="p-0 overflow-x-auto">
-                <Table>
-                  <TableHeader>
-                    <TableRow>
-                      <TableHead>Account Name</TableHead>
-                      <TableHead>Type</TableHead>
-                      <TableHead className="text-right">Current Balance</TableHead>
-                    </TableRow>
-                  </TableHeader>
-                  <TableBody>
-                    {(report.accounts || []).length === 0 ? (
+              <CardContent className="p-0">
+                {/* Mobile Card View */}
+                <div className="md:hidden print:hidden p-3 space-y-2.5">
+                  {(report.accounts || []).length === 0 ? (
+                    <div className="text-center py-8 text-xs text-muted-foreground">
+                      No Cash/Bank accounts configured yet.
+                    </div>
+                  ) : (
+                    (report.accounts || []).map((a: any) => (
+                      <div key={a._id} className="rounded-xl border border-border bg-card p-3.5 flex items-center justify-between gap-3">
+                        <div className="min-w-0">
+                          <div className="font-medium text-sm text-foreground truncate">{a.name}</div>
+                          <Badge variant="outline" className="capitalize text-[11px] mt-1">{a.type}</Badge>
+                        </div>
+                        <div className="text-right shrink-0">
+                          <div className="text-[11px] text-muted-foreground">Balance</div>
+                          <div className="font-semibold text-sm text-foreground">৳{(a.balance || 0).toLocaleString()}</div>
+                        </div>
+                      </div>
+                    ))
+                  )}
+                </div>
+
+                {/* Desktop Table View */}
+                <div className="hidden md:block print:block overflow-x-auto">
+                  <Table>
+                    <TableHeader>
                       <TableRow>
-                        <TableCell colSpan={3} className="text-center py-8 text-xs text-muted-foreground">
-                          No Cash/Bank accounts configured yet.
-                        </TableCell>
+                        <TableHead>Account Name</TableHead>
+                        <TableHead>Type</TableHead>
+                        <TableHead className="text-right">Current Balance</TableHead>
                       </TableRow>
-                    ) : (
-                      (report.accounts || []).map((a: any) => (
-                        <TableRow key={a._id}>
-                          <TableCell className="font-medium">{a.name}</TableCell>
-                          <TableCell className="capitalize text-xs text-muted-foreground">{a.type}</TableCell>
-                          <TableCell className="text-right font-semibold">৳{(a.balance || 0).toLocaleString()}</TableCell>
+                    </TableHeader>
+                    <TableBody>
+                      {(report.accounts || []).length === 0 ? (
+                        <TableRow>
+                          <TableCell colSpan={3} className="text-center py-8 text-xs text-muted-foreground">
+                            No Cash/Bank accounts configured yet.
+                          </TableCell>
                         </TableRow>
-                      ))
-                    )}
-                  </TableBody>
-                </Table>
+                      ) : (
+                        (report.accounts || []).map((a: any) => (
+                          <TableRow key={a._id}>
+                            <TableCell className="font-medium">{a.name}</TableCell>
+                            <TableCell className="capitalize text-xs text-muted-foreground">{a.type}</TableCell>
+                            <TableCell className="text-right font-semibold">৳{(a.balance || 0).toLocaleString()}</TableCell>
+                          </TableRow>
+                        ))
+                      )}
+                    </TableBody>
+                  </Table>
+                </div>
               </CardContent>
             </Card>
           )}
@@ -363,38 +437,64 @@ function MagpieReportsContent() {
                 <CardHeader>
                   <CardTitle className="text-base">Customer Receivables (Pending Dues)</CardTitle>
                 </CardHeader>
-                <CardContent className="p-0 overflow-x-auto">
-                  <Table>
-                    <TableHeader>
-                      <TableRow>
-                        <TableHead>Order</TableHead>
-                        <TableHead>Customer</TableHead>
-                        <TableHead className="text-right">Due Amount</TableHead>
-                      </TableRow>
-                    </TableHeader>
-                    <TableBody>
-                      {receivableOrders.length === 0 ? (
+                <CardContent className="p-0">
+                  {/* Mobile Card View */}
+                  <div className="md:hidden print:hidden p-3 space-y-2.5">
+                    {receivableOrders.length === 0 ? (
+                      <div className="text-center py-8 text-xs text-muted-foreground">
+                        No pending customer dues.
+                      </div>
+                    ) : (
+                      receivableOrders.map((o: any) => (
+                        <div key={o._id} className="rounded-xl border border-border bg-card p-3.5 flex items-start justify-between gap-3">
+                          <div className="min-w-0">
+                            <div className="font-mono text-xs font-semibold text-primary">{o.orderCode}</div>
+                            <div className="font-medium text-sm text-foreground mt-0.5">{o.customerName}</div>
+                            {o.companyName && <div className="text-xs text-muted-foreground">{o.companyName}</div>}
+                          </div>
+                          <div className="text-right shrink-0">
+                            <div className="text-[11px] text-muted-foreground">Due</div>
+                            <div className="font-semibold text-sm text-primary">৳{o.customerDue.toLocaleString()}</div>
+                          </div>
+                        </div>
+                      ))
+                    )}
+                  </div>
+
+                  {/* Desktop Table View */}
+                  <div className="hidden md:block print:block overflow-x-auto">
+                    <Table>
+                      <TableHeader>
                         <TableRow>
-                          <TableCell colSpan={3} className="text-center py-8 text-xs text-muted-foreground">
-                            No pending customer dues.
-                          </TableCell>
+                          <TableHead>Order</TableHead>
+                          <TableHead>Customer</TableHead>
+                          <TableHead className="text-right">Due Amount</TableHead>
                         </TableRow>
-                      ) : (
-                        receivableOrders.map((o: any) => (
-                          <TableRow key={o._id}>
-                            <TableCell className="font-mono text-xs">{o.orderCode}</TableCell>
-                            <TableCell className="text-xs">
-                              <div className="font-medium">{o.customerName}</div>
-                              {o.companyName && <div className="text-muted-foreground">{o.companyName}</div>}
-                            </TableCell>
-                            <TableCell className="text-right font-semibold text-primary">
-                              ৳{o.customerDue.toLocaleString()}
+                      </TableHeader>
+                      <TableBody>
+                        {receivableOrders.length === 0 ? (
+                          <TableRow>
+                            <TableCell colSpan={3} className="text-center py-8 text-xs text-muted-foreground">
+                              No pending customer dues.
                             </TableCell>
                           </TableRow>
-                        ))
-                      )}
-                    </TableBody>
-                  </Table>
+                        ) : (
+                          receivableOrders.map((o: any) => (
+                            <TableRow key={o._id}>
+                              <TableCell className="font-mono text-xs">{o.orderCode}</TableCell>
+                              <TableCell className="text-xs">
+                                <div className="font-medium">{o.customerName}</div>
+                                {o.companyName && <div className="text-muted-foreground">{o.companyName}</div>}
+                              </TableCell>
+                              <TableCell className="text-right font-semibold text-primary">
+                                ৳{o.customerDue.toLocaleString()}
+                              </TableCell>
+                            </TableRow>
+                          ))
+                        )}
+                      </TableBody>
+                    </Table>
+                  </div>
                 </CardContent>
               </Card>
 
@@ -402,35 +502,60 @@ function MagpieReportsContent() {
                 <CardHeader>
                   <CardTitle className="text-base">Supplier Payables</CardTitle>
                 </CardHeader>
-                <CardContent className="p-0 overflow-x-auto">
-                  <Table>
-                    <TableHeader>
-                      <TableRow>
-                        <TableHead>Order</TableHead>
-                        <TableHead>Customer / Ref</TableHead>
-                        <TableHead className="text-right">Payable</TableHead>
-                      </TableRow>
-                    </TableHeader>
-                    <TableBody>
-                      {payableOrders.length === 0 ? (
+                <CardContent className="p-0">
+                  {/* Mobile Card View */}
+                  <div className="md:hidden print:hidden p-3 space-y-2.5">
+                    {payableOrders.length === 0 ? (
+                      <div className="text-center py-8 text-xs text-muted-foreground">
+                        No pending supplier payables.
+                      </div>
+                    ) : (
+                      payableOrders.map((o: any) => (
+                        <div key={o._id} className="rounded-xl border border-border bg-card p-3.5 flex items-start justify-between gap-3">
+                          <div className="min-w-0">
+                            <div className="font-mono text-xs font-semibold text-primary">{o.orderCode}</div>
+                            <div className="font-medium text-sm text-foreground mt-0.5">{o.customerName}</div>
+                          </div>
+                          <div className="text-right shrink-0">
+                            <div className="text-[11px] text-muted-foreground">Payable</div>
+                            <div className="font-semibold text-sm text-destructive">৳{o.supplierPayable.toLocaleString()}</div>
+                          </div>
+                        </div>
+                      ))
+                    )}
+                  </div>
+
+                  {/* Desktop Table View */}
+                  <div className="hidden md:block print:block overflow-x-auto">
+                    <Table>
+                      <TableHeader>
                         <TableRow>
-                          <TableCell colSpan={3} className="text-center py-8 text-xs text-muted-foreground">
-                            No pending supplier payables.
-                          </TableCell>
+                          <TableHead>Order</TableHead>
+                          <TableHead>Customer / Ref</TableHead>
+                          <TableHead className="text-right">Payable</TableHead>
                         </TableRow>
-                      ) : (
-                        payableOrders.map((o: any) => (
-                          <TableRow key={o._id}>
-                            <TableCell className="font-mono text-xs">{o.orderCode}</TableCell>
-                            <TableCell className="text-xs">{o.customerName}</TableCell>
-                            <TableCell className="text-right font-semibold text-destructive">
-                              ৳{o.supplierPayable.toLocaleString()}
+                      </TableHeader>
+                      <TableBody>
+                        {payableOrders.length === 0 ? (
+                          <TableRow>
+                            <TableCell colSpan={3} className="text-center py-8 text-xs text-muted-foreground">
+                              No pending supplier payables.
                             </TableCell>
                           </TableRow>
-                        ))
-                      )}
-                    </TableBody>
-                  </Table>
+                        ) : (
+                          payableOrders.map((o: any) => (
+                            <TableRow key={o._id}>
+                              <TableCell className="font-mono text-xs">{o.orderCode}</TableCell>
+                              <TableCell className="text-xs">{o.customerName}</TableCell>
+                              <TableCell className="text-right font-semibold text-destructive">
+                                ৳{o.supplierPayable.toLocaleString()}
+                              </TableCell>
+                            </TableRow>
+                          ))
+                        )}
+                      </TableBody>
+                    </Table>
+                  </div>
                 </CardContent>
               </Card>
             </div>
@@ -442,37 +567,72 @@ function MagpieReportsContent() {
               <CardHeader>
                 <CardTitle className="text-base">Monthly & Yearly Financial Summary ({year})</CardTitle>
               </CardHeader>
-              <CardContent className="p-0 overflow-x-auto">
-                <Table>
-                  <TableHeader>
-                    <TableRow>
-                      <TableHead>Month</TableHead>
-                      <TableHead className="text-right">Orders</TableHead>
-                      <TableHead className="text-right">Sales</TableHead>
-                      <TableHead className="text-right">Purchase</TableHead>
-                      <TableHead className="text-right">Expenses</TableHead>
-                      <TableHead className="text-right">Net Profit</TableHead>
-                    </TableRow>
-                  </TableHeader>
-                  <TableBody>
-                    {(report.monthlyBreakdown || []).map((m: any) => (
-                      <TableRow key={m.month}>
-                        <TableCell className="font-medium">{m.label}</TableCell>
-                        <TableCell className="text-right">{m.orderCount}</TableCell>
-                        <TableCell className="text-right">৳{m.sales.toLocaleString()}</TableCell>
-                        <TableCell className="text-right">৳{m.purchase.toLocaleString()}</TableCell>
-                        <TableCell className="text-right">৳{m.expense.toLocaleString()}</TableCell>
-                        <TableCell
-                          className={`text-right font-semibold ${
-                            m.netProfit >= 0 ? 'text-primary' : 'text-destructive'
-                          }`}
-                        >
-                          ৳{m.netProfit.toLocaleString()}
-                        </TableCell>
+              <CardContent className="p-0">
+                {/* Mobile Card View */}
+                <div className="md:hidden print:hidden p-3 space-y-3">
+                  {(report.monthlyBreakdown || []).map((m: any) => (
+                    <div key={m.month} className="rounded-xl border border-border bg-card p-3.5 space-y-2.5">
+                      <div className="flex items-center justify-between gap-2">
+                        <div className="font-semibold text-sm text-foreground">{m.label}</div>
+                        <Badge variant="outline" className="text-xs">{m.orderCount} Orders</Badge>
+                      </div>
+                      <div className="grid grid-cols-2 gap-2 rounded-lg bg-muted/40 p-2.5 text-xs">
+                        <div>
+                          <div className="text-muted-foreground">Sales</div>
+                          <div className="font-medium text-foreground mt-0.5">৳{m.sales.toLocaleString()}</div>
+                        </div>
+                        <div>
+                          <div className="text-muted-foreground">Purchase</div>
+                          <div className="font-medium text-foreground mt-0.5">৳{m.purchase.toLocaleString()}</div>
+                        </div>
+                        <div>
+                          <div className="text-muted-foreground">Expenses</div>
+                          <div className="font-medium text-foreground mt-0.5">৳{m.expense.toLocaleString()}</div>
+                        </div>
+                        <div>
+                          <div className="text-muted-foreground">Net Profit</div>
+                          <div className={`font-semibold mt-0.5 ${m.netProfit >= 0 ? 'text-primary' : 'text-destructive'}`}>
+                            ৳{m.netProfit.toLocaleString()}
+                          </div>
+                        </div>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+
+                {/* Desktop Table View */}
+                <div className="hidden md:block print:block overflow-x-auto">
+                  <Table>
+                    <TableHeader>
+                      <TableRow>
+                        <TableHead>Month</TableHead>
+                        <TableHead className="text-right">Orders</TableHead>
+                        <TableHead className="text-right">Sales</TableHead>
+                        <TableHead className="text-right">Purchase</TableHead>
+                        <TableHead className="text-right">Expenses</TableHead>
+                        <TableHead className="text-right">Net Profit</TableHead>
                       </TableRow>
-                    ))}
-                  </TableBody>
-                </Table>
+                    </TableHeader>
+                    <TableBody>
+                      {(report.monthlyBreakdown || []).map((m: any) => (
+                        <TableRow key={m.month}>
+                          <TableCell className="font-medium">{m.label}</TableCell>
+                          <TableCell className="text-right">{m.orderCount}</TableCell>
+                          <TableCell className="text-right">৳{m.sales.toLocaleString()}</TableCell>
+                          <TableCell className="text-right">৳{m.purchase.toLocaleString()}</TableCell>
+                          <TableCell className="text-right">৳{m.expense.toLocaleString()}</TableCell>
+                          <TableCell
+                            className={`text-right font-semibold ${
+                              m.netProfit >= 0 ? 'text-primary' : 'text-destructive'
+                            }`}
+                          >
+                            ৳{m.netProfit.toLocaleString()}
+                          </TableCell>
+                        </TableRow>
+                      ))}
+                    </TableBody>
+                  </Table>
+                </div>
               </CardContent>
             </Card>
           )}
@@ -483,54 +643,102 @@ function MagpieReportsContent() {
               <CardHeader>
                 <CardTitle className="text-base">Order-wise Profit & Loss</CardTitle>
               </CardHeader>
-              <CardContent className="p-0 overflow-x-auto">
-                <Table>
-                  <TableHeader>
-                    <TableRow>
-                      <TableHead>Order</TableHead>
-                      <TableHead>Customer</TableHead>
-                      <TableHead className="text-right">Sales</TableHead>
-                      <TableHead className="text-right">Purchase</TableHead>
-                      <TableHead className="text-right">Extra Exp.</TableHead>
-                      <TableHead className="text-right">Net Profit</TableHead>
-                      <TableHead>Distributed</TableHead>
-                    </TableRow>
-                  </TableHeader>
-                  <TableBody>
-                    {(report.orderPnL || []).length === 0 ? (
+              <CardContent className="p-0">
+                {/* Mobile Card View */}
+                <div className="md:hidden print:hidden p-3 space-y-3">
+                  {(report.orderPnL || []).length === 0 ? (
+                    <div className="text-center py-8 text-xs text-muted-foreground">
+                      No corporate orders in this period.
+                    </div>
+                  ) : (
+                    (report.orderPnL || []).map((o: any) => (
+                      <div key={o._id} className="rounded-xl border border-border bg-card p-3.5 space-y-2.5">
+                        <div className="flex items-start justify-between gap-2">
+                          <div className="min-w-0">
+                            <div className="font-mono text-xs font-bold text-primary">{o.orderCode}</div>
+                            <div className="font-semibold text-sm text-foreground mt-0.5">{o.customerName}</div>
+                            {o.companyName && <div className="text-xs text-muted-foreground">{o.companyName}</div>}
+                          </div>
+                          <Badge variant={o.isProfitDistributed ? 'default' : 'secondary'} className="shrink-0 text-xs">
+                            {o.isProfitDistributed ? 'Distributed' : 'Pending'}
+                          </Badge>
+                        </div>
+
+                        <div className="grid grid-cols-2 gap-2 rounded-lg bg-muted/40 p-2.5 text-xs">
+                          <div>
+                            <div className="text-muted-foreground">Sales</div>
+                            <div className="font-medium text-foreground mt-0.5">৳{(o.totalSales || 0).toLocaleString()}</div>
+                          </div>
+                          <div>
+                            <div className="text-muted-foreground">Purchase</div>
+                            <div className="font-medium text-foreground mt-0.5">৳{(o.totalPurchaseCost || 0).toLocaleString()}</div>
+                          </div>
+                          <div>
+                            <div className="text-muted-foreground">Extra Exp.</div>
+                            <div className="font-medium text-foreground mt-0.5">৳{(o.totalExtraExpenses || 0).toLocaleString()}</div>
+                          </div>
+                          <div>
+                            <div className="text-muted-foreground">Net Profit</div>
+                            <div className={`font-bold mt-0.5 ${(o.netProfit || 0) >= 0 ? 'text-primary' : 'text-destructive'}`}>
+                              ৳{(o.netProfit || 0).toLocaleString()}
+                            </div>
+                          </div>
+                        </div>
+                      </div>
+                    ))
+                  )}
+                </div>
+
+                {/* Desktop Table View */}
+                <div className="hidden md:block print:block overflow-x-auto">
+                  <Table>
+                    <TableHeader>
                       <TableRow>
-                        <TableCell colSpan={7} className="text-center py-8 text-xs text-muted-foreground">
-                          No corporate orders in this period.
-                        </TableCell>
+                        <TableHead>Order</TableHead>
+                        <TableHead>Customer</TableHead>
+                        <TableHead className="text-right">Sales</TableHead>
+                        <TableHead className="text-right">Purchase</TableHead>
+                        <TableHead className="text-right">Extra Exp.</TableHead>
+                        <TableHead className="text-right">Net Profit</TableHead>
+                        <TableHead>Distributed</TableHead>
                       </TableRow>
-                    ) : (
-                      (report.orderPnL || []).map((o: any) => (
-                        <TableRow key={o._id}>
-                          <TableCell className="font-mono text-xs">{o.orderCode}</TableCell>
-                          <TableCell className="text-xs">
-                            <div className="font-semibold">{o.customerName}</div>
-                            {o.companyName && <div className="text-muted-foreground">{o.companyName}</div>}
-                          </TableCell>
-                          <TableCell className="text-right">৳{(o.totalSales || 0).toLocaleString()}</TableCell>
-                          <TableCell className="text-right">৳{(o.totalPurchaseCost || 0).toLocaleString()}</TableCell>
-                          <TableCell className="text-right">৳{(o.totalExtraExpenses || 0).toLocaleString()}</TableCell>
-                          <TableCell
-                            className={`text-right font-bold ${
-                              (o.netProfit || 0) >= 0 ? 'text-primary' : 'text-destructive'
-                            }`}
-                          >
-                            ৳{(o.netProfit || 0).toLocaleString()}
-                          </TableCell>
-                          <TableCell>
-                            <Badge variant={o.isProfitDistributed ? 'default' : 'secondary'}>
-                              {o.isProfitDistributed ? 'Distributed' : 'Pending'}
-                            </Badge>
+                    </TableHeader>
+                    <TableBody>
+                      {(report.orderPnL || []).length === 0 ? (
+                        <TableRow>
+                          <TableCell colSpan={7} className="text-center py-8 text-xs text-muted-foreground">
+                            No corporate orders in this period.
                           </TableCell>
                         </TableRow>
-                      ))
-                    )}
-                  </TableBody>
-                </Table>
+                      ) : (
+                        (report.orderPnL || []).map((o: any) => (
+                          <TableRow key={o._id}>
+                            <TableCell className="font-mono text-xs">{o.orderCode}</TableCell>
+                            <TableCell className="text-xs">
+                              <div className="font-semibold">{o.customerName}</div>
+                              {o.companyName && <div className="text-muted-foreground">{o.companyName}</div>}
+                            </TableCell>
+                            <TableCell className="text-right">৳{(o.totalSales || 0).toLocaleString()}</TableCell>
+                            <TableCell className="text-right">৳{(o.totalPurchaseCost || 0).toLocaleString()}</TableCell>
+                            <TableCell className="text-right">৳{(o.totalExtraExpenses || 0).toLocaleString()}</TableCell>
+                            <TableCell
+                              className={`text-right font-bold ${
+                                (o.netProfit || 0) >= 0 ? 'text-primary' : 'text-destructive'
+                              }`}
+                            >
+                              ৳{(o.netProfit || 0).toLocaleString()}
+                            </TableCell>
+                            <TableCell>
+                              <Badge variant={o.isProfitDistributed ? 'default' : 'secondary'}>
+                                {o.isProfitDistributed ? 'Distributed' : 'Pending'}
+                              </Badge>
+                            </TableCell>
+                          </TableRow>
+                        ))
+                      )}
+                    </TableBody>
+                  </Table>
+                </div>
               </CardContent>
             </Card>
           )}

@@ -8,6 +8,7 @@ import Expense from '@/models/Expense';
 import LedgerAccount from '@/models/LedgerAccount';
 import Bill from '@/models/Bill';
 import SupplierBill from '@/models/SupplierBill';
+import CorporateOrder from '@/models/CorporateOrder';
 import Subscriber from '@/models/Subscriber';
 import BusinessLoan from '@/models/BusinessLoan';
 import { syncPayablesToLedger } from '@/lib/ledgerHelper';
@@ -99,7 +100,9 @@ export async function GET(req: NextRequest) {
       totalAllProductsCount,
       motherProductsCount,
       resellerProductsCount,
-      pendingApprovalProductsCount
+      pendingApprovalProductsCount,
+      corporateRevenueStats,
+      prevCorporateRevenueStats
     ] = await Promise.all([
       // 1. Revenue, COGS, Delivery charge stats (Current Period)
       Order.aggregate([
@@ -428,25 +431,74 @@ export async function GET(req: NextRequest) {
         uploadedBy: { $ne: null, $exists: true },
         isPublished: true,
         $or: [{ isApprovedByAdmin: false }, { isApprovedByAdmin: { $exists: false } }]
-      })
+      }),
+
+      // 17. Corporate Orders Revenue & COGS (Current Period)
+      CorporateOrder.aggregate([
+        {
+          $match: {
+            status: { $ne: 'Cancelled' },
+            orderDate: { $gte: startDate, $lte: endDate },
+          },
+        },
+        {
+          $group: {
+            _id: null,
+            totalRevenue: { $sum: '$totalSales' },
+            paidRevenue: { $sum: '$customerPaid' },
+            totalCOGS: { $sum: '$totalPurchaseCost' },
+            salesCount: { $sum: 1 },
+          },
+        },
+      ]).catch(() => []),
+
+      // 18. Corporate Orders Revenue & COGS (Previous Period)
+      CorporateOrder.aggregate([
+        {
+          $match: {
+            status: { $ne: 'Cancelled' },
+            orderDate: { $gte: prevStartDate, $lte: prevEndDate },
+          },
+        },
+        {
+          $group: {
+            _id: null,
+            totalRevenue: { $sum: '$totalSales' },
+            totalCOGS: { $sum: '$totalPurchaseCost' },
+            salesCount: { $sum: 1 },
+          },
+        },
+      ]).catch(() => [])
     ]);
 
-    // Process Current Revenue Stats
+    // Process Current Revenue Stats (E-commerce Orders + Corporate Orders)
+    const corpCurr = (corporateRevenueStats as any[])?.[0] || {};
+    const corpPrev = (prevCorporateRevenueStats as any[])?.[0] || {};
+
     const {
-      totalRevenue = 0,
+      totalRevenue: ecomRevenue = 0,
       totalDeliveryCharge = 0,
-      salesCount = 0,
-      paidRevenue = 0,
-      totalCOGS = 0
+      salesCount: ecomSalesCount = 0,
+      paidRevenue: ecomPaidRevenue = 0,
+      totalCOGS: ecomCOGS = 0
     } = revenueStats[0] || {};
+
+    const totalRevenue = ecomRevenue + (corpCurr.totalRevenue || 0);
+    const salesCount = ecomSalesCount + (corpCurr.salesCount || 0);
+    const paidRevenue = ecomPaidRevenue + (corpCurr.paidRevenue || 0);
+    const totalCOGS = ecomCOGS + (corpCurr.totalCOGS || 0);
 
     // Process Previous Revenue Stats
     const {
-      totalRevenue: prevTotalRevenue = 0,
+      totalRevenue: prevEcomRevenue = 0,
       totalDeliveryCharge: prevDeliveryCharge = 0,
-      salesCount: prevSalesCount = 0,
-      totalCOGS: prevTotalCOGS = 0
+      salesCount: prevEcomSalesCount = 0,
+      totalCOGS: prevEcomCOGS = 0
     } = prevRevenueStats[0] || {};
+
+    const prevTotalRevenue = prevEcomRevenue + (corpPrev.totalRevenue || 0);
+    const prevSalesCount = prevEcomSalesCount + (corpPrev.salesCount || 0);
+    const prevTotalCOGS = prevEcomCOGS + (corpPrev.totalCOGS || 0);
 
     // Process Current Expense Stats
     let totalExpenses = 0;

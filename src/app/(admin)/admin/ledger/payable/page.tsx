@@ -144,8 +144,75 @@ export default function PayableLedgerPage() {
       </div>
 
       {/* Transactions Table Card */}
-      <div className="rounded-2xl border bg-card shadow-xs overflow-hidden">
-        <div className="overflow-x-auto">
+      <div className="rounded-2xl border border-border bg-card shadow-xs overflow-hidden">
+        {/* Mobile Card View */}
+        <div className="md:hidden p-3 space-y-3">
+          {loading ? (
+            <div className="py-16 text-center">
+              <Loader2 className="mx-auto h-7 w-7 animate-spin text-primary" />
+              <p className="text-xs text-muted-foreground mt-2 font-medium">Loading transactions...</p>
+            </div>
+          ) : filteredTransactions.length === 0 ? (
+            <div className="py-14 text-center text-muted-foreground">
+              <FileText className="h-8 w-8 mx-auto mb-2 opacity-40 stroke-1" />
+              <p className="font-medium text-xs">No transaction records found for Accounts Payable.</p>
+            </div>
+          ) : (
+            paginatedTransactions.map((tx: any) => (
+              <div key={tx._id} className="rounded-xl border border-border bg-card p-3.5 space-y-2.5">
+                <div className="flex items-start justify-between gap-2">
+                  <div className="min-w-0">
+                    <div className="font-semibold text-foreground text-xs leading-snug break-words">
+                      {tx.description}
+                    </div>
+                    <div className="text-[11px] text-muted-foreground mt-1">
+                      {tx.date ? format(new Date(tx.date), 'dd MMM yyyy') : '—'}
+                    </div>
+                  </div>
+                  <span
+                    className={`shrink-0 px-2 py-0.5 rounded text-[11px] font-semibold uppercase border ${
+                      tx.type === 'debit'
+                        ? 'bg-primary/10 text-primary border-primary/20'
+                        : 'bg-destructive/10 text-destructive border-destructive/20'
+                    }`}
+                  >
+                    {tx.type === 'debit' ? 'Debit' : 'Credit'}
+                  </span>
+                </div>
+
+                {tx.reference && (
+                  <span className="text-[10px] text-muted-foreground bg-muted/60 px-2 py-0.5 rounded font-mono inline-block border border-border">
+                    Ref: {tx.reference}
+                  </span>
+                )}
+
+                <div className="grid grid-cols-2 gap-2 rounded-lg bg-muted/40 p-2.5 text-xs">
+                  <div>
+                    <div className="text-muted-foreground">Debit</div>
+                    <div className="font-mono font-bold text-primary mt-0.5">
+                      {tx.type === 'debit' ? `৳${Math.round(tx.amount || 0).toLocaleString()}` : '—'}
+                    </div>
+                  </div>
+                  <div>
+                    <div className="text-muted-foreground">Credit</div>
+                    <div className="font-mono font-bold text-foreground mt-0.5">
+                      {tx.type === 'credit' ? `৳${Math.round(tx.amount || 0).toLocaleString()}` : '—'}
+                    </div>
+                  </div>
+                  <div className="col-span-2 pt-1.5 border-t border-border/60 flex items-center justify-between">
+                    <span className="text-muted-foreground">Running Balance</span>
+                    <span className="font-mono font-black text-foreground">
+                      ৳{Math.round(tx.balanceAfter || 0).toLocaleString()}
+                    </span>
+                  </div>
+                </div>
+              </div>
+            ))
+          )}
+        </div>
+
+        {/* Desktop Table View */}
+        <div className="hidden md:block overflow-x-auto">
           <table className="w-full text-xs text-left">
             <thead className="bg-muted/50 text-muted-foreground border-b uppercase text-[10px] font-bold tracking-wider">
               <tr>

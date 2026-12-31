@@ -375,38 +375,135 @@ export default function AdminPartnersPage() {
             Capital, Profit, Loan, and Withdrawals are tracked in strictly separate ledgers per partner.
           </CardDescription>
         </CardHeader>
-        <CardContent className="p-0 overflow-x-auto">
+        <CardContent className="p-0">
           {loading ? (
             <div className="flex justify-center py-12">
               <Loader2 className="h-6 w-6 animate-spin text-primary" />
             </div>
           ) : partners.length === 0 ? (
-            <div className="text-center py-12 text-muted-foreground text-sm">
+            <div className="text-center py-12 text-muted-foreground text-sm px-4">
               No partners added yet. Click &ldquo;Add Partner&rdquo; to register your partners dynamically.
             </div>
           ) : (
-            <Table>
-              <TableHeader>
-                <TableRow>
-                  <TableHead>Partner</TableHead>
-                  <TableHead>Status</TableHead>
-                  <TableHead className="text-right">Profit / Loss %</TableHead>
-                  <TableHead className="text-right">Capital Balance</TableHead>
-                  <TableHead className="text-right">Profit Earned</TableHead>
-                  <TableHead className="text-right">Profit Paid</TableHead>
-                  <TableHead className="text-right">Due Profit</TableHead>
-                  <TableHead className="text-right">Loan Balance</TableHead>
-                  {canEdit && <TableHead className="text-right">Actions</TableHead>}
-                </TableRow>
-              </TableHeader>
-              <TableBody>
+            <>
+              {/* Desktop Table */}
+              <div className="hidden md:block overflow-x-auto">
+                <Table>
+                  <TableHeader>
+                    <TableRow>
+                      <TableHead>Partner</TableHead>
+                      <TableHead>Status</TableHead>
+                      <TableHead className="text-right">Profit / Loss %</TableHead>
+                      <TableHead className="text-right">Capital Balance</TableHead>
+                      <TableHead className="text-right">Profit Earned</TableHead>
+                      <TableHead className="text-right">Profit Paid</TableHead>
+                      <TableHead className="text-right">Due Profit</TableHead>
+                      <TableHead className="text-right">Loan Balance</TableHead>
+                      {canEdit && <TableHead className="text-right">Actions</TableHead>}
+                    </TableRow>
+                  </TableHeader>
+                  <TableBody>
+                    {partners.map((p) => {
+                      const dueProfit =
+                        (p.totalProfitEarned || 0) - (p.totalLossAllocated || 0) - (p.totalProfitPaid || 0);
+                      return (
+                        <TableRow key={p._id}>
+                          <TableCell>
+                            <div className="flex items-center gap-3">
+                              {p.image ? (
+                                <img
+                                  src={p.image}
+                                  alt={p.name}
+                                  className="h-9 w-9 rounded-full object-cover border border-border shrink-0"
+                                />
+                              ) : (
+                                <div className="h-9 w-9 rounded-full bg-primary/10 text-primary font-semibold text-xs flex items-center justify-center border border-border shrink-0">
+                                  {(p.name || 'P')
+                                    .split(' ')
+                                    .map((n: string) => n[0])
+                                    .slice(0, 2)
+                                    .join('')
+                                    .toUpperCase()}
+                                </div>
+                              )}
+                              <div className="min-w-0">
+                                <div className="font-semibold text-sm">{p.name}</div>
+                                <div className="text-xs text-muted-foreground">
+                                  {p.partnerCode} • {p.email}
+                                </div>
+                                {p.phone && <div className="text-xs text-muted-foreground">{p.phone}</div>}
+                              </div>
+                            </div>
+                          </TableCell>
+                          <TableCell>
+                            <Badge variant={p.status === 'active' ? 'default' : 'secondary'}>
+                              {p.status}
+                            </Badge>
+                          </TableCell>
+                          <TableCell className="text-right font-mono text-xs">
+                            <div>Profit: {p.profitSharePercent || 0}%</div>
+                            <div className="text-muted-foreground">Loss: {p.lossSharePercent || 0}%</div>
+                          </TableCell>
+                          <TableCell className="text-right font-semibold">
+                            ৳{(p.capitalBalance || 0).toLocaleString()}
+                          </TableCell>
+                          <TableCell className="text-right">
+                            ৳{(p.totalProfitEarned || 0).toLocaleString()}
+                          </TableCell>
+                          <TableCell className="text-right">
+                            ৳{(p.totalProfitPaid || 0).toLocaleString()}
+                          </TableCell>
+                          <TableCell className="text-right font-semibold text-primary">
+                            ৳{dueProfit.toLocaleString()}
+                          </TableCell>
+                          <TableCell className="text-right">
+                            ৳{(p.loanBalance || 0).toLocaleString()}
+                          </TableCell>
+                          {canEdit && (
+                            <TableCell className="text-right">
+                              <div className="flex justify-end gap-1">
+                                <Link href={`/admin/partners/${p._id}/statement`}>
+                                  <Button size="sm" variant="outline" className="h-8 text-xs">
+                                    Statement
+                                  </Button>
+                                </Link>
+                                <Button size="icon" variant="ghost" onClick={() => openEditModal(p)} title="Edit">
+                                  <Edit3 className="h-4 w-4" />
+                                </Button>
+                                <Button
+                                  size="icon"
+                                  variant="ghost"
+                                  onClick={() => handleToggleStatus(p)}
+                                  title={p.status === 'active' ? 'Deactivate' : 'Activate'}
+                                >
+                                  {p.status === 'active' ? (
+                                    <UserX className="h-4 w-4 text-destructive" />
+                                  ) : (
+                                    <UserCheck className="h-4 w-4 text-primary" />
+                                  )}
+                                </Button>
+                              </div>
+                            </TableCell>
+                          )}
+                        </TableRow>
+                      );
+                    })}
+                  </TableBody>
+                </Table>
+              </div>
+
+              {/* Mobile Cards */}
+              <div className="md:hidden space-y-3 p-4">
                 {partners.map((p) => {
                   const dueProfit =
                     (p.totalProfitEarned || 0) - (p.totalLossAllocated || 0) - (p.totalProfitPaid || 0);
                   return (
-                    <TableRow key={p._id}>
-                      <TableCell>
-                        <div className="flex items-center gap-3">
+                    <div
+                      key={p._id}
+                      className="rounded-xl border border-border bg-card p-3.5 space-y-3"
+                    >
+                      <div className="flex items-start justify-between gap-2">
+                        <div className="flex items-center gap-2.5 min-w-0">
                           {p.image ? (
                             <img
                               src={p.image}
@@ -424,69 +521,104 @@ export default function AdminPartnersPage() {
                             </div>
                           )}
                           <div className="min-w-0">
-                            <div className="font-semibold text-sm">{p.name}</div>
-                            <div className="text-xs text-muted-foreground">
-                              {p.partnerCode} • {p.email}
+                            <div className="font-semibold text-sm text-foreground truncate">{p.name}</div>
+                            <div className="text-xs text-muted-foreground font-mono truncate">
+                              {p.partnerCode}
                             </div>
-                            {p.phone && <div className="text-xs text-muted-foreground">{p.phone}</div>}
+                            <div className="text-xs text-muted-foreground truncate">{p.email}</div>
+                            {p.phone && (
+                              <div className="text-xs text-muted-foreground truncate">{p.phone}</div>
+                            )}
                           </div>
                         </div>
-                      </TableCell>
-                      <TableCell>
-                        <Badge variant={p.status === 'active' ? 'default' : 'secondary'}>
+                        <Badge
+                          variant={p.status === 'active' ? 'default' : 'secondary'}
+                          className="shrink-0 capitalize text-[11px]"
+                        >
                           {p.status}
                         </Badge>
-                      </TableCell>
-                      <TableCell className="text-right font-mono text-xs">
-                        <div>Profit: {p.profitSharePercent || 0}%</div>
-                        <div className="text-muted-foreground">Loss: {p.lossSharePercent || 0}%</div>
-                      </TableCell>
-                      <TableCell className="text-right font-semibold">
-                        ৳{(p.capitalBalance || 0).toLocaleString()}
-                      </TableCell>
-                      <TableCell className="text-right">
-                        ৳{(p.totalProfitEarned || 0).toLocaleString()}
-                      </TableCell>
-                      <TableCell className="text-right">
-                        ৳{(p.totalProfitPaid || 0).toLocaleString()}
-                      </TableCell>
-                      <TableCell className="text-right font-semibold text-primary">
-                        ৳{dueProfit.toLocaleString()}
-                      </TableCell>
-                      <TableCell className="text-right">
-                        ৳{(p.loanBalance || 0).toLocaleString()}
-                      </TableCell>
+                      </div>
+
+                      <div className="grid grid-cols-2 gap-2.5 pt-2.5 border-t border-border text-xs">
+                        <div className="rounded-lg bg-muted/40 p-2">
+                          <span className="text-muted-foreground block">Profit / Loss %</span>
+                          <span className="font-mono font-semibold text-foreground">
+                            {p.profitSharePercent || 0}% / {p.lossSharePercent || 0}%
+                          </span>
+                        </div>
+                        <div className="rounded-lg bg-muted/40 p-2">
+                          <span className="text-muted-foreground block">Capital Balance</span>
+                          <span className="font-mono font-semibold text-foreground">
+                            ৳{(p.capitalBalance || 0).toLocaleString()}
+                          </span>
+                        </div>
+                        <div className="rounded-lg bg-muted/40 p-2">
+                          <span className="text-muted-foreground block">Profit Earned</span>
+                          <span className="font-mono font-medium text-foreground">
+                            ৳{(p.totalProfitEarned || 0).toLocaleString()}
+                          </span>
+                        </div>
+                        <div className="rounded-lg bg-muted/40 p-2">
+                          <span className="text-muted-foreground block">Profit Paid</span>
+                          <span className="font-mono font-medium text-foreground">
+                            ৳{(p.totalProfitPaid || 0).toLocaleString()}
+                          </span>
+                        </div>
+                        <div className="rounded-lg bg-muted/40 p-2">
+                          <span className="text-muted-foreground block">Due Profit</span>
+                          <span className="font-mono font-semibold text-primary">
+                            ৳{dueProfit.toLocaleString()}
+                          </span>
+                        </div>
+                        <div className="rounded-lg bg-muted/40 p-2">
+                          <span className="text-muted-foreground block">Loan Balance</span>
+                          <span className="font-mono font-medium text-foreground">
+                            ৳{(p.loanBalance || 0).toLocaleString()}
+                          </span>
+                        </div>
+                      </div>
+
                       {canEdit && (
-                        <TableCell className="text-right">
-                          <div className="flex justify-end gap-1">
-                            <Link href={`/admin/partners/${p._id}/statement`}>
-                              <Button size="sm" variant="outline" className="h-8 text-xs">
-                                Statement
-                              </Button>
-                            </Link>
-                            <Button size="icon" variant="ghost" onClick={() => openEditModal(p)} title="Edit">
-                              <Edit3 className="h-4 w-4" />
+                        <div className="flex flex-wrap items-center gap-2 pt-2.5 border-t border-border">
+                          <Link href={`/admin/partners/${p._id}/statement`} className="flex-1 min-w-[110px]">
+                            <Button size="sm" variant="outline" className="w-full h-8 text-xs">
+                              Statement
                             </Button>
-                            <Button
-                              size="icon"
-                              variant="ghost"
-                              onClick={() => handleToggleStatus(p)}
-                              title={p.status === 'active' ? 'Deactivate' : 'Activate'}
-                            >
-                              {p.status === 'active' ? (
-                                <UserX className="h-4 w-4 text-destructive" />
-                              ) : (
-                                <UserCheck className="h-4 w-4 text-primary" />
-                              )}
-                            </Button>
-                          </div>
-                        </TableCell>
+                          </Link>
+                          <Button
+                            size="sm"
+                            variant="outline"
+                            className="h-8 text-xs flex-1 min-w-[80px]"
+                            onClick={() => openEditModal(p)}
+                          >
+                            <Edit3 className="h-3.5 w-3.5 mr-1" />
+                            Edit
+                          </Button>
+                          <Button
+                            size="sm"
+                            variant={p.status === 'active' ? 'outline' : 'secondary'}
+                            className="h-8 text-xs flex-1 min-w-[100px]"
+                            onClick={() => handleToggleStatus(p)}
+                          >
+                            {p.status === 'active' ? (
+                              <>
+                                <UserX className="h-3.5 w-3.5 mr-1 text-destructive" />
+                                Deactivate
+                              </>
+                            ) : (
+                              <>
+                                <UserCheck className="h-3.5 w-3.5 mr-1 text-primary" />
+                                Activate
+                              </>
+                            )}
+                          </Button>
+                        </div>
                       )}
-                    </TableRow>
+                    </div>
                   );
                 })}
-              </TableBody>
-            </Table>
+              </div>
+            </>
           )}
         </CardContent>
       </Card>

@@ -2,6 +2,10 @@ import { NextRequest, NextResponse } from 'next/server';
 import { auth } from '@/auth';
 import dbConnect from '@/lib/db';
 import CorporateOrder from '@/models/CorporateOrder';
+import Expense from '@/models/Expense';
+import LedgerAccount from '@/models/LedgerAccount';
+import LedgerTransaction from '@/models/LedgerTransaction';
+import { logLedgerTransaction, seedLedgerAccounts } from '@/lib/ledgerHelper';
 import { postJournalEntry } from '@/lib/doubleEntryAccounting';
 import { logActivity } from '@/lib/activityLogger';
 import {
@@ -196,11 +200,12 @@ export async function POST(
       order.customerPaid = Number(((order.customerPaid || 0) + amt).toFixed(2));
       order.customerDue = Math.max(0, Number(((order.totalSales || 0) - order.customerPaid).toFixed(2)));
 
-      // Auto-post Double-Entry Journal
+      // Auto-post Double-Entry Journal + Main Ledger (AR/CASH) + Income Record
       try {
+        const payDate = date ? new Date(date) : new Date();
         const creditAccountCode = paymentType === 'advance' ? '2050' : '1100';
         await postJournalEntry({
-          date: date ? new Date(date) : new Date(),
+          date: payDate,
           entryType: paymentType === 'advance' ? 'customer_advance' : 'customer_payment',
           description: `[${order.orderCode}] Customer ${paymentType} payment (${receiptCode})`,
           referenceType: 'CorporateOrder',
@@ -213,8 +218,51 @@ export async function POST(
           createdBy: actorId,
           createdByEmail: actorEmail,
         });
+
+        await seedLedgerAccounts();
+        const targetCode: 'CASH' | 'BANK' = method === 'Cash' ? 'CASH' : 'BANK';
+        await logLedgerTransaction(
+          'AR',
+          'credit',
+          amt,
+          `Corporate Order Payment (${receiptCode}) — ${order.orderCode}`,
+          receiptCode,
+          payDate
+        );
+        const ledgerAcc = await LedgerAccount.findOne({
+          code: targetCode,
+          $or: [{ resellerId: null }, { resellerId: { $exists: false } }],
+        });
+        if (ledgerAcc) {
+          const updatedAcc = await LedgerAccount.findByIdAndUpdate(
+            ledgerAcc._id,
+            { $inc: { currentBalance: amt } },
+            { new: true }
+          );
+          await LedgerTransaction.create({
+            account: ledgerAcc._id,
+            date: payDate,
+            description: `Corporate Order Payment (${receiptCode}) — ${order.orderCode}`,
+            type: 'debit',
+            amount: amt,
+            reference: receiptCode,
+            balanceAfter: updatedAcc ? updatedAcc.currentBalance : (ledgerAcc.currentBalance || 0) + amt,
+            resellerId: null,
+          });
+        }
+        await Expense.create({
+          title: `Corporate Order Payment — ${order.customerName} (${receiptCode})`,
+          amount: amt,
+          category: 'Sales Revenue',
+          type: 'income',
+          paymentAccountId: ledgerAcc?._id,
+          resellerId: null,
+          date: payDate,
+          description: `Order ${order.orderCode} (${paymentType})`,
+          reference: receiptCode,
+        });
       } catch (err) {
-        console.error('[CorporateOrder Payment] Journal sync warning:', err);
+        console.error('[CorporateOrder Payment] Journal/Ledger sync warning:', err);
       }
 
       order.history.push({

@@ -1,8 +1,14 @@
 import { NextRequest, NextResponse } from 'next/server';
+import mongoose from 'mongoose';
 import { auth } from '@/auth';
 import dbConnect from '@/lib/db';
 import CorporateOrder from '@/models/CorporateOrder';
 import Quotation from '@/models/Quotation';
+import Expense from '@/models/Expense';
+import LedgerAccount from '@/models/LedgerAccount';
+import LedgerTransaction from '@/models/LedgerTransaction';
+import { logLedgerTransaction, seedLedgerAccounts } from '@/lib/ledgerHelper';
+import { postJournalEntry } from '@/lib/doubleEntryAccounting';
 import { logActivity } from '@/lib/activityLogger';
 import {
   canManageCorporateOrders,
@@ -10,6 +16,55 @@ import {
   generateCode,
   getEffectiveRole,
 } from '@/lib/magpiePermissions';
+
+async function resolveLedgerAccount(accountId?: string | null) {
+  await seedLedgerAccounts();
+  if (accountId && mongoose.Types.ObjectId.isValid(accountId)) {
+    const found = await LedgerAccount.findOne({
+      _id: accountId,
+      $or: [{ resellerId: null }, { resellerId: { $exists: false } }],
+    });
+    if (found) return found;
+  }
+  return LedgerAccount.findOne({
+    code: 'CASH',
+    $or: [{ resellerId: null }, { resellerId: { $exists: false } }],
+  });
+}
+
+async function postDirectAccountLedger(
+  account: any,
+  type: 'debit' | 'credit',
+  amount: number,
+  description: string,
+  reference: string,
+  date: Date
+) {
+  if (!account || amount <= 0) return;
+  const change =
+    account.type === 'liability'
+      ? type === 'credit'
+        ? amount
+        : -amount
+      : type === 'debit'
+        ? amount
+        : -amount;
+  const updated = await LedgerAccount.findByIdAndUpdate(
+    account._id,
+    { $inc: { currentBalance: change } },
+    { new: true }
+  );
+  await LedgerTransaction.create({
+    account: account._id,
+    date,
+    description,
+    type,
+    amount,
+    reference,
+    balanceAfter: updated ? updated.currentBalance : (account.currentBalance || 0) + change,
+    resellerId: null,
+  });
+}
 
 function computeOrderTotals(data: any) {
   const rawItems = Array.isArray(data.items) ? data.items : [];
@@ -161,6 +216,171 @@ export async function POST(request: NextRequest) {
           },
         }
       );
+    }
+
+    // Sync to Ledger (AR/AP), Accounts (Cash/Bank/MFS), Income & Expense, and Double-Entry Journal
+    if (order.status !== 'Cancelled') {
+      try {
+        const txDate = order.orderDate || new Date();
+        const receiveAccount = await resolveLedgerAccount(body.receiveAccountId);
+        const payAccount = await resolveLedgerAccount(body.payAccountId);
+
+        // 1. Accounts Receivable (Debit full sales amount)
+        if (order.totalSales > 0) {
+          await logLedgerTransaction(
+            'AR',
+            'debit',
+            order.totalSales,
+            `Corporate Order ${order.orderCode} — ${order.customerName}`,
+            order.orderCode,
+            txDate
+          );
+        }
+
+        // 2. Customer Upfront / Advance Payment -> Credit AR, Debit Selected Cash/Bank/MFS Account, Record Income
+        if (order.customerPaid > 0) {
+          await logLedgerTransaction(
+            'AR',
+            'credit',
+            order.customerPaid,
+            `Customer Payment for ${order.orderCode} (${order.customerName})`,
+            order.orderCode,
+            txDate
+          );
+          if (receiveAccount) {
+            await postDirectAccountLedger(
+              receiveAccount,
+              'debit',
+              order.customerPaid,
+              `Corporate Order Payment: ${order.orderCode} (${order.customerName})`,
+              order.orderCode,
+              txDate
+            );
+          }
+          await Expense.create({
+            title: `Corporate Order Payment — ${order.customerName} (${order.orderCode})`,
+            amount: order.customerPaid,
+            category: 'Sales Revenue',
+            type: 'income',
+            paymentAccountId: receiveAccount?._id,
+            resellerId: null,
+            date: txDate,
+            description: order.companyName ? `Company: ${order.companyName}` : undefined,
+            reference: order.orderCode,
+          });
+        }
+
+        // 3. Supplier Purchase Cost -> Credit AP
+        if (order.totalPurchaseCost > 0) {
+          await logLedgerTransaction(
+            'AP',
+            'credit',
+            order.totalPurchaseCost,
+            `Supplier Purchase for ${order.orderCode}${order.supplierName ? ` (${order.supplierName})` : ''}`,
+            order.orderCode,
+            txDate
+          );
+        }
+
+        // 4. Supplier Upfront Payment -> Debit AP, Credit Selected Cash/Bank/MFS Account
+        if (order.supplierPaid > 0) {
+          await logLedgerTransaction(
+            'AP',
+            'debit',
+            order.supplierPaid,
+            `Supplier Payment for ${order.orderCode}${order.supplierName ? ` (${order.supplierName})` : ''}`,
+            order.orderCode,
+            txDate
+          );
+          if (payAccount) {
+            await postDirectAccountLedger(
+              payAccount,
+              'credit',
+              order.supplierPaid,
+              `Supplier Payment: ${order.orderCode}${order.supplierName ? ` (${order.supplierName})` : ''}`,
+              order.orderCode,
+              txDate
+            );
+          }
+        }
+
+        // 5. Extra Order Costs (Design/Printing/Packaging/Transport/Other) -> Expense + Deduct from Pay Account
+        if (order.totalExtraExpenses > 0) {
+          const breakdown = [
+            order.designCost > 0 ? `Design ৳${order.designCost}` : null,
+            order.printingCost > 0 ? `Printing ৳${order.printingCost}` : null,
+            order.packagingCost > 0 ? `Packaging ৳${order.packagingCost}` : null,
+            order.transportCost > 0 ? `Transport ৳${order.transportCost}` : null,
+            order.otherCost > 0 ? `Other ৳${order.otherCost}` : null,
+          ]
+            .filter(Boolean)
+            .join(', ');
+
+          if (payAccount) {
+            await postDirectAccountLedger(
+              payAccount,
+              'credit',
+              order.totalExtraExpenses,
+              `Corporate Order Costs (${order.orderCode}): ${breakdown}`,
+              order.orderCode,
+              txDate
+            );
+          }
+          await Expense.create({
+            title: `Corporate Order Costs — ${order.orderCode}`,
+            amount: order.totalExtraExpenses,
+            category: 'Packaging & Supplies',
+            type: 'expense',
+            paymentAccountId: payAccount?._id,
+            resellerId: null,
+            date: txDate,
+            description: breakdown,
+            reference: order.orderCode,
+          });
+        }
+
+        // 6. Double-Entry Accounting Journal (Chart of Accounts sync)
+        if (order.totalSales > 0) {
+          await postJournalEntry({
+            date: txDate,
+            entryType: 'order_sale',
+            description: `[${order.orderCode}] Corporate Order Sale — ${order.customerName}`,
+            referenceType: 'CorporateOrder',
+            referenceId: String(order._id),
+            referenceCode: order.orderCode,
+            lines: [
+              { accountCode: '1100', debit: order.totalSales, orderId: String(order._id) },
+              { accountCode: '4010', credit: order.totalSales, orderId: String(order._id) },
+            ],
+            createdBy: (session?.user as any)?.id || null,
+            createdByEmail: session?.user?.email || undefined,
+          }).catch(() => {});
+        }
+        if (order.customerPaid > 0) {
+          const coaCashCode =
+            receiveAccount?.category === 'Bank'
+              ? '1020'
+              : receiveAccount?.category === 'MFS'
+                ? '1030'
+                : '1010';
+          await postJournalEntry({
+            date: txDate,
+            entryType: 'customer_payment',
+            description: `[${order.orderCode}] Upfront Customer Payment`,
+            referenceType: 'CorporateOrder',
+            referenceId: String(order._id),
+            referenceCode: order.orderCode,
+            lines: [
+              { accountCode: coaCashCode, debit: order.customerPaid, orderId: String(order._id) },
+              { accountCode: '1100', credit: order.customerPaid, orderId: String(order._id) },
+            ],
+            createdBy: (session?.user as any)?.id || null,
+            createdByEmail: session?.user?.email || undefined,
+          }).catch(() => {});
+        }
+      } catch (syncErr) {
+        console.error('[CorporateOrders POST] Financial ledger sync warning:', syncErr);
+      }
     }
 
     await logActivity({

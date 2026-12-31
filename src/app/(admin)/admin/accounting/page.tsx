@@ -573,23 +573,30 @@ export default function DoubleEntryAccountingPage() {
               {/* Mobile Cards */}
               <div className="block md:hidden space-y-3">
                 {accounts.map((acc) => (
-                  <div key={acc._id} className="p-3.5 rounded-xl border bg-card space-y-2">
+                  <div key={acc._id} className="p-3.5 rounded-xl border border-border bg-card space-y-2.5">
                     <div className="flex items-start justify-between gap-2">
-                      <div>
+                      <div className="min-w-0">
                         <span className="font-mono text-xs font-bold text-primary">{acc.code}</span>
                         <p className="font-semibold text-sm text-foreground">{acc.name}</p>
+                        {acc.description && (
+                          <p className="text-xs text-muted-foreground mt-0.5">{acc.description}</p>
+                        )}
                       </div>
                       <Badge variant="outline" className="uppercase text-[10px] shrink-0">{acc.type}</Badge>
                     </div>
-                    <div className="grid grid-cols-2 gap-2 pt-2 border-t text-xs">
-                      <div>
-                        <span className="text-muted-foreground block">Opening</span>
-                        <span className="font-mono font-medium">{fmt(acc.openingBalance)}</span>
+                    <div className="grid grid-cols-2 gap-2 pt-2 border-t border-border text-xs">
+                      <div className="rounded-lg bg-muted/40 p-2">
+                        <span className="text-muted-foreground block">Opening Balance</span>
+                        <span className="font-mono font-medium text-foreground">{fmt(acc.openingBalance)}</span>
                       </div>
-                      <div className="text-right">
+                      <div className="rounded-lg bg-muted/40 p-2">
                         <span className="text-muted-foreground block">Current Balance</span>
                         <span className="font-mono font-bold text-primary">{fmt(acc.currentBalance)}</span>
                       </div>
+                    </div>
+                    <div className="flex items-center justify-between text-[11px] text-muted-foreground">
+                      <span>Normal Balance</span>
+                      <span className="capitalize font-medium text-foreground">{acc.normalBalance}</span>
                     </div>
                   </div>
                 ))}
@@ -849,27 +856,33 @@ export default function DoubleEntryAccountingPage() {
                   <p className="text-center text-muted-foreground py-8 text-sm">No journal entries posted yet.</p>
                 ) : (
                   journals.map((j) => (
-                    <div key={j._id} className="p-3.5 rounded-xl border bg-card space-y-2.5">
-                      <div className="flex items-center justify-between gap-2">
-                        <div>
-                          <span className="font-mono text-xs font-bold text-primary">{j.entryCode}</span>
-                          <span className="text-xs text-muted-foreground ml-2">{new Date(j.date).toLocaleDateString()}</span>
+                    <div key={j._id} className="p-3.5 rounded-xl border border-border bg-card space-y-2.5">
+                      <div className="flex items-start justify-between gap-2">
+                        <div className="min-w-0">
+                          <span className="font-mono text-xs font-bold text-primary block truncate">{j.entryCode}</span>
+                          <span className="text-xs text-muted-foreground">{new Date(j.date).toLocaleDateString()}</span>
                         </div>
-                        <Badge variant={j.status === 'reversed' ? 'destructive' : 'secondary'} className="text-[10px]">
-                          {j.status === 'reversed' ? 'Reversed' : 'Posted'}
-                        </Badge>
+                        <div className="flex items-center gap-1.5 shrink-0">
+                          <Badge variant="outline" className="text-[10px]">{j.entryType}</Badge>
+                          <Badge variant={j.status === 'reversed' ? 'destructive' : 'secondary'} className="text-[10px]">
+                            {j.status === 'reversed' ? 'Reversed' : 'Posted'}
+                          </Badge>
+                        </div>
                       </div>
-                      <p className="font-medium text-sm">{j.description}</p>
-                      <div className="space-y-1 text-xs text-muted-foreground bg-muted/30 p-2 rounded-lg font-mono">
+                      <p className="font-medium text-sm text-foreground">{j.description}</p>
+                      <div className="space-y-1 text-xs text-muted-foreground bg-muted/40 p-2 rounded-lg font-mono">
                         {j.lines.map((l, i) => (
                           <div key={i} className="flex justify-between gap-2">
                             <span className="truncate">{l.accountCode} {l.accountName}</span>
-                            <span className="shrink-0">{l.debit > 0 ? `Dr ${fmt(l.debit)}` : `Cr ${fmt(l.credit)}`}</span>
+                            <span className="shrink-0 text-foreground">{l.debit > 0 ? `Dr ${fmt(l.debit)}` : `Cr ${fmt(l.credit)}`}</span>
                           </div>
                         ))}
                       </div>
-                      <div className="flex items-center justify-between pt-2 border-t">
-                        <span className="font-mono font-bold text-sm text-primary">{fmt(j.totalDebit)}</span>
+                      <div className="flex items-center justify-between gap-2 pt-2 border-t border-border">
+                        <div>
+                          <span className="text-[11px] text-muted-foreground block">Total</span>
+                          <span className="font-mono font-bold text-sm text-primary">{fmt(j.totalDebit)}</span>
+                        </div>
                         {j.status === 'posted' && j.entryType !== 'reversal' && (
                           <Button variant="outline" size="sm" onClick={() => handleReverseJournal(j)}>
                             <RotateCcw className="h-3.5 w-3.5 mr-1" /> Reverse
@@ -968,24 +981,24 @@ export default function DoubleEntryAccountingPage() {
                   <p className="text-center text-muted-foreground py-8 text-sm">No ledger transactions in this date range.</p>
                 ) : (
                   glRows.map((row, i) => (
-                    <div key={i} className="p-3.5 rounded-xl border bg-card space-y-2">
-                      <div className="flex items-center justify-between text-xs">
-                        <span className="font-mono font-bold text-primary">{row.entryCode}</span>
-                        <span className="text-muted-foreground">{new Date(row.date).toLocaleDateString()}</span>
+                    <div key={i} className="p-3.5 rounded-xl border border-border bg-card space-y-2.5">
+                      <div className="flex items-center justify-between gap-2 text-xs">
+                        <span className="font-mono font-bold text-primary truncate">{row.entryCode}</span>
+                        <span className="text-muted-foreground shrink-0">{new Date(row.date).toLocaleDateString()}</span>
                       </div>
-                      <p className="text-sm font-medium">{row.description}</p>
-                      <div className="grid grid-cols-3 gap-2 pt-2 border-t text-xs font-mono">
-                        <div>
-                          <span className="text-muted-foreground block font-sans">Debit</span>
-                          {row.debit > 0 ? fmt(row.debit) : '—'}
+                      <p className="text-sm font-medium text-foreground">{row.description}</p>
+                      <div className="grid grid-cols-2 gap-2 pt-2 border-t border-border text-xs">
+                        <div className="rounded-lg bg-muted/40 p-2">
+                          <span className="text-muted-foreground block">Debit</span>
+                          <span className="font-mono font-medium text-foreground">{row.debit > 0 ? fmt(row.debit) : '—'}</span>
                         </div>
-                        <div>
-                          <span className="text-muted-foreground block font-sans">Credit</span>
-                          {row.credit > 0 ? fmt(row.credit) : '—'}
+                        <div className="rounded-lg bg-muted/40 p-2">
+                          <span className="text-muted-foreground block">Credit</span>
+                          <span className="font-mono font-medium text-foreground">{row.credit > 0 ? fmt(row.credit) : '—'}</span>
                         </div>
-                        <div className="text-right">
-                          <span className="text-muted-foreground block font-sans">Balance</span>
-                          <span className="font-bold text-primary">{fmt(row.runningBalance)}</span>
+                        <div className="col-span-2 flex items-center justify-between rounded-lg bg-muted/40 px-2.5 py-2">
+                          <span className="text-muted-foreground">Running Balance</span>
+                          <span className="font-mono font-bold text-primary">{fmt(row.runningBalance)}</span>
                         </div>
                       </div>
                     </div>
@@ -1044,20 +1057,32 @@ export default function DoubleEntryAccountingPage() {
                   {/* Mobile Cards */}
                   <div className="block md:hidden space-y-2.5">
                     {statements.trialBalance.rows.map((r: any) => (
-                      <div key={r.accountId} className="p-3 rounded-xl border bg-card space-y-1.5">
-                        <div className="flex items-center justify-between text-sm">
-                          <span className="font-semibold">{r.name}</span>
-                          <span className="font-mono text-xs text-muted-foreground">{r.code}</span>
+                      <div key={r.accountId} className="p-3 rounded-xl border border-border bg-card space-y-2">
+                        <div className="flex items-start justify-between gap-2 text-sm">
+                          <span className="font-semibold text-foreground">{r.name}</span>
+                          <span className="font-mono text-xs text-primary shrink-0">{r.code}</span>
                         </div>
-                        <div className="grid grid-cols-2 gap-2 pt-1.5 border-t text-xs font-mono">
-                          <div><span className="text-muted-foreground font-sans">Dr: </span>{r.debitBalance > 0 ? fmt(r.debitBalance) : '—'}</div>
-                          <div className="text-right"><span className="text-muted-foreground font-sans">Cr: </span>{r.creditBalance > 0 ? fmt(r.creditBalance) : '—'}</div>
+                        <div className="grid grid-cols-2 gap-2 pt-2 border-t border-border text-xs">
+                          <div className="rounded-lg bg-muted/40 p-2">
+                            <span className="text-muted-foreground block">Debit Balance</span>
+                            <span className="font-mono font-medium text-foreground">{r.debitBalance > 0 ? fmt(r.debitBalance) : '—'}</span>
+                          </div>
+                          <div className="rounded-lg bg-muted/40 p-2">
+                            <span className="text-muted-foreground block">Credit Balance</span>
+                            <span className="font-mono font-medium text-foreground">{r.creditBalance > 0 ? fmt(r.creditBalance) : '—'}</span>
+                          </div>
                         </div>
                       </div>
                     ))}
-                    <div className="p-3 rounded-xl bg-muted font-bold text-xs font-mono flex justify-between">
-                      <span>Total Dr: {fmt(statements.trialBalance.totalDebit)}</span>
-                      <span>Total Cr: {fmt(statements.trialBalance.totalCredit)}</span>
+                    <div className="p-3 rounded-xl border border-border bg-muted/40 grid grid-cols-2 gap-2 text-xs">
+                      <div>
+                        <span className="text-muted-foreground block">Total Debit</span>
+                        <span className="font-mono font-bold text-foreground">{fmt(statements.trialBalance.totalDebit)}</span>
+                      </div>
+                      <div className="text-right">
+                        <span className="text-muted-foreground block">Total Credit</span>
+                        <span className="font-mono font-bold text-foreground">{fmt(statements.trialBalance.totalCredit)}</span>
+                      </div>
                     </div>
                   </div>
                 </CardContent>
@@ -1324,19 +1349,31 @@ export default function DoubleEntryAccountingPage() {
                   <p className="text-center text-muted-foreground py-6 text-sm">No reconciliations recorded yet.</p>
                 ) : (
                   reconciliations.map((rec) => (
-                    <div key={rec._id} className="p-3.5 rounded-xl border bg-card space-y-2">
+                    <div key={rec._id} className="p-3.5 rounded-xl border border-border bg-card space-y-2.5">
                       <div className="flex items-center justify-between gap-2">
-                        <span className="font-mono text-xs font-bold text-primary">{rec.reconciliationCode}</span>
-                        <Badge variant={rec.status === 'reconciled' ? 'default' : 'secondary'} className="text-[10px]">
+                        <span className="font-mono text-xs font-bold text-primary truncate">{rec.reconciliationCode}</span>
+                        <Badge variant={rec.status === 'reconciled' ? 'default' : 'secondary'} className="text-[10px] shrink-0">
                           {rec.status}
                         </Badge>
                       </div>
-                      <p className="text-sm font-medium">{rec.accountCode} — {rec.accountName}</p>
-                      <p className="text-xs text-muted-foreground">{new Date(rec.statementDate).toLocaleDateString()}</p>
-                      <div className="grid grid-cols-3 gap-2 pt-2 border-t text-xs font-mono">
-                        <div><span className="text-muted-foreground block font-sans">Stmt</span>{fmt(rec.statementClosingBalance)}</div>
-                        <div><span className="text-muted-foreground block font-sans">Book</span>{fmt(rec.bookBalance)}</div>
-                        <div className="text-right"><span className="text-muted-foreground block font-sans">Diff</span><span className="font-bold">{fmt(rec.difference)}</span></div>
+                      <p className="text-sm font-medium text-foreground">{rec.accountCode} — {rec.accountName}</p>
+                      <div className="grid grid-cols-2 gap-2 pt-2 border-t border-border text-xs">
+                        <div className="rounded-lg bg-muted/40 p-2">
+                          <span className="text-muted-foreground block">Statement Bal</span>
+                          <span className="font-mono font-medium text-foreground">{fmt(rec.statementClosingBalance)}</span>
+                        </div>
+                        <div className="rounded-lg bg-muted/40 p-2">
+                          <span className="text-muted-foreground block">Book Bal</span>
+                          <span className="font-mono font-medium text-foreground">{fmt(rec.bookBalance)}</span>
+                        </div>
+                        <div className="rounded-lg bg-muted/40 p-2">
+                          <span className="text-muted-foreground block">Difference</span>
+                          <span className="font-mono font-bold text-foreground">{fmt(rec.difference)}</span>
+                        </div>
+                        <div className="rounded-lg bg-muted/40 p-2">
+                          <span className="text-muted-foreground block">Statement Date</span>
+                          <span className="font-medium text-foreground">{new Date(rec.statementDate).toLocaleDateString()}</span>
+                        </div>
                       </div>
                     </div>
                   ))
@@ -1427,15 +1464,24 @@ export default function DoubleEntryAccountingPage() {
                   <p className="text-center text-muted-foreground py-6 text-sm">No financial years have been closed yet.</p>
                 ) : (
                   closedYears.map((fy) => (
-                    <div key={fy._id} className="p-3.5 rounded-xl border bg-card space-y-2">
-                      <div className="flex items-center justify-between">
-                        <span className="font-bold text-sm">FY {fy.fiscalYear}</span>
-                        <span className="font-mono text-xs text-muted-foreground">{fy.closingJournalCode || 'N/A'}</span>
+                    <div key={fy._id} className="p-3.5 rounded-xl border border-border bg-card space-y-2.5">
+                      <div className="flex items-center justify-between gap-2">
+                        <span className="font-bold text-sm text-foreground">FY {fy.fiscalYear}</span>
+                        <Badge variant="outline" className="font-mono text-[10px] shrink-0">{fy.closingJournalCode || 'N/A'}</Badge>
                       </div>
-                      <div className="grid grid-cols-3 gap-2 pt-2 border-t text-xs font-mono">
-                        <div><span className="text-muted-foreground block font-sans">Revenue</span>{fmt(fy.totalRevenue)}</div>
-                        <div><span className="text-muted-foreground block font-sans">Expense</span>{fmt(fy.totalExpense)}</div>
-                        <div className="text-right"><span className="text-muted-foreground block font-sans">Net</span><span className="font-bold text-primary">{fmt(fy.netIncome)}</span></div>
+                      <div className="grid grid-cols-2 gap-2 pt-2 border-t border-border text-xs">
+                        <div className="rounded-lg bg-muted/40 p-2">
+                          <span className="text-muted-foreground block">Total Revenue</span>
+                          <span className="font-mono font-medium text-foreground">{fmt(fy.totalRevenue)}</span>
+                        </div>
+                        <div className="rounded-lg bg-muted/40 p-2">
+                          <span className="text-muted-foreground block">Total Expense</span>
+                          <span className="font-mono font-medium text-foreground">{fmt(fy.totalExpense)}</span>
+                        </div>
+                        <div className="col-span-2 flex items-center justify-between rounded-lg bg-muted/40 px-2.5 py-2">
+                          <span className="text-muted-foreground">Net Income</span>
+                          <span className="font-mono font-bold text-primary">{fmt(fy.netIncome)}</span>
+                        </div>
                       </div>
                       <p className="text-[11px] text-muted-foreground truncate">Closed by: {fy.closedByEmail}</p>
                     </div>

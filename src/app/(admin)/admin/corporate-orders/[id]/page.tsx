@@ -288,92 +288,196 @@ export default function CorporateOrderDetailPage() {
           </Card>
 
           <Card>
-            <CardContent className="pt-4 overflow-x-auto">
-              <Table>
-                <TableHeader>
-                  <TableRow>
-                    <TableHead>Category & Description</TableHead>
-                    <TableHead className="text-right">Estimated</TableHead>
-                    <TableHead className="text-right">Actual</TableHead>
-                    <TableHead>1st Approval</TableHead>
-                    <TableHead>2nd Approval</TableHead>
-                  </TableRow>
-                </TableHeader>
-                <TableBody>
-                  {(order.costEntries || []).map((c: any) => (
-                    <TableRow key={c._id}>
-                      <TableCell>
-                        <div className="font-medium">{c.category}</div>
-                        <div className="text-xs text-muted-foreground">{c.description}</div>
-                      </TableCell>
-                      <TableCell className="text-right font-mono">{fmt(c.estimatedAmount)}</TableCell>
-                      <TableCell className="text-right font-mono font-semibold">{fmt(c.actualAmount)}</TableCell>
-                      <TableCell>
-                        {c.firstApprovalStatus === 'pending' ? (
-                          <div className="flex gap-1">
-                            <Button
-                              size="sm"
-                              variant="outline"
-                              onClick={() =>
-                                runAction(
-                                  { action: 'approve_cost_entry', entryId: c._id, level: 1, decision: 'approved' },
-                                  '1st Approval granted'
-                                )
-                              }
-                            >
-                              <CheckCircle2 className="h-3.5 w-3.5 mr-1" /> Approve
-                            </Button>
-                            <Button
-                              size="sm"
-                              variant="ghost"
-                              onClick={() =>
-                                runAction(
-                                  { action: 'approve_cost_entry', entryId: c._id, level: 1, decision: 'rejected' },
-                                  'Cost entry rejected'
-                                )
-                              }
-                            >
-                              <XCircle className="h-3.5 w-3.5 text-destructive" />
-                            </Button>
+            <CardContent className="pt-4">
+              {/* Mobile Card View */}
+              <div className="md:hidden space-y-3">
+                {(!order.costEntries || order.costEntries.length === 0) ? (
+                  <div className="text-center text-sm text-muted-foreground py-6">
+                    No individual cost entries added yet.
+                  </div>
+                ) : (
+                  (order.costEntries || []).map((c: any) => (
+                    <div key={c._id} className="rounded-xl border border-border bg-card p-3.5 space-y-3">
+                      <div className="flex items-start justify-between gap-2">
+                        <div className="min-w-0">
+                          <div className="font-semibold text-sm text-foreground">{c.category}</div>
+                          {c.description && (
+                            <div className="text-xs text-muted-foreground break-words mt-0.5">{c.description}</div>
+                          )}
+                        </div>
+                        <Badge
+                          variant={c.secondApprovalStatus === 'approved' ? 'default' : 'secondary'}
+                          className="shrink-0 capitalize text-[11px]"
+                        >
+                          {c.secondApprovalStatus === 'approved' ? 'Approved' : c.firstApprovalStatus}
+                        </Badge>
+                      </div>
+
+                      <div className="grid grid-cols-2 gap-2 rounded-lg bg-muted/40 p-2.5 text-xs">
+                        <div>
+                          <div className="text-muted-foreground">Estimated</div>
+                          <div className="font-mono font-medium text-foreground mt-0.5">{fmt(c.estimatedAmount)}</div>
+                        </div>
+                        <div>
+                          <div className="text-muted-foreground">Actual</div>
+                          <div className="font-mono font-semibold text-foreground mt-0.5">{fmt(c.actualAmount)}</div>
+                        </div>
+                        <div>
+                          <div className="text-muted-foreground">1st Approval</div>
+                          <div className="mt-1">
+                            <Badge variant={c.firstApprovalStatus === 'approved' ? 'default' : c.firstApprovalStatus === 'rejected' ? 'destructive' : 'secondary'} className="text-[11px]">
+                              {c.firstApprovalStatus}
+                            </Badge>
                           </div>
-                        ) : (
-                          <Badge variant={c.firstApprovalStatus === 'approved' ? 'default' : 'destructive'}>
-                            {c.firstApprovalStatus}
-                          </Badge>
-                        )}
-                      </TableCell>
-                      <TableCell>
-                        {c.firstApprovalStatus === 'approved' && c.secondApprovalStatus === 'pending' ? (
-                          <div className="flex gap-1">
-                            <Button
-                              size="sm"
-                              onClick={() =>
-                                runAction(
-                                  { action: 'approve_cost_entry', entryId: c._id, level: 2, decision: 'approved' },
-                                  '2nd Approval granted & Journal posted'
-                                )
-                              }
-                            >
-                              <CheckCircle2 className="h-3.5 w-3.5 mr-1" /> 2nd Approve
-                            </Button>
+                        </div>
+                        <div>
+                          <div className="text-muted-foreground">2nd Approval</div>
+                          <div className="mt-1">
+                            <Badge variant={c.secondApprovalStatus === 'approved' ? 'default' : 'secondary'} className="text-[11px]">
+                              {c.secondApprovalStatus}
+                            </Badge>
                           </div>
-                        ) : (
-                          <Badge variant={c.secondApprovalStatus === 'approved' ? 'default' : 'secondary'}>
-                            {c.secondApprovalStatus}
-                          </Badge>
-                        )}
-                      </TableCell>
-                    </TableRow>
-                  ))}
-                  {(!order.costEntries || order.costEntries.length === 0) && (
+                        </div>
+                      </div>
+
+                      {c.firstApprovalStatus === 'pending' && (
+                        <div className="flex gap-2">
+                          <Button
+                            size="sm"
+                            variant="outline"
+                            className="flex-1"
+                            onClick={() =>
+                              runAction(
+                                { action: 'approve_cost_entry', entryId: c._id, level: 1, decision: 'approved' },
+                                '1st Approval granted'
+                              )
+                            }
+                          >
+                            <CheckCircle2 className="h-3.5 w-3.5 mr-1" /> Approve
+                          </Button>
+                          <Button
+                            size="sm"
+                            variant="outline"
+                            className="text-destructive"
+                            onClick={() =>
+                              runAction(
+                                { action: 'approve_cost_entry', entryId: c._id, level: 1, decision: 'rejected' },
+                                'Cost entry rejected'
+                              )
+                            }
+                          >
+                            <XCircle className="h-3.5 w-3.5 mr-1" /> Reject
+                          </Button>
+                        </div>
+                      )}
+
+                      {c.firstApprovalStatus === 'approved' && c.secondApprovalStatus === 'pending' && (
+                        <Button
+                          size="sm"
+                          className="w-full"
+                          onClick={() =>
+                            runAction(
+                              { action: 'approve_cost_entry', entryId: c._id, level: 2, decision: 'approved' },
+                              '2nd Approval granted & Journal posted'
+                            )
+                          }
+                        >
+                          <CheckCircle2 className="h-3.5 w-3.5 mr-1" /> 2nd Approve
+                        </Button>
+                      )}
+                    </div>
+                  ))
+                )}
+              </div>
+
+              {/* Desktop Table View */}
+              <div className="hidden md:block overflow-x-auto">
+                <Table>
+                  <TableHeader>
                     <TableRow>
-                      <TableCell colSpan={5} className="text-center text-muted-foreground py-6">
-                        No individual cost entries added yet.
-                      </TableCell>
+                      <TableHead>Category & Description</TableHead>
+                      <TableHead className="text-right">Estimated</TableHead>
+                      <TableHead className="text-right">Actual</TableHead>
+                      <TableHead>1st Approval</TableHead>
+                      <TableHead>2nd Approval</TableHead>
                     </TableRow>
-                  )}
-                </TableBody>
-              </Table>
+                  </TableHeader>
+                  <TableBody>
+                    {(order.costEntries || []).map((c: any) => (
+                      <TableRow key={c._id}>
+                        <TableCell>
+                          <div className="font-medium">{c.category}</div>
+                          <div className="text-xs text-muted-foreground">{c.description}</div>
+                        </TableCell>
+                        <TableCell className="text-right font-mono">{fmt(c.estimatedAmount)}</TableCell>
+                        <TableCell className="text-right font-mono font-semibold">{fmt(c.actualAmount)}</TableCell>
+                        <TableCell>
+                          {c.firstApprovalStatus === 'pending' ? (
+                            <div className="flex gap-1">
+                              <Button
+                                size="sm"
+                                variant="outline"
+                                onClick={() =>
+                                  runAction(
+                                    { action: 'approve_cost_entry', entryId: c._id, level: 1, decision: 'approved' },
+                                    '1st Approval granted'
+                                  )
+                                }
+                              >
+                                <CheckCircle2 className="h-3.5 w-3.5 mr-1" /> Approve
+                              </Button>
+                              <Button
+                                size="sm"
+                                variant="ghost"
+                                onClick={() =>
+                                  runAction(
+                                    { action: 'approve_cost_entry', entryId: c._id, level: 1, decision: 'rejected' },
+                                    'Cost entry rejected'
+                                  )
+                                }
+                              >
+                                <XCircle className="h-3.5 w-3.5 text-destructive" />
+                              </Button>
+                            </div>
+                          ) : (
+                            <Badge variant={c.firstApprovalStatus === 'approved' ? 'default' : 'destructive'}>
+                              {c.firstApprovalStatus}
+                            </Badge>
+                          )}
+                        </TableCell>
+                        <TableCell>
+                          {c.firstApprovalStatus === 'approved' && c.secondApprovalStatus === 'pending' ? (
+                            <div className="flex gap-1">
+                              <Button
+                                size="sm"
+                                onClick={() =>
+                                  runAction(
+                                    { action: 'approve_cost_entry', entryId: c._id, level: 2, decision: 'approved' },
+                                    '2nd Approval granted & Journal posted'
+                                  )
+                                }
+                              >
+                                <CheckCircle2 className="h-3.5 w-3.5 mr-1" /> 2nd Approve
+                              </Button>
+                            </div>
+                          ) : (
+                            <Badge variant={c.secondApprovalStatus === 'approved' ? 'default' : 'secondary'}>
+                              {c.secondApprovalStatus}
+                            </Badge>
+                          )}
+                        </TableCell>
+                      </TableRow>
+                    ))}
+                    {(!order.costEntries || order.costEntries.length === 0) && (
+                      <TableRow>
+                        <TableCell colSpan={5} className="text-center text-muted-foreground py-6">
+                          No individual cost entries added yet.
+                        </TableCell>
+                      </TableRow>
+                    )}
+                  </TableBody>
+                </Table>
+              </div>
             </CardContent>
           </Card>
         </TabsContent>
@@ -438,36 +542,84 @@ export default function CorporateOrderDetailPage() {
           </Card>
 
           <Card>
-            <CardContent className="pt-4 overflow-x-auto">
-              <Table>
-                <TableHeader>
-                  <TableRow>
-                    <TableHead>Receipt #</TableHead>
-                    <TableHead>Date</TableHead>
-                    <TableHead>Type & Method</TableHead>
-                    <TableHead className="text-right">Amount</TableHead>
-                    <TableHead className="text-right">Receipt PDF</TableHead>
-                  </TableRow>
-                </TableHeader>
-                <TableBody>
-                  {(order.payments || []).map((p: any) => (
-                    <TableRow key={p._id || p.receiptCode}>
-                      <TableCell className="font-mono text-xs">{p.receiptCode}</TableCell>
-                      <TableCell>{new Date(p.date).toLocaleDateString()}</TableCell>
-                      <TableCell>
-                        <Badge variant="outline" className="uppercase text-xs mr-1">{p.type}</Badge>
-                        {p.method}
-                      </TableCell>
-                      <TableCell className="text-right font-mono font-semibold">{fmt(p.amount)}</TableCell>
-                      <TableCell className="text-right">
-                        <Button size="sm" variant="outline" onClick={() => generateMoneyReceiptPdf(order, p)}>
-                          <Receipt className="h-3.5 w-3.5 mr-1" /> PDF
-                        </Button>
-                      </TableCell>
+            <CardContent className="pt-4">
+              {/* Mobile Card View */}
+              <div className="md:hidden space-y-3">
+                {(!order.payments || order.payments.length === 0) ? (
+                  <div className="text-center text-sm text-muted-foreground py-6">
+                    No payments recorded yet.
+                  </div>
+                ) : (
+                  (order.payments || []).map((p: any) => (
+                    <div key={p._id || p.receiptCode} className="rounded-xl border border-border bg-card p-3.5 space-y-3">
+                      <div className="flex items-center justify-between gap-2">
+                        <span className="font-mono text-xs font-bold text-primary">{p.receiptCode}</span>
+                        <Badge variant="outline" className="uppercase text-xs">{p.type}</Badge>
+                      </div>
+
+                      <div className="grid grid-cols-2 gap-2 rounded-lg bg-muted/40 p-2.5 text-xs">
+                        <div>
+                          <div className="text-muted-foreground">Amount</div>
+                          <div className="font-mono font-semibold text-foreground mt-0.5">{fmt(p.amount)}</div>
+                        </div>
+                        <div>
+                          <div className="text-muted-foreground">Date</div>
+                          <div className="text-foreground mt-0.5">{new Date(p.date).toLocaleDateString()}</div>
+                        </div>
+                        <div className="col-span-2">
+                          <div className="text-muted-foreground">Method</div>
+                          <div className="text-foreground mt-0.5">
+                            {p.method}
+                            {p.reference ? ` • ${p.reference}` : ''}
+                          </div>
+                        </div>
+                      </div>
+
+                      <Button
+                        size="sm"
+                        variant="outline"
+                        className="w-full"
+                        onClick={() => generateMoneyReceiptPdf(order, p)}
+                      >
+                        <Receipt className="h-3.5 w-3.5 mr-1" /> Receipt PDF
+                      </Button>
+                    </div>
+                  ))
+                )}
+              </div>
+
+              {/* Desktop Table View */}
+              <div className="hidden md:block overflow-x-auto">
+                <Table>
+                  <TableHeader>
+                    <TableRow>
+                      <TableHead>Receipt #</TableHead>
+                      <TableHead>Date</TableHead>
+                      <TableHead>Type & Method</TableHead>
+                      <TableHead className="text-right">Amount</TableHead>
+                      <TableHead className="text-right">Receipt PDF</TableHead>
                     </TableRow>
-                  ))}
-                </TableBody>
-              </Table>
+                  </TableHeader>
+                  <TableBody>
+                    {(order.payments || []).map((p: any) => (
+                      <TableRow key={p._id || p.receiptCode}>
+                        <TableCell className="font-mono text-xs">{p.receiptCode}</TableCell>
+                        <TableCell>{new Date(p.date).toLocaleDateString()}</TableCell>
+                        <TableCell>
+                          <Badge variant="outline" className="uppercase text-xs mr-1">{p.type}</Badge>
+                          {p.method}
+                        </TableCell>
+                        <TableCell className="text-right font-mono font-semibold">{fmt(p.amount)}</TableCell>
+                        <TableCell className="text-right">
+                          <Button size="sm" variant="outline" onClick={() => generateMoneyReceiptPdf(order, p)}>
+                            <Receipt className="h-3.5 w-3.5 mr-1" /> PDF
+                          </Button>
+                        </TableCell>
+                      </TableRow>
+                    ))}
+                  </TableBody>
+                </Table>
+              </div>
             </CardContent>
           </Card>
         </TabsContent>
@@ -538,37 +690,85 @@ export default function CorporateOrderDetailPage() {
           </Card>
 
           <Card>
-            <CardContent className="pt-4 overflow-x-auto">
-              <Table>
-                <TableHeader>
-                  <TableRow>
-                    <TableHead>Challan #</TableHead>
-                    <TableHead>Date</TableHead>
-                    <TableHead>Status</TableHead>
-                    <TableHead>Delivered Items</TableHead>
-                    <TableHead className="text-right">Challan PDF</TableHead>
-                  </TableRow>
-                </TableHeader>
-                <TableBody>
-                  {(order.deliveries || []).map((d: any) => (
-                    <TableRow key={d._id || d.challanCode}>
-                      <TableCell className="font-mono text-xs">{d.challanCode}</TableCell>
-                      <TableCell>{new Date(d.date).toLocaleDateString()}</TableCell>
-                      <TableCell><Badge variant="outline">{d.status}</Badge></TableCell>
-                      <TableCell className="text-xs">
-                        {(d.items || []).map((i: any, idx: number) => (
-                          <div key={idx}>{i.productName} × {i.quantityDelivered}</div>
-                        ))}
-                      </TableCell>
-                      <TableCell className="text-right">
-                        <Button size="sm" variant="outline" onClick={() => generateDeliveryChallanPdf(order, d)}>
-                          <Truck className="h-3.5 w-3.5 mr-1" /> PDF
-                        </Button>
-                      </TableCell>
+            <CardContent className="pt-4">
+              {/* Mobile Card View */}
+              <div className="md:hidden space-y-3">
+                {(!order.deliveries || order.deliveries.length === 0) ? (
+                  <div className="text-center text-sm text-muted-foreground py-6">
+                    No deliveries recorded yet.
+                  </div>
+                ) : (
+                  (order.deliveries || []).map((d: any) => (
+                    <div key={d._id || d.challanCode} className="rounded-xl border border-border bg-card p-3.5 space-y-3">
+                      <div className="flex items-center justify-between gap-2">
+                        <span className="font-mono text-xs font-bold text-primary">{d.challanCode}</span>
+                        <Badge variant="outline">{d.status}</Badge>
+                      </div>
+
+                      <div className="grid grid-cols-2 gap-2 rounded-lg bg-muted/40 p-2.5 text-xs">
+                        <div>
+                          <div className="text-muted-foreground">Date</div>
+                          <div className="text-foreground mt-0.5">{new Date(d.date).toLocaleDateString()}</div>
+                        </div>
+                        <div>
+                          <div className="text-muted-foreground">Items</div>
+                          <div className="text-foreground font-medium mt-0.5">{(d.items || []).length} line(s)</div>
+                        </div>
+                        <div className="col-span-2 space-y-0.5 pt-1 border-t border-border/60">
+                          {(d.items || []).map((i: any, idx: number) => (
+                            <div key={idx} className="text-foreground">
+                              • {i.productName} × {i.quantityDelivered}
+                            </div>
+                          ))}
+                        </div>
+                      </div>
+
+                      <Button
+                        size="sm"
+                        variant="outline"
+                        className="w-full"
+                        onClick={() => generateDeliveryChallanPdf(order, d)}
+                      >
+                        <Truck className="h-3.5 w-3.5 mr-1" /> Challan PDF
+                      </Button>
+                    </div>
+                  ))
+                )}
+              </div>
+
+              {/* Desktop Table View */}
+              <div className="hidden md:block overflow-x-auto">
+                <Table>
+                  <TableHeader>
+                    <TableRow>
+                      <TableHead>Challan #</TableHead>
+                      <TableHead>Date</TableHead>
+                      <TableHead>Status</TableHead>
+                      <TableHead>Delivered Items</TableHead>
+                      <TableHead className="text-right">Challan PDF</TableHead>
                     </TableRow>
-                  ))}
-                </TableBody>
-              </Table>
+                  </TableHeader>
+                  <TableBody>
+                    {(order.deliveries || []).map((d: any) => (
+                      <TableRow key={d._id || d.challanCode}>
+                        <TableCell className="font-mono text-xs">{d.challanCode}</TableCell>
+                        <TableCell>{new Date(d.date).toLocaleDateString()}</TableCell>
+                        <TableCell><Badge variant="outline">{d.status}</Badge></TableCell>
+                        <TableCell className="text-xs">
+                          {(d.items || []).map((i: any, idx: number) => (
+                            <div key={idx}>{i.productName} × {i.quantityDelivered}</div>
+                          ))}
+                        </TableCell>
+                        <TableCell className="text-right">
+                          <Button size="sm" variant="outline" onClick={() => generateDeliveryChallanPdf(order, d)}>
+                            <Truck className="h-3.5 w-3.5 mr-1" /> PDF
+                          </Button>
+                        </TableCell>
+                      </TableRow>
+                    ))}
+                  </TableBody>
+                </Table>
+              </div>
             </CardContent>
           </Card>
         </TabsContent>

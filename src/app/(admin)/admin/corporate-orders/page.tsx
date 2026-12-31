@@ -22,7 +22,7 @@ import {
   TableHeader,
   TableRow,
 } from '@/components/ui/table';
-import { Briefcase, Plus, Trash2, Lock, Edit3, Loader2, RefreshCw, Search, FileText } from 'lucide-react';
+import { Briefcase, Plus, Trash2, Lock, Edit3, Loader2, RefreshCw, Search, FileText, Building2, Package, Receipt, Wallet } from 'lucide-react';
 import { toast } from 'sonner';
 
 const STATUSES = ['Draft', 'Confirmed', 'In Production', 'Partially Delivered', 'Delivered', 'Completed', 'Cancelled'] as const;
@@ -43,6 +43,7 @@ export default function AdminCorporateOrdersPage() {
   const [modalOpen, setModalOpen] = useState(false);
   const [editingOrder, setEditingOrder] = useState<any>(null);
   const [saving, setSaving] = useState(false);
+  const [accounts, setAccounts] = useState<any[]>([]);
 
   const emptyForm = {
     customerName: '',
@@ -64,10 +65,24 @@ export default function AdminCorporateOrdersPage() {
     customerPaid: 0,
     supplierName: '',
     supplierPaid: 0,
+    receiveAccountId: '',
+    payAccountId: '',
     notes: '',
   };
 
   const [form, setForm] = useState<any>(emptyForm);
+
+  useEffect(() => {
+    fetch('/api/admin/accounts')
+      .then((r) => (r.ok ? r.json() : { accounts: [] }))
+      .then((data) => {
+        const list = (data.accounts || []).filter(
+          (a: any) => !['AR', 'AP'].includes(String(a.code || '').toUpperCase())
+        );
+        setAccounts(list);
+      })
+      .catch(() => {});
+  }, []);
 
   const fetchOrders = async () => {
     setLoading(true);
@@ -94,7 +109,12 @@ export default function AdminCorporateOrdersPage() {
 
   const openNew = () => {
     setEditingOrder(null);
-    setForm(emptyForm);
+    const defaultCash = accounts.find((a) => a.code === 'CASH' || a.category === 'Cash');
+    setForm({
+      ...emptyForm,
+      receiveAccountId: defaultCash?._id || accounts[0]?._id || '',
+      payAccountId: defaultCash?._id || accounts[0]?._id || '',
+    });
     setModalOpen(true);
   };
 
@@ -151,7 +171,12 @@ export default function AdminCorporateOrdersPage() {
     (Number(form.packagingCost) || 0) +
     (Number(form.transportCost) || 0) +
     (Number(form.otherCost) || 0);
-  const previewNetProfit = previewSales - previewPurchase - previewExtra;
+  const previewTotalCost = previewPurchase + previewExtra;
+  const previewNetProfit = previewSales - previewTotalCost;
+  const previewMargin = previewSales > 0 ? Math.round((previewNetProfit / previewSales) * 100) : 0;
+  const previewCustomerPaid = Math.max(Number(form.customerAdvance) || 0, Number(form.customerPaid) || 0);
+  const previewCustomerDue = Math.max(0, previewSales - previewCustomerPaid);
+  const previewSupplierPayable = Math.max(0, previewPurchase - (Number(form.supplierPaid) || 0));
 
   const handleSave = async () => {
     if (!form.customerName.trim() || !form.customerPhone.trim()) {
@@ -294,160 +319,282 @@ export default function AdminCorporateOrdersPage() {
               No corporate orders found.
             </div>
           ) : (
-            <Table>
-              <TableHeader>
-                <TableRow>
-                  <TableHead>Order / Date</TableHead>
-                  <TableHead>Customer / Company</TableHead>
-                  <TableHead className="text-right">Sales</TableHead>
-                  <TableHead className="text-right">Purchase + Extra</TableHead>
-                  <TableHead className="text-right">Net Profit</TableHead>
-                  <TableHead className="text-right">Cust. Due / Supp. Payable</TableHead>
-                  <TableHead>Status</TableHead>
-                  <TableHead className="text-right">Action</TableHead>
-                </TableRow>
-              </TableHeader>
-              <TableBody>
+            <>
+              {/* Mobile Card View */}
+              <div className="md:hidden divide-y divide-border">
                 {orders.map((o) => (
-                  <TableRow key={o._id}>
-                    <TableCell className="text-xs">
-                      <div className="font-mono font-semibold">{o.orderCode}</div>
-                      <div className="text-muted-foreground">
-                        {new Date(o.orderDate).toLocaleDateString()}
+                  <div key={o._id} className="p-4 space-y-3 bg-card">
+                    <div className="flex items-start justify-between gap-2">
+                      <div className="min-w-0">
+                        <div className="flex items-center gap-2 flex-wrap">
+                          <span className="font-mono text-xs font-bold text-primary">{o.orderCode}</span>
+                          <span className="text-[11px] text-muted-foreground">
+                            {new Date(o.orderDate).toLocaleDateString()}
+                          </span>
+                        </div>
+                        <p className="font-semibold text-sm text-foreground truncate mt-0.5">{o.customerName}</p>
+                        {o.companyName && (
+                          <p className="text-xs text-muted-foreground truncate">{o.companyName}</p>
+                        )}
+                        <p className="text-xs text-muted-foreground">{o.customerPhone}</p>
                       </div>
-                    </TableCell>
-                    <TableCell className="text-xs">
-                      <div className="font-semibold text-sm">{o.customerName}</div>
-                      {o.companyName && <div className="text-muted-foreground">{o.companyName}</div>}
-                      <div className="text-muted-foreground">{o.customerPhone}</div>
-                    </TableCell>
-                    <TableCell className="text-right font-semibold">
-                      ৳{(o.totalSales || 0).toLocaleString()}
-                    </TableCell>
-                    <TableCell className="text-right text-xs">
-                      <div>Buy: ৳{(o.totalPurchaseCost || 0).toLocaleString()}</div>
-                      <div className="text-muted-foreground">
-                        Exp: ৳{(o.totalExtraExpenses || 0).toLocaleString()}
-                      </div>
-                    </TableCell>
-                    <TableCell
-                      className={`text-right font-bold ${
-                        (o.netProfit || 0) >= 0 ? 'text-primary' : 'text-destructive'
-                      }`}
-                    >
-                      ৳{(o.netProfit || 0).toLocaleString()}
-                    </TableCell>
-                    <TableCell className="text-right text-xs">
-                      <div>Due: ৳{(o.customerDue || 0).toLocaleString()}</div>
-                      <div className="text-muted-foreground">
-                        Payable: ৳{(o.supplierPayable || 0).toLocaleString()}
-                      </div>
-                    </TableCell>
-                    <TableCell>
-                      <Badge variant={o.status === 'Completed' || o.status === 'Delivered' ? 'default' : 'secondary'}>
+                      <Badge
+                        variant={o.status === 'Completed' || o.status === 'Delivered' ? 'default' : 'secondary'}
+                        className="shrink-0 text-[11px]"
+                      >
                         {o.isLocked && <Lock className="h-3 w-3 mr-1" />}
                         {o.status}
                       </Badge>
-                    </TableCell>
-                    <TableCell className="text-right">
-                      <div className="flex justify-end gap-1">
-                        <Link href={`/admin/corporate-orders/${o._id}`}>
-                          <Button size="sm" variant="outline" className="h-8 text-xs">
-                            <FileText className="h-3.5 w-3.5 mr-1" /> Manage / PDF
-                          </Button>
-                        </Link>
-                        <Button
-                          size="icon"
-                          variant="ghost"
-                          disabled={o.isLocked}
-                          onClick={() => openEdit(o)}
-                          title={o.isLocked ? 'Locked after profit distribution' : 'Edit Order'}
-                        >
-                          <Edit3 className="h-4 w-4" />
-                        </Button>
+                    </div>
+
+                    <div className="grid grid-cols-2 gap-2 rounded-lg bg-muted/40 border border-border/60 p-2.5 text-xs">
+                      <div>
+                        <span className="text-[11px] text-muted-foreground block">Sales</span>
+                        <span className="font-bold text-foreground">৳{(o.totalSales || 0).toLocaleString()}</span>
                       </div>
-                    </TableCell>
-                  </TableRow>
+                      <div>
+                        <span className="text-[11px] text-muted-foreground block">Net Profit</span>
+                        <span className={`font-bold ${(o.netProfit || 0) >= 0 ? 'text-primary' : 'text-destructive'}`}>
+                          ৳{(o.netProfit || 0).toLocaleString()}
+                        </span>
+                      </div>
+                      <div>
+                        <span className="text-[11px] text-muted-foreground block">Purchase + Extra</span>
+                        <span className="font-medium text-foreground">
+                          ৳{((o.totalPurchaseCost || 0) + (o.totalExtraExpenses || 0)).toLocaleString()}
+                        </span>
+                      </div>
+                      <div>
+                        <span className="text-[11px] text-muted-foreground block">Cust. Due / Payable</span>
+                        <span className="font-medium text-foreground">
+                          ৳{(o.customerDue || 0).toLocaleString()} / ৳{(o.supplierPayable || 0).toLocaleString()}
+                        </span>
+                      </div>
+                    </div>
+
+                    <div className="flex items-center gap-2 pt-1">
+                      <Link href={`/admin/corporate-orders/${o._id}`} className="flex-1">
+                        <Button size="sm" variant="outline" className="w-full h-8 text-xs">
+                          <FileText className="h-3.5 w-3.5 mr-1.5" /> Manage / PDF
+                        </Button>
+                      </Link>
+                      <Button
+                        size="sm"
+                        variant="secondary"
+                        className="h-8 text-xs"
+                        disabled={o.isLocked}
+                        onClick={() => openEdit(o)}
+                        title={o.isLocked ? 'Locked after profit distribution' : 'Edit Order'}
+                      >
+                        <Edit3 className="h-3.5 w-3.5 mr-1" /> Edit
+                      </Button>
+                    </div>
+                  </div>
                 ))}
-              </TableBody>
-            </Table>
+              </div>
+
+              {/* Desktop Table View */}
+              <div className="hidden md:block">
+                <Table>
+                  <TableHeader>
+                    <TableRow>
+                      <TableHead>Order / Date</TableHead>
+                      <TableHead>Customer / Company</TableHead>
+                      <TableHead className="text-right">Sales</TableHead>
+                      <TableHead className="text-right">Purchase + Extra</TableHead>
+                      <TableHead className="text-right">Net Profit</TableHead>
+                      <TableHead className="text-right">Cust. Due / Supp. Payable</TableHead>
+                      <TableHead>Status</TableHead>
+                      <TableHead className="text-right">Action</TableHead>
+                    </TableRow>
+                  </TableHeader>
+                  <TableBody>
+                    {orders.map((o) => (
+                      <TableRow key={o._id}>
+                        <TableCell className="text-xs">
+                          <div className="font-mono font-semibold">{o.orderCode}</div>
+                          <div className="text-muted-foreground">
+                            {new Date(o.orderDate).toLocaleDateString()}
+                          </div>
+                        </TableCell>
+                        <TableCell className="text-xs">
+                          <div className="font-semibold text-sm">{o.customerName}</div>
+                          {o.companyName && <div className="text-muted-foreground">{o.companyName}</div>}
+                          <div className="text-muted-foreground">{o.customerPhone}</div>
+                        </TableCell>
+                        <TableCell className="text-right font-semibold">
+                          ৳{(o.totalSales || 0).toLocaleString()}
+                        </TableCell>
+                        <TableCell className="text-right text-xs">
+                          <div>Buy: ৳{(o.totalPurchaseCost || 0).toLocaleString()}</div>
+                          <div className="text-muted-foreground">
+                            Exp: ৳{(o.totalExtraExpenses || 0).toLocaleString()}
+                          </div>
+                        </TableCell>
+                        <TableCell
+                          className={`text-right font-bold ${
+                            (o.netProfit || 0) >= 0 ? 'text-primary' : 'text-destructive'
+                          }`}
+                        >
+                          ৳{(o.netProfit || 0).toLocaleString()}
+                        </TableCell>
+                        <TableCell className="text-right text-xs">
+                          <div>Due: ৳{(o.customerDue || 0).toLocaleString()}</div>
+                          <div className="text-muted-foreground">
+                            Payable: ৳{(o.supplierPayable || 0).toLocaleString()}
+                          </div>
+                        </TableCell>
+                        <TableCell>
+                          <Badge variant={o.status === 'Completed' || o.status === 'Delivered' ? 'default' : 'secondary'}>
+                            {o.isLocked && <Lock className="h-3 w-3 mr-1" />}
+                            {o.status}
+                          </Badge>
+                        </TableCell>
+                        <TableCell className="text-right">
+                          <div className="flex justify-end gap-1">
+                            <Link href={`/admin/corporate-orders/${o._id}`}>
+                              <Button size="sm" variant="outline" className="h-8 text-xs">
+                                <FileText className="h-3.5 w-3.5 mr-1" /> Manage / PDF
+                              </Button>
+                            </Link>
+                            <Button
+                              size="icon"
+                              variant="ghost"
+                              disabled={o.isLocked}
+                              onClick={() => openEdit(o)}
+                              title={o.isLocked ? 'Locked after profit distribution' : 'Edit Order'}
+                            >
+                              <Edit3 className="h-4 w-4" />
+                            </Button>
+                          </div>
+                        </TableCell>
+                      </TableRow>
+                    ))}
+                  </TableBody>
+                </Table>
+              </div>
+            </>
           )}
         </CardContent>
       </Card>
 
-      {/* Create/Edit Corporate Order Modal */}
+      {/* Create/Edit Corporate Order Modal — ERP-Grade */}
       <Dialog open={modalOpen} onOpenChange={setModalOpen}>
-        <DialogContent className="max-w-3xl max-h-[90vh] overflow-y-auto">
-          <DialogHeader>
-            <DialogTitle>{editingOrder ? `Edit ${editingOrder.orderCode}` : 'New Corporate Order'}</DialogTitle>
-            <DialogDescription>
-              Enter items, purchase/selling prices, design/printing/packaging/transport costs, and advance/supplier payments.
+        <DialogContent className="w-[96vw] max-w-4xl max-h-[92vh] p-0 gap-0 flex flex-col overflow-hidden">
+          <DialogHeader className="px-5 py-4 border-b border-border bg-muted/30 shrink-0">
+            <DialogTitle className="flex items-center gap-2 text-lg">
+              <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-primary/10 text-primary">
+                <Briefcase className="h-4 w-4" />
+              </span>
+              <span>{editingOrder ? `Edit Corporate Order — ${editingOrder.orderCode}` : 'New Corporate Order'}</span>
+            </DialogTitle>
+            <DialogDescription className="text-xs">
+              Auto-syncs with Ledger (AR/AP), Accounts (Cash/Bank/MFS), Income & Expense, and Dashboard reports.
             </DialogDescription>
           </DialogHeader>
 
-          <div className="space-y-4 py-2">
-            {/* Customer Info */}
-            <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-              <div>
-                <label className="text-xs font-medium">Customer Name *</label>
-                <Input
-                  value={form.customerName}
-                  onChange={(e) => setForm({ ...form, customerName: e.target.value })}
-                />
+          <div className="flex-1 overflow-y-auto px-5 py-4 space-y-5">
+            {/* Section 1: Customer & Order Info */}
+            <div className="rounded-xl border border-border bg-card p-4 space-y-3">
+              <div className="flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-primary">
+                <Building2 className="h-3.5 w-3.5" />
+                <span>Customer & Order Details</span>
               </div>
-              <div>
-                <label className="text-xs font-medium">Company Name</label>
-                <Input
-                  value={form.companyName}
-                  onChange={(e) => setForm({ ...form, companyName: e.target.value })}
-                />
-              </div>
-              <div>
-                <label className="text-xs font-medium">Phone *</label>
-                <Input
-                  value={form.customerPhone}
-                  onChange={(e) => setForm({ ...form, customerPhone: e.target.value })}
-                />
-              </div>
-              <div>
-                <label className="text-xs font-medium">Order Date</label>
-                <Input
-                  type="date"
-                  value={form.orderDate}
-                  onChange={(e) => setForm({ ...form, orderDate: e.target.value })}
-                />
-              </div>
-              <div>
-                <label className="text-xs font-medium">Status</label>
-                <select
-                  className="w-full h-9 rounded-md border border-input bg-background px-3 text-sm"
-                  value={form.status}
-                  onChange={(e) => setForm({ ...form, status: e.target.value })}
-                >
-                  {STATUSES.map((s) => (
-                    <option key={s} value={s}>
-                      {s}
-                    </option>
-                  ))}
-                </select>
-              </div>
-              <div>
-                <label className="text-xs font-medium">Supplier Name</label>
-                <Input
-                  value={form.supplierName}
-                  onChange={(e) => setForm({ ...form, supplierName: e.target.value })}
-                />
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
+                <div className="space-y-1">
+                  <label className="text-xs font-medium text-foreground">Customer Name *</label>
+                  <Input
+                    placeholder="e.g. Md. Karim"
+                    value={form.customerName}
+                    onChange={(e) => setForm({ ...form, customerName: e.target.value })}
+                  />
+                </div>
+                <div className="space-y-1">
+                  <label className="text-xs font-medium text-foreground">Company / Organization</label>
+                  <Input
+                    placeholder="e.g. Prime Bank PLC"
+                    value={form.companyName}
+                    onChange={(e) => setForm({ ...form, companyName: e.target.value })}
+                  />
+                </div>
+                <div className="space-y-1">
+                  <label className="text-xs font-medium text-foreground">Phone Number *</label>
+                  <Input
+                    placeholder="01XXXXXXXXX"
+                    value={form.customerPhone}
+                    onChange={(e) => setForm({ ...form, customerPhone: e.target.value })}
+                  />
+                </div>
+                <div className="space-y-1">
+                  <label className="text-xs font-medium text-foreground">Email (Optional)</label>
+                  <Input
+                    type="email"
+                    placeholder="client@company.com"
+                    value={form.customerEmail}
+                    onChange={(e) => setForm({ ...form, customerEmail: e.target.value })}
+                  />
+                </div>
+                <div className="space-y-1">
+                  <label className="text-xs font-medium text-foreground">Order Date</label>
+                  <Input
+                    type="date"
+                    value={form.orderDate}
+                    onChange={(e) => setForm({ ...form, orderDate: e.target.value })}
+                  />
+                </div>
+                <div className="space-y-1">
+                  <label className="text-xs font-medium text-foreground">Expected Delivery Date</label>
+                  <Input
+                    type="date"
+                    value={form.deliveryDate}
+                    onChange={(e) => setForm({ ...form, deliveryDate: e.target.value })}
+                  />
+                </div>
+                <div className="space-y-1">
+                  <label className="text-xs font-medium text-foreground">Order Status</label>
+                  <select
+                    className="w-full h-9 rounded-md border border-input bg-background px-3 text-sm"
+                    value={form.status}
+                    onChange={(e) => setForm({ ...form, status: e.target.value })}
+                  >
+                    {STATUSES.map((s) => (
+                      <option key={s} value={s}>
+                        {s}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+                <div className="space-y-1">
+                  <label className="text-xs font-medium text-foreground">Supplier / Vendor Name</label>
+                  <Input
+                    placeholder="e.g. Dhaka Gift Wholesale"
+                    value={form.supplierName}
+                    onChange={(e) => setForm({ ...form, supplierName: e.target.value })}
+                  />
+                </div>
+                <div className="space-y-1">
+                  <label className="text-xs font-medium text-foreground">Delivery Address</label>
+                  <Input
+                    placeholder="Gulshan, Dhaka"
+                    value={form.customerAddress}
+                    onChange={(e) => setForm({ ...form, customerAddress: e.target.value })}
+                  />
+                </div>
               </div>
             </div>
 
-            {/* Line Items */}
-            <div className="space-y-2 border border-border rounded-lg p-3">
-              <div className="flex items-center justify-between">
-                <span className="text-xs font-semibold">Order Items (Quantity, Purchase & Selling Price)</span>
+            {/* Section 2: Order Line Items */}
+            <div className="rounded-xl border border-border bg-card p-4 space-y-3">
+              <div className="flex items-center justify-between gap-2">
+                <div className="flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-primary">
+                  <Package className="h-3.5 w-3.5" />
+                  <span>Order Items & Unit Costing</span>
+                </div>
                 <Button
                   type="button"
                   size="sm"
                   variant="outline"
+                  className="h-8 text-xs"
                   onClick={() =>
                     setForm({
                       ...form,
@@ -459,157 +606,289 @@ export default function AdminCorporateOrdersPage() {
                   Add Item
                 </Button>
               </div>
-              {form.items.map((it: any, idx: number) => (
-                <div key={idx} className="grid grid-cols-12 gap-2 items-center">
-                  <Input
-                    className="col-span-5 h-8 text-xs"
-                    placeholder="Product Name (e.g. Custom Mug)"
-                    value={it.productName}
-                    onChange={(e) => {
-                      const next = [...form.items];
-                      next[idx].productName = e.target.value;
-                      setForm({ ...form, items: next });
-                    }}
-                  />
+
+              {/* Desktop Column Headers */}
+              <div className="hidden sm:grid grid-cols-12 gap-2 px-1 text-[11px] font-semibold uppercase tracking-wide text-muted-foreground">
+                <span className="col-span-4">Product Name</span>
+                <span className="col-span-2">Qty</span>
+                <span className="col-span-2">Buy Price (৳)</span>
+                <span className="col-span-2">Sell Price (৳)</span>
+                <span className="col-span-1 text-right">Total</span>
+                <span className="col-span-1 text-right" />
+              </div>
+
+              <div className="space-y-2.5">
+                {form.items.map((it: any, idx: number) => {
+                  const lineSales = (Number(it.quantity) || 0) * (Number(it.sellingPrice) || 0);
+                  const lineBuy = (Number(it.quantity) || 0) * (Number(it.purchasePrice) || 0);
+                  const lineProfit = lineSales - lineBuy;
+                  return (
+                    <div
+                      key={idx}
+                      className="grid grid-cols-1 sm:grid-cols-12 gap-2 items-center rounded-lg border border-border/60 bg-muted/20 p-2.5 sm:p-1.5 sm:border-0 sm:bg-transparent"
+                    >
+                      <div className="sm:col-span-4">
+                        <label className="sm:hidden text-[11px] text-muted-foreground">Product Name</label>
+                        <Input
+                          className="h-9 text-xs"
+                          placeholder="Product Name (e.g. Engraved Metal Pen)"
+                          value={it.productName}
+                          onChange={(e) => {
+                            const next = [...form.items];
+                            next[idx].productName = e.target.value;
+                            setForm({ ...form, items: next });
+                          }}
+                        />
+                      </div>
+                      <div className="grid grid-cols-3 sm:contents gap-2">
+                        <div className="sm:col-span-2">
+                          <label className="sm:hidden text-[11px] text-muted-foreground">Qty</label>
+                          <Input
+                            type="number"
+                            min={1}
+                            className="h-9 text-xs"
+                            placeholder="Qty"
+                            value={it.quantity}
+                            onChange={(e) => {
+                              const next = [...form.items];
+                              next[idx].quantity = Number(e.target.value);
+                              setForm({ ...form, items: next });
+                            }}
+                          />
+                        </div>
+                        <div className="sm:col-span-2">
+                          <label className="sm:hidden text-[11px] text-muted-foreground">Buy (৳)</label>
+                          <Input
+                            type="number"
+                            min={0}
+                            className="h-9 text-xs"
+                            placeholder="Buy ৳"
+                            value={it.purchasePrice}
+                            onChange={(e) => {
+                              const next = [...form.items];
+                              next[idx].purchasePrice = Number(e.target.value);
+                              setForm({ ...form, items: next });
+                            }}
+                          />
+                        </div>
+                        <div className="sm:col-span-2">
+                          <label className="sm:hidden text-[11px] text-muted-foreground">Sell (৳)</label>
+                          <Input
+                            type="number"
+                            min={0}
+                            className="h-9 text-xs"
+                            placeholder="Sell ৳"
+                            value={it.sellingPrice}
+                            onChange={(e) => {
+                              const next = [...form.items];
+                              next[idx].sellingPrice = Number(e.target.value);
+                              setForm({ ...form, items: next });
+                            }}
+                          />
+                        </div>
+                      </div>
+                      <div className="sm:col-span-1 flex sm:flex-col items-center sm:items-end justify-between text-right text-xs">
+                        <span className="font-semibold text-foreground">৳{lineSales.toLocaleString()}</span>
+                        <span className={`text-[10px] font-medium ${lineProfit >= 0 ? 'text-primary' : 'text-destructive'}`}>
+                          {lineProfit >= 0 ? '+' : ''}৳{lineProfit.toLocaleString()}
+                        </span>
+                      </div>
+                      <div className="sm:col-span-1 flex justify-end">
+                        <Button
+                          type="button"
+                          size="icon"
+                          variant="ghost"
+                          className="h-8 w-8"
+                          disabled={form.items.length <= 1}
+                          onClick={() => {
+                            if (form.items.length <= 1) return;
+                            setForm({ ...form, items: form.items.filter((_: any, i: number) => i !== idx) });
+                          }}
+                        >
+                          <Trash2 className="h-3.5 w-3.5 text-destructive" />
+                        </Button>
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+            </div>
+
+            {/* Section 3: Extra Production & Logistics Costs */}
+            <div className="rounded-xl border border-border bg-card p-4 space-y-3">
+              <div className="flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-primary">
+                <Receipt className="h-3.5 w-3.5" />
+                <span>Production, Branding & Logistics Costs</span>
+              </div>
+              <div className="grid grid-cols-2 sm:grid-cols-5 gap-2.5">
+                <div className="space-y-1">
+                  <label className="text-xs font-medium">Design (৳)</label>
                   <Input
                     type="number"
-                    className="col-span-2 h-8 text-xs"
-                    placeholder="Qty"
-                    value={it.quantity}
-                    onChange={(e) => {
-                      const next = [...form.items];
-                      next[idx].quantity = Number(e.target.value);
-                      setForm({ ...form, items: next });
-                    }}
+                    min={0}
+                    value={form.designCost}
+                    onChange={(e) => setForm({ ...form, designCost: Number(e.target.value) })}
                   />
-                  <Input
-                    type="number"
-                    className="col-span-2 h-8 text-xs"
-                    placeholder="Buy ৳"
-                    value={it.purchasePrice}
-                    onChange={(e) => {
-                      const next = [...form.items];
-                      next[idx].purchasePrice = Number(e.target.value);
-                      setForm({ ...form, items: next });
-                    }}
-                  />
-                  <Input
-                    type="number"
-                    className="col-span-2 h-8 text-xs"
-                    placeholder="Sell ৳"
-                    value={it.sellingPrice}
-                    onChange={(e) => {
-                      const next = [...form.items];
-                      next[idx].sellingPrice = Number(e.target.value);
-                      setForm({ ...form, items: next });
-                    }}
-                  />
-                  <Button
-                    type="button"
-                    size="icon"
-                    variant="ghost"
-                    className="col-span-1 h-8 w-8"
-                    onClick={() => {
-                      if (form.items.length <= 1) return;
-                      setForm({ ...form, items: form.items.filter((_: any, i: number) => i !== idx) });
-                    }}
-                  >
-                    <Trash2 className="h-3.5 w-3.5 text-destructive" />
-                  </Button>
                 </div>
-              ))}
-            </div>
-
-            {/* Extra Order Costs */}
-            <div className="grid grid-cols-2 sm:grid-cols-5 gap-2">
-              <div>
-                <label className="text-xs font-medium">Design Cost</label>
-                <Input
-                  type="number"
-                  value={form.designCost}
-                  onChange={(e) => setForm({ ...form, designCost: Number(e.target.value) })}
-                />
-              </div>
-              <div>
-                <label className="text-xs font-medium">Printing Cost</label>
-                <Input
-                  type="number"
-                  value={form.printingCost}
-                  onChange={(e) => setForm({ ...form, printingCost: Number(e.target.value) })}
-                />
-              </div>
-              <div>
-                <label className="text-xs font-medium">Packaging</label>
-                <Input
-                  type="number"
-                  value={form.packagingCost}
-                  onChange={(e) => setForm({ ...form, packagingCost: Number(e.target.value) })}
-                />
-              </div>
-              <div>
-                <label className="text-xs font-medium">Transport</label>
-                <Input
-                  type="number"
-                  value={form.transportCost}
-                  onChange={(e) => setForm({ ...form, transportCost: Number(e.target.value) })}
-                />
-              </div>
-              <div>
-                <label className="text-xs font-medium">Other Cost</label>
-                <Input
-                  type="number"
-                  value={form.otherCost}
-                  onChange={(e) => setForm({ ...form, otherCost: Number(e.target.value) })}
-                />
+                <div className="space-y-1">
+                  <label className="text-xs font-medium">Printing (৳)</label>
+                  <Input
+                    type="number"
+                    min={0}
+                    value={form.printingCost}
+                    onChange={(e) => setForm({ ...form, printingCost: Number(e.target.value) })}
+                  />
+                </div>
+                <div className="space-y-1">
+                  <label className="text-xs font-medium">Packaging (৳)</label>
+                  <Input
+                    type="number"
+                    min={0}
+                    value={form.packagingCost}
+                    onChange={(e) => setForm({ ...form, packagingCost: Number(e.target.value) })}
+                  />
+                </div>
+                <div className="space-y-1">
+                  <label className="text-xs font-medium">Transport (৳)</label>
+                  <Input
+                    type="number"
+                    min={0}
+                    value={form.transportCost}
+                    onChange={(e) => setForm({ ...form, transportCost: Number(e.target.value) })}
+                  />
+                </div>
+                <div className="space-y-1 col-span-2 sm:col-span-1">
+                  <label className="text-xs font-medium">Other Cost (৳)</label>
+                  <Input
+                    type="number"
+                    min={0}
+                    value={form.otherCost}
+                    onChange={(e) => setForm({ ...form, otherCost: Number(e.target.value) })}
+                  />
+                </div>
               </div>
             </div>
 
-            {/* Payments */}
-            <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-              <div>
-                <label className="text-xs font-medium">Customer Advance (৳)</label>
-                <Input
-                  type="number"
-                  value={form.customerAdvance}
-                  onChange={(e) => setForm({ ...form, customerAdvance: Number(e.target.value) })}
-                />
+            {/* Section 4: Payments & Accounts Link */}
+            <div className="rounded-xl border border-border bg-card p-4 space-y-3">
+              <div className="flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-primary">
+                <Wallet className="h-3.5 w-3.5" />
+                <span>Payments & Ledger Account Link</span>
               </div>
-              <div>
-                <label className="text-xs font-medium">Total Customer Paid (৳)</label>
-                <Input
-                  type="number"
-                  value={form.customerPaid}
-                  onChange={(e) => setForm({ ...form, customerPaid: Number(e.target.value) })}
-                />
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                <div className="space-y-1">
+                  <label className="text-xs font-medium">Customer Advance (৳)</label>
+                  <Input
+                    type="number"
+                    min={0}
+                    value={form.customerAdvance}
+                    onChange={(e) => {
+                      const adv = Number(e.target.value);
+                      setForm({
+                        ...form,
+                        customerAdvance: adv,
+                        customerPaid: Math.max(adv, Number(form.customerPaid) || 0),
+                      });
+                    }}
+                  />
+                </div>
+                <div className="space-y-1">
+                  <label className="text-xs font-medium">Total Customer Paid (৳)</label>
+                  <Input
+                    type="number"
+                    min={0}
+                    value={form.customerPaid}
+                    onChange={(e) => setForm({ ...form, customerPaid: Number(e.target.value) })}
+                  />
+                </div>
+                <div className="space-y-1">
+                  <label className="text-xs font-medium">Supplier Paid (৳)</label>
+                  <Input
+                    type="number"
+                    min={0}
+                    value={form.supplierPaid}
+                    onChange={(e) => setForm({ ...form, supplierPaid: Number(e.target.value) })}
+                  />
+                </div>
               </div>
-              <div>
-                <label className="text-xs font-medium">Supplier Paid (৳)</label>
+
+              {!editingOrder && accounts.length > 0 && (
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1">
+                  <div className="space-y-1">
+                    <label className="text-xs font-medium">Receive Customer Payment Into</label>
+                    <select
+                      className="w-full h-9 rounded-md border border-input bg-background px-3 text-xs"
+                      value={form.receiveAccountId}
+                      onChange={(e) => setForm({ ...form, receiveAccountId: e.target.value })}
+                    >
+                      {accounts.map((acc) => (
+                        <option key={acc._id} value={acc._id}>
+                          {acc.name} ({acc.category}) — Bal: ৳{Math.round(acc.currentBalance || 0).toLocaleString()}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+                  <div className="space-y-1">
+                    <label className="text-xs font-medium">Pay Supplier & Extra Costs From</label>
+                    <select
+                      className="w-full h-9 rounded-md border border-input bg-background px-3 text-xs"
+                      value={form.payAccountId}
+                      onChange={(e) => setForm({ ...form, payAccountId: e.target.value })}
+                    >
+                      {accounts.map((acc) => (
+                        <option key={acc._id} value={acc._id}>
+                          {acc.name} ({acc.category}) — Bal: ৳{Math.round(acc.currentBalance || 0).toLocaleString()}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+                </div>
+              )}
+
+              <div className="space-y-1">
+                <label className="text-xs font-medium">Order Notes (Optional)</label>
                 <Input
-                  type="number"
-                  value={form.supplierPaid}
-                  onChange={(e) => setForm({ ...form, supplierPaid: Number(e.target.value) })}
+                  placeholder="Logo color, gift box instructions, delivery terms..."
+                  value={form.notes}
+                  onChange={(e) => setForm({ ...form, notes: e.target.value })}
                 />
               </div>
             </div>
 
-            {/* Live P&L Summary Bar */}
-            <div className="rounded-lg bg-muted/40 border border-border p-3 flex flex-wrap justify-between gap-3 text-xs font-semibold">
-              <span>Sales: ৳{previewSales.toLocaleString()}</span>
-              <span>Purchase: ৳{previewPurchase.toLocaleString()}</span>
-              <span>Extra Exp: ৳{previewExtra.toLocaleString()}</span>
-              <span className={previewNetProfit >= 0 ? 'text-primary' : 'text-destructive'}>
-                Est. Net Profit: ৳{previewNetProfit.toLocaleString()}
-              </span>
+            {/* Live Financial Summary Strip */}
+            <div className="grid grid-cols-2 sm:grid-cols-5 gap-2.5 rounded-xl bg-muted/40 border border-border p-3.5">
+              <div>
+                <span className="text-[11px] text-muted-foreground block">Total Sales</span>
+                <span className="text-sm font-bold text-foreground">৳{previewSales.toLocaleString()}</span>
+              </div>
+              <div>
+                <span className="text-[11px] text-muted-foreground block">Total Cost</span>
+                <span className="text-sm font-bold text-foreground">৳{previewTotalCost.toLocaleString()}</span>
+              </div>
+              <div>
+                <span className="text-[11px] text-muted-foreground block">Customer Due (AR)</span>
+                <span className="text-sm font-bold text-foreground">৳{previewCustomerDue.toLocaleString()}</span>
+              </div>
+              <div>
+                <span className="text-[11px] text-muted-foreground block">Supplier Payable (AP)</span>
+                <span className="text-sm font-bold text-foreground">৳{previewSupplierPayable.toLocaleString()}</span>
+              </div>
+              <div className="col-span-2 sm:col-span-1">
+                <span className="text-[11px] text-muted-foreground block">Est. Net Profit</span>
+                <span className={`text-sm font-extrabold ${previewNetProfit >= 0 ? 'text-primary' : 'text-destructive'}`}>
+                  ৳{previewNetProfit.toLocaleString()} ({previewMargin}%)
+                </span>
+              </div>
             </div>
           </div>
 
-          <DialogFooter>
+          <DialogFooter className="px-5 py-3.5 border-t border-border bg-muted/30 shrink-0 flex-row justify-end gap-2">
             <Button variant="outline" onClick={() => setModalOpen(false)}>
               Cancel
             </Button>
             <Button onClick={handleSave} disabled={saving}>
-              {saving && <Loader2 className="h-4 w-4 mr-1 animate-spin" />}
-              Save Order
+              {saving && <Loader2 className="h-4 w-4 mr-1.5 animate-spin" />}
+              {editingOrder ? 'Update Corporate Order' : 'Save Corporate Order'}
             </Button>
           </DialogFooter>
         </DialogContent>
