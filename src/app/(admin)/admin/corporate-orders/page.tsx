@@ -50,6 +50,7 @@ export default function AdminCorporateOrdersPage() {
   const [saving, setSaving] = useState(false);
   const modalFormRef = useRef<HTMLDivElement>(null);
   const saveBtnRef = useRef<HTMLButtonElement>(null);
+  const modalDepsLoadedRef = useRef(false);
   const [accounts, setAccounts] = useState<any[]>([]);
   const [products, setProducts] = useState<any[]>([]);
   const [clientSuggestions, setClientSuggestions] = useState<any[]>([]);
@@ -114,6 +115,12 @@ export default function AdminCorporateOrdersPage() {
         setAccounts(list);
       })
       .catch(() => {});
+  }, []);
+
+  // Lazy-load catalog products & client suggestions only when the Create/Edit modal is opened
+  const ensureModalDeps = () => {
+    if (modalDepsLoadedRef.current) return;
+    modalDepsLoadedRef.current = true;
 
     fetch('/api/products?limit=100')
       .then((r) => (r.ok ? r.json() : { products: [] }))
@@ -124,7 +131,7 @@ export default function AdminCorporateOrdersPage() {
       .then((r) => (r.ok ? r.json() : { data: [] }))
       .then((res) => setClientSuggestions(res.data || []))
       .catch(() => {});
-  }, []);
+  };
 
   const handleClientFieldSuggest = (
     field: 'name' | 'company' | 'phone' | 'email',
@@ -266,6 +273,7 @@ export default function AdminCorporateOrdersPage() {
   }, [statusFilter]);
 
   const openNew = () => {
+    ensureModalDeps();
     setEditingOrder(null);
     const defaultCash = accounts.find((a) => a.code === 'CASH' || a.category === 'Cash');
     setForm({
@@ -281,6 +289,7 @@ export default function AdminCorporateOrdersPage() {
       toast.error('This order is locked because profit has already been distributed.');
       return;
     }
+    ensureModalDeps();
     setEditingOrder(o);
     setForm({
       customerName: o.customerName || '',

@@ -691,7 +691,7 @@ export async function GET(req: NextRequest) {
     sevenDaysStart.setDate(sevenDaysStart.getDate() - 6);
     sevenDaysStart.setHours(0, 0, 0, 0);
 
-    const [allExpensesInRange, corpChartInRange, sevenDaysCorpOrders] = await Promise.all([
+    const [allExpensesInRange, corpChartInRange, sevenDaysCorpOrders, billsChartInRange, sevenDaysClientBills] = await Promise.all([
       Expense.aggregate([
         {
           $match: {
@@ -738,6 +738,37 @@ export async function GET(req: NextRequest) {
           },
         },
       ]).catch(() => []),
+      Bill.aggregate([
+        {
+          $match: {
+            documentType: 'bill',
+            date: { $gte: startDate, $lte: endDate },
+          },
+        },
+        {
+          $group: {
+            _id: { $dateToString: { format: '%Y-%m-%d', date: '$date' } },
+            revenue: { $sum: '$total' },
+            orders: { $sum: 1 },
+          },
+        },
+      ]).catch(() => []),
+      Bill.aggregate([
+        {
+          $match: {
+            documentType: 'bill',
+            date: { $gte: sevenDaysStart },
+          },
+        },
+        {
+          $group: {
+            _id: { $dateToString: { format: '%Y-%m-%d', date: '$date' } },
+            sales: { $sum: '$total' },
+            orders: { $sum: 1 },
+            collected: { $sum: '$cashIn' },
+          },
+        },
+      ]).catch(() => []),
     ]);
 
     const chartDateMap = new Map<string, any>();
@@ -777,6 +808,29 @@ export async function GET(req: NextRequest) {
           profit: gross,
           expense: 0,
           netIncome: gross,
+        });
+      }
+    });
+
+    // 1c. Merge daily personal Client Bill statistics
+    (billsChartInRange as any[]).forEach((b: any) => {
+      const dateKey = b._id;
+      const rev = b.revenue || 0;
+      const existing = chartDateMap.get(dateKey);
+      if (existing) {
+        existing.revenue += rev;
+        existing.orders += b.orders || 0;
+        existing.profit += rev;
+        existing.netIncome = existing.profit - (existing.expense || 0);
+      } else {
+        chartDateMap.set(dateKey, {
+          date: dateKey,
+          revenue: rev,
+          orders: b.orders || 0,
+          cogs: 0,
+          profit: rev,
+          expense: 0,
+          netIncome: rev,
         });
       }
     });
@@ -821,6 +875,14 @@ export async function GET(req: NextRequest) {
       existing.orders += c.orders || 0;
       existing.collected += c.collected || 0;
       last7DaysMap.set(c._id, existing);
+    });
+
+    (sevenDaysClientBills as any[]).forEach((b: any) => {
+      const existing = last7DaysMap.get(b._id) || { sales: 0, orders: 0, collected: 0, expense: 0 };
+      existing.sales += b.sales || 0;
+      existing.orders += b.orders || 0;
+      existing.collected += b.collected || 0;
+      last7DaysMap.set(b._id, existing);
     });
 
     sevenDaysExpenses.forEach((e: any) => {
