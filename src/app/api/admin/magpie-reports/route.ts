@@ -2,6 +2,8 @@ import { NextRequest, NextResponse } from 'next/server';
 import { auth } from '@/auth';
 import dbConnect from '@/lib/db';
 import CorporateOrder from '@/models/CorporateOrder';
+import Bill from '@/models/Bill';
+import SupplierBill from '@/models/SupplierBill';
 import Partner from '@/models/Partner';
 import PartnerTransaction from '@/models/PartnerTransaction';
 import LedgerAccount from '@/models/LedgerAccount';
@@ -29,13 +31,22 @@ export async function GET(request: NextRequest) {
       ? new Date(year, parseInt(monthParam, 10), 0, 23, 59, 59, 999)
       : new Date(year, 11, 31, 23, 59, 59, 999);
 
-  const [orders, expenses, partners, accounts, partnerTxs, loans] = await Promise.all([
+  const [orders, clientBills, supplierBills, expenses, partners, accounts, partnerTxs, loans] = await Promise.all([
     CorporateOrder.find({
       status: { $ne: 'Cancelled' },
       orderDate: { $gte: startDate, $lte: endDate },
     })
       .sort({ orderDate: -1 })
       .lean(),
+    Bill.find({
+      documentType: 'bill',
+      date: { $gte: startDate, $lte: endDate },
+    })
+      .sort({ date: -1 })
+      .lean(),
+    SupplierBill.find({
+      dueAmount: { $gt: 0 },
+    }).lean(),
     Expense.find({
       resellerId: null,
       type: { $ne: 'income' },
@@ -55,14 +66,20 @@ export async function GET(request: NextRequest) {
     (e) => !e.reference || !orderCodeSet.has(e.reference)
   );
 
-  const totalSales = orders.reduce((s, o) => s + (o.totalSales || 0), 0);
+  const corpSales = orders.reduce((s, o) => s + (o.totalSales || 0), 0);
+  const billSales = (clientBills as any[]).reduce((s, b) => s + (Number(b.total) || 0), 0);
+  const totalSales = corpSales + billSales;
   const totalPurchase = orders.reduce((s, o) => s + (o.totalPurchaseCost || 0), 0);
   const totalOrderExtraExpense = orders.reduce((s, o) => s + (o.totalExtraExpenses || 0), 0);
   const totalOperatingExpense = operatingExpenses.reduce((s, e: any) => s + (Number(e.amount) || 0), 0);
   const totalExpense = totalOrderExtraExpense + totalOperatingExpense;
   const netProfit = totalSales - totalPurchase - totalExpense;
-  const totalReceivable = orders.reduce((s, o) => s + (o.customerDue || 0), 0);
-  const totalPayable = orders.reduce((s, o) => s + (o.supplierPayable || 0), 0);
+  const corpReceivable = orders.reduce((s, o) => s + (o.customerDue || 0), 0);
+  const billReceivable = (clientBills as any[]).reduce((s, b) => s + Math.max(0, Number(b.currentBillDue) || 0), 0);
+  const totalReceivable = corpReceivable + billReceivable;
+  const corpPayable = orders.reduce((s, o) => s + (o.supplierPayable || 0), 0);
+  const supplierBillPayable = (supplierBills as any[]).reduce((s, sb) => s + Math.max(0, Number(sb.dueAmount) || 0), 0);
+  const totalPayable = corpPayable + supplierBillPayable;
 
   const totalCashAndBank = accounts.reduce((s, a: any) => s + (Number(a.currentBalance) || 0), 0);
   const totalBusinessLoans = loans.reduce(
@@ -87,6 +104,13 @@ export async function GET(request: NextRequest) {
       monthlyMap[m].sales += o.totalSales || 0;
       monthlyMap[m].purchase += o.totalPurchaseCost || 0;
       monthlyMap[m].expense += o.totalExtraExpenses || 0;
+      monthlyMap[m].orderCount += 1;
+    }
+  }
+  for (const b of clientBills as any[]) {
+    const m = new Date(b.date || b.createdAt).getMonth();
+    if (monthlyMap[m]) {
+      monthlyMap[m].sales += Number(b.total) || 0;
       monthlyMap[m].orderCount += 1;
     }
   }
@@ -142,7 +166,7 @@ export async function GET(request: NextRequest) {
       totalPayable: Number(totalPayable.toFixed(2)),
       totalCashAndBank: Number(totalCashAndBank.toFixed(2)),
       totalBusinessLoans: Number(totalBusinessLoans.toFixed(2)),
-      orderCount: orders.length,
+      orderCount: orders.length + clientBills.length,
     },
     accounts: accounts.map((a: any) => ({
       _id: a._id,
@@ -151,21 +175,38 @@ export async function GET(request: NextRequest) {
       balance: a.currentBalance || 0,
     })),
     partnerSummaries,
-    orderPnL: orders.map((o) => ({
-      _id: o._id,
-      orderCode: o.orderCode,
-      orderDate: o.orderDate,
-      customerName: o.customerName,
-      companyName: o.companyName,
-      status: o.status,
-      totalSales: o.totalSales,
-      totalPurchaseCost: o.totalPurchaseCost,
-      totalExtraExpenses: o.totalExtraExpenses,
-      netProfit: o.netProfit,
-      customerDue: o.customerDue,
-      supplierPayable: o.supplierPayable,
-      isProfitDistributed: o.isProfitDistributed,
-    })),
+    orderPnL: [
+      ...orders.map((o) => ({
+        _id: o._id,
+        orderCode: o.orderCode,
+        orderDate: o.orderDate,
+        customerName: o.customerName,
+        companyName: o.companyName,
+        status: o.status,
+        totalSales: o.totalSales,
+        totalPurchaseCost: o.totalPurchaseCost,
+        totalExtraExpenses: o.totalExtraExpenses,
+        netProfit: o.netProfit,
+        customerDue: o.customerDue,
+        supplierPayable: o.supplierPayable,
+        isProfitDistributed: o.isProfitDistributed,
+      })),
+      ...(clientBills as any[]).map((b) => ({
+        _id: b._id,
+        orderCode: b.invoiceNo,
+        orderDate: b.date || b.createdAt,
+        customerName: b.clientName,
+        companyName: 'Personal / Client Bill',
+        status: b.status === 'Paid' ? 'Completed' : 'Confirmed',
+        totalSales: Number(b.total) || 0,
+        totalPurchaseCost: 0,
+        totalExtraExpenses: 0,
+        netProfit: Number(b.total) || 0,
+        customerDue: Math.max(0, Number(b.currentBillDue) || 0),
+        supplierPayable: 0,
+        isProfitDistributed: Boolean(b.isProfitDistributed),
+      })),
+    ].sort((a, b) => new Date(b.orderDate).getTime() - new Date(a.orderDate).getTime()),
     monthlyBreakdown: monthlyMap,
     partnerPeriodTxCount: partnerTxs.length,
   });

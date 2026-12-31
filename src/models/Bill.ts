@@ -33,6 +33,8 @@ export interface IBill extends Document {
   vatTaxIncluded?: boolean;
   documentType?: 'offer' | 'chalan' | 'bill';
   convertedFrom?: mongoose.Types.ObjectId | string;
+  isProfitDistributed?: boolean;
+  profitDistributionId?: mongoose.Types.ObjectId | null;
   createdAt: Date;
   updatedAt: Date;
 }
@@ -71,6 +73,8 @@ const BillSchema: Schema<IBill> = new Schema(
     vatTaxIncluded: { type: Boolean, default: true },
     documentType: { type: String, enum: ['offer', 'chalan', 'bill'], default: 'bill' },
     convertedFrom: { type: Schema.Types.ObjectId, ref: 'Bill' },
+    isProfitDistributed: { type: Boolean, default: false },
+    profitDistributionId: { type: Schema.Types.ObjectId, ref: 'ProfitDistribution', default: null },
   },
   { timestamps: true }
 );

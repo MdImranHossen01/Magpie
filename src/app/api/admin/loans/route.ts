@@ -115,6 +115,27 @@ export async function POST(req: NextRequest) {
       txDate
     );
 
+    // Sync with Double-Entry Accounting (MAGPIE Business)
+    try {
+      const { postJournalEntry } = await import('@/lib/doubleEntryAccounting');
+      const accCat = String((account as any)?.category || '').toLowerCase();
+      const liquidCode = accCat.includes('bank') ? '1020' : accCat.includes('mfs') || accCat.includes('mobile') ? '1030' : '1010';
+      await postJournalEntry({
+        date: txDate,
+        entryType: 'manual',
+        description: `[${loanId}] Business Loan Received from ${finalLenderName}`,
+        referenceType: 'BusinessLoan',
+        referenceId: String(loan._id),
+        referenceCode: loanId,
+        lines: [
+          { accountCode: liquidCode, debit: principal, credit: 0 },
+          { accountCode: '2200', debit: 0, credit: principal },
+        ],
+      });
+    } catch (journalErr) {
+      console.error('[Loan Journal Sync Error]', journalErr);
+    }
+
     return NextResponse.json({ message: 'Business loan recorded successfully', loan });
   } catch (error: any) {
     console.error('Create Business Loan Error:', error);

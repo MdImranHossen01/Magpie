@@ -144,6 +144,26 @@ export async function PUT(req: NextRequest, { params }: { params: Promise<{ id: 
         } catch (expErr) {
           console.error('Error logging bill payment to Expense collection:', expErr);
         }
+
+        // Sync subsequent payment with Double-Entry Accounting
+        try {
+          const { postJournalEntry } = await import('@/lib/doubleEntryAccounting');
+          const journalAccCode = targetAccountCode === 'BANK' ? '1020' : '1010';
+          await postJournalEntry({
+            date: new Date(),
+            entryType: 'customer_payment',
+            description: `[${bill.invoiceNo}] Client Bill Payment — ${bill.clientName}`,
+            referenceType: 'Bill',
+            referenceId: String(bill._id),
+            referenceCode: bill.invoiceNo,
+            lines: [
+              { accountCode: journalAccCode, debit: paymentReceived, credit: 0 },
+              { accountCode: '1100', debit: 0, credit: paymentReceived },
+            ],
+          });
+        } catch (journalErr) {
+          console.error('Error posting client bill payment journal entry:', journalErr);
+        }
       } catch (err) {
         console.error('Error logging to ledger:', err);
       }

@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { auth } from '@/auth';
 import dbConnect from '@/lib/db';
 import CorporateOrder from '@/models/CorporateOrder';
+import Bill from '@/models/Bill';
 import Expense from '@/models/Expense';
 import ProfitDistribution from '@/models/ProfitDistribution';
 import PartnerTransaction from '@/models/PartnerTransaction';
@@ -26,7 +27,7 @@ export async function GET() {
   }
 
   await dbConnect();
-  const [distributions, undistributedOrders] = await Promise.all([
+  const [distributions, undistributedOrders, undistributedBills] = await Promise.all([
     ProfitDistribution.find().sort({ effectiveDate: -1, createdAt: -1 }).limit(100).lean(),
     CorporateOrder.find({
       isProfitDistributed: false,
@@ -34,12 +35,34 @@ export async function GET() {
     })
       .sort({ orderDate: -1 })
       .lean(),
+    Bill.find({
+      documentType: 'bill',
+      status: 'Paid',
+      isProfitDistributed: { $ne: true },
+    })
+      .sort({ date: -1 })
+      .lean(),
   ]);
+
+  const combinedUndistributed = [
+    ...undistributedOrders,
+    ...(undistributedBills as any[]).map((b) => ({
+      _id: b._id,
+      orderCode: b.invoiceNo,
+      orderDate: b.date || b.createdAt,
+      customerName: b.clientName,
+      companyName: 'Personal / Client Bill',
+      totalSales: Number(b.total) || 0,
+      totalCost: 0,
+      netProfit: Number(b.total) || 0,
+      status: 'Completed',
+    })),
+  ].sort((a: any, b: any) => new Date(b.orderDate).getTime() - new Date(a.orderDate).getTime());
 
   return NextResponse.json({
     success: true,
     distributions,
-    undistributedOrders,
+    undistributedOrders: combinedUndistributed,
   });
 }
 
@@ -71,29 +94,43 @@ export async function POST(request: NextRequest) {
     const effectiveDateMode =
       body.effectiveDateMode || settings?.partnerPolicy?.effectiveDateMode || 'joining_date';
 
-    const orders = await CorporateOrder.find({
-      isProfitDistributed: false,
-      status: { $in: ['Delivered', 'Completed'] },
-      orderDate: { $gte: from, $lte: to },
-    }).lean();
+    const [orders, paidBills] = await Promise.all([
+      CorporateOrder.find({
+        isProfitDistributed: false,
+        status: { $in: ['Delivered', 'Completed'] },
+        orderDate: { $gte: from, $lte: to },
+      }).lean(),
+      Bill.find({
+        documentType: 'bill',
+        status: 'Paid',
+        isProfitDistributed: { $ne: true },
+        date: { $gte: from, $lte: to },
+      }).lean(),
+    ]);
 
-    if (orders.length === 0) {
+    if (orders.length === 0 && paidBills.length === 0) {
       return NextResponse.json(
-        { error: 'No undistributed Delivered/Completed orders found in the selected date range.' },
+        { error: 'No undistributed Delivered/Completed orders or Paid client bills found in the selected date range.' },
         { status: 400 }
       );
     }
 
-    const totalRevenue = orders.reduce((s, o) => s + (o.totalSales || 0), 0);
+    const totalRevenue =
+      orders.reduce((s, o) => s + (o.totalSales || 0), 0) +
+      (paidBills as any[]).reduce((s, b) => s + (Number(b.total) || 0), 0);
     const totalOrderCost = orders.reduce((s, o) => s + (o.totalCost || 0), 0);
 
     let totalOperatingExpense = 0;
     if (includeOperatingExpenses) {
+      const orderCodeSet = new Set(orders.map((o: any) => o.orderCode).filter(Boolean));
       const expenses = await Expense.find({
         resellerId: null,
+        type: { $ne: 'income' },
         date: { $gte: from, $lte: to },
       }).lean();
-      totalOperatingExpense = expenses.reduce((s, e: any) => s + (Number(e.amount) || 0), 0);
+      totalOperatingExpense = expenses
+        .filter((e: any) => !e.reference || !orderCodeSet.has(e.reference))
+        .reduce((s, e: any) => s + (Number(e.amount) || 0), 0);
     }
 
     const netProfitOrLoss = Number((totalRevenue - totalOrderCost - totalOperatingExpense).toFixed(2));
@@ -144,17 +181,30 @@ export async function POST(request: NextRequest) {
     });
 
     if (shouldApproveNow) {
-      // Lock all included corporate orders so historical profit can never be altered
-      await CorporateOrder.updateMany(
-        { _id: { $in: distribution.orderIds } },
-        {
-          $set: {
-            isProfitDistributed: true,
-            profitDistributionId: distribution._id,
-            isLocked: true,
-          },
-        }
-      );
+      // Lock all included corporate orders & client bills so historical profit can never be altered
+      if (orders.length > 0) {
+        await CorporateOrder.updateMany(
+          { _id: { $in: distribution.orderIds } },
+          {
+            $set: {
+              isProfitDistributed: true,
+              profitDistributionId: distribution._id,
+              isLocked: true,
+            },
+          }
+        );
+      }
+      if (paidBills.length > 0) {
+        await Bill.updateMany(
+          { _id: { $in: paidBills.map((b: any) => b._id) } },
+          {
+            $set: {
+              isProfitDistributed: true,
+              profitDistributionId: distribution._id,
+            },
+          }
+        );
+      }
 
       // Post immutable PartnerTransaction for each partner
       for (const alloc of distribution.allocations) {

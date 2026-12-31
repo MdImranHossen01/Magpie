@@ -48,7 +48,6 @@ export default function AdminCorporateOrdersPage() {
   const [modalOpen, setModalOpen] = useState(false);
   const [editingOrder, setEditingOrder] = useState<any>(null);
   const [saving, setSaving] = useState(false);
-  const [printAfterSave, setPrintAfterSave] = useState<'none' | 'invoice' | 'receipt'>('none');
   const modalFormRef = useRef<HTMLDivElement>(null);
   const saveBtnRef = useRef<HTMLButtonElement>(null);
   const [accounts, setAccounts] = useState<any[]>([]);
@@ -386,13 +385,8 @@ export default function AdminCorporateOrdersPage() {
       const data = await res.json();
       if (res.ok && data.success) {
         toast.success(editingOrder ? 'Corporate order updated!' : 'Corporate order created!');
-        const savedOrder = data.order;
         setModalOpen(false);
         fetchOrders();
-        if (savedOrder) {
-          if (printAfterSave === 'invoice') generateCorporateInvoicePdf(savedOrder);
-          else if (printAfterSave === 'receipt') generateMoneyReceiptPdf(savedOrder);
-        }
       } else {
         toast.error(data.error || 'Failed to save order');
       }
@@ -748,16 +742,13 @@ export default function AdminCorporateOrdersPage() {
       {/* Create/Edit Corporate Order Modal — ERP-Grade */}
       <Dialog open={modalOpen} onOpenChange={setModalOpen}>
         <DialogContent className="w-[96vw] max-w-4xl max-h-[92vh] p-0 gap-0 flex flex-col overflow-hidden">
-          <DialogHeader className="px-5 py-4 border-b border-border bg-muted/30 shrink-0">
+          <DialogHeader className="px-5 py-3.5 border-b border-border bg-muted/30 shrink-0">
             <DialogTitle className="flex items-center gap-2 text-lg">
               <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-primary/10 text-primary">
                 <Briefcase className="h-4 w-4" />
               </span>
               <span>{editingOrder ? `Edit Corporate Order — ${editingOrder.orderCode}` : 'New Corporate Order'}</span>
             </DialogTitle>
-            <DialogDescription className="text-xs">
-              Auto-syncs with Ledger (AR/AP), Accounts (Cash/Bank/MFS), Income & Expense, and Dashboard reports.
-            </DialogDescription>
           </DialogHeader>
 
           <div
@@ -1286,37 +1277,19 @@ export default function AdminCorporateOrdersPage() {
                   </div>
                 </div>
 
-                {/* Accounts Link & Notes */}
-                <div className="rounded-xl border border-border bg-card p-4 space-y-3">
+                {/* Order Notes */}
+                <div className="rounded-xl border border-border bg-card p-4 space-y-2.5">
                   <div className="flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-primary">
-                    <Wallet className="h-3.5 w-3.5" />
-                    <span>Accounts & Order Notes</span>
+                    <FileText className="h-3.5 w-3.5" />
+                    <span>Order Notes (Optional)</span>
                   </div>
-                  {!editingOrder && accounts.length > 0 && (
-                    <div className="space-y-1">
-                      <label className="text-xs font-medium">Receive Payment Into</label>
-                      <select
-                        className="w-full h-9 rounded-md border border-input bg-background px-2.5 text-xs"
-                        value={form.receiveAccountId}
-                        onChange={(e) => setForm({ ...form, receiveAccountId: e.target.value })}
-                      >
-                        {accounts.map((acc) => (
-                          <option key={acc._id} value={acc._id}>
-                            {acc.name} ({acc.category}) — ৳{Math.round(acc.currentBalance || 0).toLocaleString()}
-                          </option>
-                        ))}
-                      </select>
-                    </div>
-                  )}
-                  <div className="space-y-1">
-                    <label className="text-xs font-medium">Order Notes (Optional)</label>
-                    <Input
-                      className="h-9 text-xs"
-                      placeholder="Logo color, gift box instructions, delivery terms..."
-                      value={form.notes}
-                      onChange={(e) => setForm({ ...form, notes: e.target.value })}
-                    />
-                  </div>
+                  <textarea
+                    rows={4}
+                    className="w-full min-h-[110px] resize-y rounded-md border border-input bg-background px-3 py-2 text-xs text-foreground placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                    placeholder="Logo color, gift box instructions, delivery terms..."
+                    value={form.notes}
+                    onChange={(e) => setForm({ ...form, notes: e.target.value })}
+                  />
                 </div>
               </div>
 
@@ -1350,7 +1323,7 @@ export default function AdminCorporateOrdersPage() {
                     <span className="font-semibold text-foreground">৳{previewSales.toLocaleString()}</span>
                   </div>
                   <div className="flex items-center justify-between">
-                    <span className="text-muted-foreground">Total Cost (Buy + Extra):</span>
+                    <span className="text-muted-foreground">Costs:</span>
                     <span className="font-medium text-foreground">৳{previewTotalCost.toLocaleString()}</span>
                   </div>
                   <div className="flex items-center justify-between">
@@ -1361,42 +1334,42 @@ export default function AdminCorporateOrdersPage() {
                   </div>
                 </div>
 
-                <div className="border-t border-border pt-2.5 space-y-3">
-                  {/* Previous Due Inline Box */}
-                  <div className="flex items-center justify-between gap-3">
-                    <label className="text-xs font-medium text-muted-foreground shrink-0">Previous Due:</label>
+                <div className="border-t border-border pt-2.5 space-y-2.5">
+                  {/* Previous Due Inline Box — Professional Red Highlight */}
+                  <div className="flex items-center justify-between gap-3 rounded-lg bg-destructive/5 border border-destructive/20 px-2.5 py-2">
+                    <label className="text-xs font-bold text-destructive shrink-0">Previous Due:</label>
                     <div className="relative w-36">
-                      <span className="absolute left-2.5 top-1/2 -translate-y-1/2 text-xs font-semibold text-muted-foreground">
+                      <span className="absolute left-2.5 top-1/2 -translate-y-1/2 text-xs font-bold text-destructive/80">
                         ৳
                       </span>
                       <Input
                         type="number"
                         min={0}
                         placeholder="0"
-                        className="h-9 pl-7 pr-2.5 text-right text-xs font-semibold bg-background"
+                        className="h-8 pl-7 pr-2.5 text-right text-xs font-bold bg-background border-destructive/30 text-destructive placeholder:text-destructive/40 focus-visible:ring-destructive/30"
                         value={form.previousDue}
                         onChange={(e) => setForm({ ...form, previousDue: parseNumInput(e.target.value) })}
                       />
                     </div>
                   </div>
 
-                  <div className="flex items-center justify-between">
-                    <span className="text-sm font-bold text-primary">Grand Total:</span>
-                    <span className="text-base font-extrabold text-primary">৳{previewGrandTotal.toLocaleString()}</span>
+                  <div className="flex items-center justify-between px-1">
+                    <span className="text-sm font-bold text-foreground">Grand Total:</span>
+                    <span className="text-base font-extrabold text-foreground">৳{previewGrandTotal.toLocaleString()}</span>
                   </div>
 
-                  {/* Cash-in (Customer Paid / Advance) Inline Box */}
-                  <div className="flex items-center justify-between gap-3">
-                    <label className="text-xs font-bold text-primary shrink-0">Cash-in:</label>
+                  {/* Cash-in (Customer Paid / Advance) Inline Box — Professional Green Highlight */}
+                  <div className="flex items-center justify-between gap-3 rounded-lg bg-[var(--chart-3)]/10 border border-[var(--chart-3)]/30 px-2.5 py-2">
+                    <label className="text-xs font-bold text-[var(--chart-3)] shrink-0">Cash-in:</label>
                     <div className="relative w-36">
-                      <span className="absolute left-2.5 top-1/2 -translate-y-1/2 text-xs font-semibold text-muted-foreground">
+                      <span className="absolute left-2.5 top-1/2 -translate-y-1/2 text-xs font-bold text-[var(--chart-3)]/80">
                         ৳
                       </span>
                       <Input
                         type="number"
                         min={0}
                         placeholder="0"
-                        className="h-9 pl-7 pr-2.5 text-right text-xs font-bold bg-background"
+                        className="h-8 pl-7 pr-2.5 text-right text-xs font-bold bg-background border-[var(--chart-3)]/35 text-[var(--chart-3)] placeholder:text-[var(--chart-3)]/40 focus-visible:ring-[var(--chart-3)]/30"
                         value={form.customerPaid}
                         onChange={(e) => {
                           const paid = parseNumInput(e.target.value);
@@ -1409,6 +1382,26 @@ export default function AdminCorporateOrdersPage() {
                       />
                     </div>
                   </div>
+
+                  {/* Receive Payment Into Account Selector */}
+                  {!editingOrder && accounts.length > 0 && (
+                    <div className="space-y-1">
+                      <label className="text-[11px] font-medium text-muted-foreground flex items-center gap-1">
+                        <Wallet className="h-3 w-3 text-primary" /> Receive Payment Into
+                      </label>
+                      <select
+                        className="w-full h-9 rounded-md border border-input bg-background px-2.5 text-xs"
+                        value={form.receiveAccountId}
+                        onChange={(e) => setForm({ ...form, receiveAccountId: e.target.value })}
+                      >
+                        {accounts.map((acc) => (
+                          <option key={acc._id} value={acc._id}>
+                            {acc.name} ({acc.category}) — ৳{Math.round(acc.currentBalance || 0).toLocaleString()}
+                          </option>
+                        ))}
+                      </select>
+                    </div>
+                  )}
 
                   <div className="flex items-center justify-between border-t border-border pt-2.5">
                     <span className="text-sm font-bold text-destructive">Remaining Due:</span>
@@ -1426,50 +1419,14 @@ export default function AdminCorporateOrdersPage() {
             </div>
           </div>
 
-          <DialogFooter className="px-5 py-3.5 border-t border-border bg-muted/30 shrink-0 flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
-            {/* Print-on-Save Selector (Reference Style) */}
-            <div className="flex flex-wrap items-center gap-3 text-xs text-foreground">
-              <label className="inline-flex items-center gap-1.5 cursor-pointer select-none">
-                <input
-                  type="radio"
-                  name="corp-print-mode"
-                  className="accent-primary h-3.5 w-3.5"
-                  checked={printAfterSave === 'none'}
-                  onChange={() => setPrintAfterSave('none')}
-                />
-                <span>None</span>
-              </label>
-              <label className="inline-flex items-center gap-1.5 cursor-pointer select-none">
-                <input
-                  type="radio"
-                  name="corp-print-mode"
-                  className="accent-primary h-3.5 w-3.5"
-                  checked={printAfterSave === 'invoice'}
-                  onChange={() => setPrintAfterSave('invoice')}
-                />
-                <span>Print Invoice PDF</span>
-              </label>
-              <label className="inline-flex items-center gap-1.5 cursor-pointer select-none">
-                <input
-                  type="radio"
-                  name="corp-print-mode"
-                  className="accent-primary h-3.5 w-3.5"
-                  checked={printAfterSave === 'receipt'}
-                  onChange={() => setPrintAfterSave('receipt')}
-                />
-                <span>Print Money Receipt</span>
-              </label>
-            </div>
-
-            <div className="flex items-center justify-end gap-2">
-              <Button variant="outline" onClick={() => setModalOpen(false)}>
-                Cancel
-              </Button>
-              <Button ref={saveBtnRef} onClick={handleSave} disabled={saving}>
-                {saving && <Loader2 className="h-4 w-4 mr-1.5 animate-spin" />}
-                {editingOrder ? 'Update Corporate Order' : 'Save Corporate Order'}
-              </Button>
-            </div>
+          <DialogFooter className="px-5 py-3.5 border-t border-border bg-muted/30 shrink-0 flex-row justify-end gap-2">
+            <Button variant="outline" onClick={() => setModalOpen(false)}>
+              Cancel
+            </Button>
+            <Button ref={saveBtnRef} onClick={handleSave} disabled={saving}>
+              {saving && <Loader2 className="h-4 w-4 mr-1.5 animate-spin" />}
+              {editingOrder ? 'Update Corporate Order' : 'Save Corporate Order'}
+            </Button>
           </DialogFooter>
         </DialogContent>
       </Dialog>

@@ -193,6 +193,40 @@ export async function POST(req: NextRequest) {
     dbSession.endSession();
     dbSession = null;
 
+    // Sync with Double-Entry Accounting (MAGPIE Business)
+    try {
+      const { postJournalEntry } = await import('@/lib/doubleEntryAccounting');
+      const accCat = String((account as any)?.category || '').toLowerCase();
+      const liquidCode = accCat.includes('bank') ? '1020' : accCat.includes('mfs') || accCat.includes('mobile') ? '1030' : '1010';
+      if (type === 'expense') {
+        await postJournalEntry({
+          date: txDate,
+          entryType: 'expense',
+          description: `Operating Expense: ${title} (${category})`,
+          referenceType: 'Expense',
+          referenceId: String((expense as any)._id),
+          lines: [
+            { accountCode: '5100', debit: numAmount, credit: 0 },
+            { accountCode: liquidCode, debit: 0, credit: numAmount },
+          ],
+        });
+      } else {
+        await postJournalEntry({
+          date: txDate,
+          entryType: 'manual',
+          description: `Other Income: ${title} (${category})`,
+          referenceType: 'Expense',
+          referenceId: String((expense as any)._id),
+          lines: [
+            { accountCode: liquidCode, debit: numAmount, credit: 0 },
+            { accountCode: '4020', debit: 0, credit: numAmount },
+          ],
+        });
+      }
+    } catch (journalErr) {
+      console.error('[Expense/Income Journal Sync Error]', journalErr);
+    }
+
     return NextResponse.json(expense, { status: 201 });
   } catch (error: any) {
     if (dbSession) {

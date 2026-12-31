@@ -181,6 +181,42 @@ export async function POST(req: NextRequest) {
       console.error('[SupplierBill Sync Error]', syncErr);
     }
 
+    // Sync to Double-Entry Accounting (MAGPIE Business)
+    try {
+      const { postJournalEntry } = await import('@/lib/doubleEntryAccounting');
+      if (calculatedTotal > 0) {
+        await postJournalEntry({
+          date: finalBillDate,
+          entryType: 'order_cost',
+          description: `[${billNo}] Supplier Purchase Bill — ${supplierDoc.name}`,
+          referenceType: 'SupplierBill',
+          referenceId: String(newBill._id),
+          referenceCode: billNo,
+          lines: [
+            { accountCode: '5010', debit: calculatedTotal, credit: 0 },
+            { accountCode: '2010', debit: 0, credit: calculatedTotal },
+          ],
+        });
+      }
+      if (finalPaid > 0) {
+        const payAccCode = paymentMethod === 'Bank' ? '1020' : paymentMethod === 'MFS' ? '1030' : '1010';
+        await postJournalEntry({
+          date: finalBillDate,
+          entryType: 'supplier_payment',
+          description: `[${billNo}] Supplier Payment — ${supplierDoc.name}`,
+          referenceType: 'SupplierBill',
+          referenceId: String(newBill._id),
+          referenceCode: billNo,
+          lines: [
+            { accountCode: '2010', debit: finalPaid, credit: 0 },
+            { accountCode: payAccCode, debit: 0, credit: finalPaid },
+          ],
+        });
+      }
+    } catch (journalErr) {
+      console.error('[SupplierBill Journal Error]', journalErr);
+    }
+
     return NextResponse.json(populated, { status: 201 });
   } catch (error: any) {
     console.error('Error creating supplier bill:', error);

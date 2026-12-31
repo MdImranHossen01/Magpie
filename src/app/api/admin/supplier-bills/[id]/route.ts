@@ -172,6 +172,29 @@ export async function PUT(
       console.error('[SupplierBill Sync Error]', syncErr);
     }
 
+    // Sync subsequent supplier payment to Double-Entry Accounting
+    if (paymentDifference > 0) {
+      try {
+        const { postJournalEntry } = await import('@/lib/doubleEntryAccounting');
+        const m = paymentMethod || existingBill.paymentMethod || 'Cash';
+        const payAccCode = m === 'Bank' ? '1020' : m === 'MFS' ? '1030' : '1010';
+        await postJournalEntry({
+          date: date ? new Date(date) : new Date(),
+          entryType: 'supplier_payment',
+          description: `[${existingBill.billNo}] Supplier Payment`,
+          referenceType: 'SupplierBill',
+          referenceId: String(existingBill._id),
+          referenceCode: existingBill.billNo,
+          lines: [
+            { accountCode: '2010', debit: paymentDifference, credit: 0 },
+            { accountCode: payAccCode, debit: 0, credit: paymentDifference },
+          ],
+        });
+      } catch (journalErr) {
+        console.error('[SupplierBill Payment Journal Error]', journalErr);
+      }
+    }
+
     return NextResponse.json(updated);
   } catch (error: any) {
     console.error('Error updating supplier bill:', error);

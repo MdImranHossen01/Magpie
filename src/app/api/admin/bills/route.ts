@@ -179,6 +179,42 @@ export async function POST(req: NextRequest) {
             console.error('Error logging bill upfront payment to Expense collection:', expErr);
           }
         }
+
+        // Sync with Double-Entry Accounting (MAGPIE Business)
+        try {
+          const { postJournalEntry } = await import('@/lib/doubleEntryAccounting');
+          const billDate = newBill.date || new Date();
+          if (total > 0) {
+            await postJournalEntry({
+              date: billDate,
+              entryType: 'order_sale',
+              description: `[${invoiceNo}] Personal Client Bill — ${clientName}`,
+              referenceType: 'Bill',
+              referenceId: String(newBill._id),
+              referenceCode: invoiceNo,
+              lines: [
+                { accountCode: '1100', debit: total, credit: 0 },
+                { accountCode: '4010', debit: 0, credit: total },
+              ],
+            });
+          }
+          if (cashIn > 0) {
+            await postJournalEntry({
+              date: billDate,
+              entryType: 'customer_payment',
+              description: `[${invoiceNo}] Client Bill Payment — ${clientName}`,
+              referenceType: 'Bill',
+              referenceId: String(newBill._id),
+              referenceCode: invoiceNo,
+              lines: [
+                { accountCode: '1010', debit: cashIn, credit: 0 },
+                { accountCode: '1100', debit: 0, credit: cashIn },
+              ],
+            });
+          }
+        } catch (journalErr) {
+          console.error('Error posting client bill journal entry:', journalErr);
+        }
       } catch (err) {
         console.error('Error logging to ledger:', err);
       }

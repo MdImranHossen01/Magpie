@@ -167,6 +167,27 @@ export async function POST(req: NextRequest) {
       console.error('Ledger recalculation warning:', recErr);
     }
 
+    // Sync repayment with Double-Entry Accounting (MAGPIE Business)
+    try {
+      const { postJournalEntry } = await import('@/lib/doubleEntryAccounting');
+      const accCat = String((paymentAccount as any)?.category || '').toLowerCase();
+      const liquidCode = accCat.includes('bank') ? '1020' : accCat.includes('mfs') || accCat.includes('mobile') ? '1030' : '1010';
+      await postJournalEntry({
+        date: txDate,
+        entryType: 'manual',
+        description: `[${loan.loanId}] Business Loan Repayment to ${loan.lenderName}`,
+        referenceType: 'BusinessLoan',
+        referenceId: String(loan._id),
+        referenceCode: loan.loanId,
+        lines: [
+          { accountCode: '2200', debit: numAmount, credit: 0 },
+          { accountCode: liquidCode, debit: 0, credit: numAmount },
+        ],
+      });
+    } catch (journalErr) {
+      console.error('[Loan Repayment Journal Sync Error]', journalErr);
+    }
+
     return NextResponse.json({
       message: `Repayment of ৳${numAmount.toLocaleString()} recorded successfully for ${loan.loanId}.`,
       loan,
