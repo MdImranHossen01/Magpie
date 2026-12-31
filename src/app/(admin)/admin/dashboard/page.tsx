@@ -23,6 +23,7 @@ import {
   CardTitle,
   CardDescription,
 } from '@/components/ui/card';
+import { MagpieBusinessDashboardSection } from '@/components/admin/MagpieBusinessDashboardSection';
 import {
   DollarSign,
   Users,
@@ -1141,6 +1142,9 @@ export default function AdminDashboard() {
           </div>
         </div>
       </div>
+
+      {/* 5b. MAGPIE BUSINESS INTELLIGENCE (Corporate Orders, Partners, Quotations, Accounting Charts) */}
+      <MagpieBusinessDashboardSection data={data?.magpieBusiness} />
 
       {/* 6. ORIGINAL UNTOUCHED PERFORMANCE TRENDS CHART RESTORED FULL-WIDTH */}
       <Card className="shadow-xs rounded-2xl border overflow-hidden">

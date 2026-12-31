@@ -5,6 +5,7 @@ import { getCachedSettings, getCachedCategories, getCachedBrands } from '@/lib/d
 import { ScrollToTop } from '@/components/layout/ScrollToTop';
 import { MobileBottomNavbar } from '@/components/layout/MobileBottomNavbar';
 import { StorefrontLiveChatWidget } from '@/components/chat/StorefrontLiveChatWidget';
+import SubscriptionBlocker from '../components/SubscriptionBlocker';
 
 export default async function PublicLayout({ children }: { children: React.ReactNode }) {
   let settings = null;
@@ -23,6 +24,10 @@ export default async function PublicLayout({ children }: { children: React.React
     console.error('Failed to fetch settings/categories/brands:', error);
   }
 
+  const sub = settings?.saasSubscription;
+  const isExpired = sub
+    ? sub.status !== 'Active' || (sub.expiryDate && new Date(sub.expiryDate).getTime() < Date.now())
+    : false;
   const storeName = settings?.brandName || process.env.NEXT_PUBLIC_STORE_NAME || 'Store';
   const marqueeText = settings?.marqueeText !== undefined
     ? settings.marqueeText
@@ -35,6 +40,7 @@ export default async function PublicLayout({ children }: { children: React.React
 
   return (
     <>
+      {isExpired && <SubscriptionBlocker brandName={storeName} />}
       <Marquee marqueeText={marqueeText} />
       <Navbar style={ui.navbar} initialCategories={initialCategories} initialBrands={initialBrands} />
       <main className="flex-1">{children}</main>

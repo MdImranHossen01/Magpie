@@ -164,6 +164,7 @@ export async function POST(req: NextRequest) {
       'aiConfig',
       'searchConsoleMeta',
       'saasSubscription',
+      'vercelUsageConfig',
       'superAdminNote'
     ];
 

@@ -2,6 +2,7 @@
 
 import { useState, useEffect } from 'react';
 import Image from 'next/image';
+import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { toast } from 'sonner';
 import { 
@@ -17,7 +18,9 @@ import {
   Settings2,
   Code,
   X,
-  Database
+  Database,
+  CreditCard,
+  Activity
 } from 'lucide-react';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
@@ -181,7 +184,7 @@ export default function SuperConfigPage() {
 
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
         {/* Brand Identity */}
-        <Card className="lg:col-span-3 border-none shadow-2xl bg-white/80 backdrop-blur-xl overflow-hidden">
+        <Card className="lg:col-span-2 border-none shadow-2xl bg-card/80 backdrop-blur-xl overflow-hidden">
           <CardHeader className="bg-gradient-to-r from-orange-500 to-red-600 text-white p-5 md:p-8">
             <div className="flex items-center gap-3">
               <div className="p-2 bg-white/20 rounded-lg shrink-0">
@@ -238,6 +241,147 @@ export default function SuperConfigPage() {
                     ))}
                   </SelectContent>
                 </Select>
+              </div>
+            </div>
+          </CardContent>
+        </Card>
+
+        {/* SaaS Subscription & Cloud Usage Control */}
+        <Card className="lg:col-span-1 border-2 border-destructive/20 shadow-none overflow-hidden rounded-3xl bg-card/80 backdrop-blur-sm">
+          <CardHeader className="bg-destructive/5 border-b border-border">
+            <CardTitle className="flex items-center gap-2 text-destructive">
+              <CreditCard className="h-5 w-5" /> Subscription Control
+            </CardTitle>
+          </CardHeader>
+          <CardContent className="p-6 space-y-6">
+            <div className="space-y-2">
+              <Label htmlFor="sub-expiry" className="font-bold text-xs text-muted-foreground">Expiry Date &amp; Time</Label>
+              <input
+                id="sub-expiry"
+                type="datetime-local"
+                value={(() => {
+                  if (!settings?.saasSubscription?.expiryDate) return '';
+                  const date = new Date(settings.saasSubscription.expiryDate);
+                  const year = date.getFullYear();
+                  const month = String(date.getMonth() + 1).padStart(2, '0');
+                  const day = String(date.getDate()).padStart(2, '0');
+                  const hours = String(date.getHours()).padStart(2, '0');
+                  const minutes = String(date.getMinutes()).padStart(2, '0');
+                  return `${year}-${month}-${day}T${hours}:${minutes}`;
+                })()}
+                onChange={(e) => {
+                  if (!e.target.value) return;
+                  const localDate = new Date(e.target.value);
+                  setSettings({
+                    ...(settings ?? {}),
+                    saasSubscription: {
+                      ...(settings?.saasSubscription || {}),
+                      expiryDate: localDate.toISOString(),
+                    },
+                  });
+                }}
+                className="w-full h-12 rounded-xl border-2 border-input bg-background px-4 text-sm text-foreground focus:border-primary outline-none transition-all"
+              />
+              <p className="text-[10px] text-muted-foreground italic">Set when the store&apos;s access will automatically expire.</p>
+            </div>
+
+            <div className="space-y-2">
+              <Label className="font-bold text-xs text-muted-foreground">Access Status</Label>
+              <Select
+                value={settings?.saasSubscription?.status || 'Active'}
+                onValueChange={(v) =>
+                  setSettings({
+                    ...(settings ?? {}),
+                    saasSubscription: {
+                      ...(settings?.saasSubscription || {}),
+                      status: v,
+                    },
+                  })
+                }
+              >
+                <SelectTrigger className="h-12 rounded-xl border-2 border-input bg-background focus:border-primary transition-all">
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent className="rounded-xl">
+                  <SelectItem value="Active">Active (Live)</SelectItem>
+                  <SelectItem value="Expired">Expired (Blocked)</SelectItem>
+                  <SelectItem value="Suspended">Suspended (Manual Block)</SelectItem>
+                </SelectContent>
+              </Select>
+            </div>
+
+            {/* Cloud Usage Visibility Toggle for Store Admin */}
+            <div className="pt-4 border-t border-border space-y-4">
+              <div className="flex items-center justify-between gap-3">
+                <div className="space-y-0.5">
+                  <Label htmlFor="vercel-usage-toggle" className="text-xs font-bold text-foreground flex items-center gap-1.5 cursor-pointer">
+                    <Activity className="h-3.5 w-3.5 text-primary" />
+                    Show Cloud Usage to Admin
+                  </Label>
+                  <p className="text-[11px] text-muted-foreground leading-snug">
+                    When ON, the &quot;Cloud Usage&quot; page appears under System Settings for store admins.
+                  </p>
+                </div>
+                <button
+                  id="vercel-usage-toggle"
+                  type="button"
+                  role="switch"
+                  aria-checked={Boolean(settings?.vercelUsageConfig?.showToAdmin)}
+                  onClick={() =>
+                    setSettings({
+                      ...(settings ?? {}),
+                      vercelUsageConfig: {
+                        ...(settings?.vercelUsageConfig || {}),
+                        showToAdmin: !settings?.vercelUsageConfig?.showToAdmin,
+                        monthlyLimitUsd: settings?.vercelUsageConfig?.monthlyLimitUsd ?? 4,
+                      },
+                    })
+                  }
+                  className={`relative inline-flex h-6 w-11 shrink-0 cursor-pointer items-center rounded-full border-2 border-transparent transition-colors focus:outline-none ${
+                    settings?.vercelUsageConfig?.showToAdmin ? 'bg-primary' : 'bg-muted-foreground/30'
+                  }`}
+                >
+                  <span
+                    className={`pointer-events-none inline-block h-4 w-4 transform rounded-full bg-background shadow-md transition-transform ${
+                      settings?.vercelUsageConfig?.showToAdmin ? 'translate-x-5' : 'translate-x-0.5'
+                    }`}
+                  />
+                </button>
+              </div>
+
+              <div className="space-y-1.5">
+                <Label htmlFor="vercel-monthly-limit" className="font-bold text-xs text-muted-foreground">
+                  Monthly Usage Limit (USD)
+                </Label>
+                <input
+                  id="vercel-monthly-limit"
+                  type="number"
+                  min={1}
+                  step={0.5}
+                  value={settings?.vercelUsageConfig?.monthlyLimitUsd ?? 4}
+                  onChange={(e) => {
+                    const val = parseFloat(e.target.value);
+                    setSettings({
+                      ...(settings ?? {}),
+                      vercelUsageConfig: {
+                        ...(settings?.vercelUsageConfig || {}),
+                        monthlyLimitUsd: Number.isFinite(val) && val > 0 ? val : 4,
+                      },
+                    });
+                  }}
+                  className="w-full h-10 rounded-xl border border-input bg-background px-3 text-sm text-foreground focus:border-primary outline-none transition-all"
+                />
+                <div className="flex items-center justify-between">
+                  <p className="text-[10px] text-muted-foreground">
+                    Progress bar &amp; limit percentage scale against this amount.
+                  </p>
+                  <Link
+                    href="/admin/cloud-usage"
+                    className="text-[11px] font-semibold text-primary hover:underline shrink-0 ml-2"
+                  >
+                    Open Page →
+                  </Link>
+                </div>
               </div>
             </div>
           </CardContent>

@@ -27,6 +27,10 @@ interface SettingsContextType {
     splashScreen?: string;
     authPage?: string;
   };
+  vercelUsageConfig?: {
+    showToAdmin?: boolean;
+    monthlyLimitUsd?: number;
+  };
   aiConfig?: {
     geminiApiKey?: string;
     openRouterApiKey?: string;

@@ -117,6 +117,12 @@ export interface IGlobalSettings extends Document {
     expiryDate: Date;
     status: 'Active' | 'Expired' | 'Suspended';
   };
+  vercelUsageConfig?: {
+    showToAdmin?: boolean;
+    monthlyLimitUsd?: number;
+    cachedSnapshot?: any;
+    cachedAt?: Date;
+  };
   messagingConfig?: {
     enabled?: boolean;
     websiteLiveChat?: boolean;
@@ -229,6 +235,12 @@ const GlobalSettingsSchema: Schema<IGlobalSettings> = new Schema(
     saasSubscription: {
       expiryDate: { type: Date, index: true },
       status: { type: String, enum: ['Active', 'Expired', 'Suspended'], default: 'Active' },
+    },
+    vercelUsageConfig: {
+      showToAdmin: { type: Boolean, default: false },
+      monthlyLimitUsd: { type: Number, default: 4 },
+      cachedSnapshot: { type: Schema.Types.Mixed },
+      cachedAt: { type: Date },
     },
     messagingConfig: {
       type: Object,

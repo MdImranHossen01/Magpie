@@ -9,6 +9,11 @@ import LedgerAccount from '@/models/LedgerAccount';
 import Bill from '@/models/Bill';
 import SupplierBill from '@/models/SupplierBill';
 import CorporateOrder from '@/models/CorporateOrder';
+import Quotation from '@/models/Quotation';
+import Partner from '@/models/Partner';
+import PartnerTransaction from '@/models/PartnerTransaction';
+import ProfitDistribution from '@/models/ProfitDistribution';
+import PortfolioItem from '@/models/PortfolioItem';
 import Subscriber from '@/models/Subscriber';
 import BusinessLoan from '@/models/BusinessLoan';
 import { syncPayablesToLedger } from '@/lib/ledgerHelper';
@@ -102,7 +107,15 @@ export async function GET(req: NextRequest) {
       resellerProductsCount,
       pendingApprovalProductsCount,
       corporateRevenueStats,
-      prevCorporateRevenueStats
+      prevCorporateRevenueStats,
+      allCorpOrdersSummary,
+      corpOrdersByStatus,
+      corpMonthlyTrendRaw,
+      quotationStatusCounts,
+      partnersList,
+      pendingPartnerTxCount,
+      profitDistStats,
+      portfolioCount
     ] = await Promise.all([
       // 1. Revenue, COGS, Delivery charge stats (Current Period)
       Order.aggregate([
@@ -468,7 +481,84 @@ export async function GET(req: NextRequest) {
             salesCount: { $sum: 1 },
           },
         },
-      ]).catch(() => [])
+      ]).catch(() => []),
+
+      // 19. MAGPIE Business Overview — All-time Corporate Orders Summary
+      CorporateOrder.aggregate([
+        { $match: { status: { $ne: 'Cancelled' } } },
+        {
+          $group: {
+            _id: null,
+            totalOrders: { $sum: 1 },
+            totalSales: { $sum: '$totalSales' },
+            totalCost: { $sum: '$totalCost' },
+            netProfit: { $sum: '$netProfit' },
+            customerDue: { $sum: '$customerDue' },
+            supplierPayable: { $sum: '$supplierPayable' },
+          },
+        },
+      ]).catch(() => []),
+
+      // 20. Corporate Orders by Status (for Pipeline Bar Chart)
+      CorporateOrder.aggregate([
+        {
+          $group: {
+            _id: '$status',
+            count: { $sum: 1 },
+            sales: { $sum: '$totalSales' },
+          },
+        },
+      ]).catch(() => []),
+
+      // 21. Corporate Orders 6-Month Trend (for Composed Bar + Spike Area Chart)
+      CorporateOrder.aggregate([
+        {
+          $match: {
+            status: { $ne: 'Cancelled' },
+            orderDate: {
+              $gte: new Date(new Date().getFullYear(), new Date().getMonth() - 5, 1),
+            },
+          },
+        },
+        {
+          $group: {
+            _id: { $dateToString: { format: '%Y-%m', date: '$orderDate' } },
+            sales: { $sum: '$totalSales' },
+            cost: { $sum: '$totalCost' },
+            profit: { $sum: '$netProfit' },
+            orders: { $sum: 1 },
+          },
+        },
+        { $sort: { _id: 1 } },
+      ]).catch(() => []),
+
+      // 22. Customer Quotations (RFQ) breakdown
+      Quotation.aggregate([
+        { $group: { _id: '$status', count: { $sum: 1 } } },
+      ]).catch(() => []),
+
+      // 23. Dynamic Partners summary & equity shares
+      Partner.find({})
+        .select('name partnerCode status profitSharePercent capitalBalance totalProfitEarned totalProfitPaid loanBalance')
+        .lean()
+        .catch(() => []),
+
+      // 24. Pending Partner Ledger Approvals
+      PartnerTransaction.countDocuments({ approvalStatus: 'pending' }).catch(() => 0),
+
+      // 25. Profit Distribution summary
+      ProfitDistribution.aggregate([
+        {
+          $group: {
+            _id: '$approvalStatus',
+            count: { $sum: 1 },
+            totalNet: { $sum: '$netProfitOrLoss' },
+          },
+        },
+      ]).catch(() => []),
+
+      // 26. Portfolio Items count
+      PortfolioItem.countDocuments({}).catch(() => 0)
     ]);
 
     // Process Current Revenue Stats (E-commerce Orders + Corporate Orders)
@@ -735,7 +825,94 @@ export async function GET(req: NextRequest) {
       lowStockProducts,
       chartData: completeChartData,
       last7DaysStats: last7DaysList,
-      topSellers: await getTopSellers(startDate, endDate)
+      topSellers: await getTopSellers(startDate, endDate),
+      magpieBusiness: (() => {
+        const corpSum = (allCorpOrdersSummary as any[])?.[0] || {};
+        const trendMap = new Map<string, any>();
+        for (const row of (corpMonthlyTrendRaw as any[]) || []) {
+          trendMap.set(row._id, row);
+        }
+        const monthlyTrend = [];
+        for (let i = 5; i >= 0; i--) {
+          const d = new Date(new Date().getFullYear(), new Date().getMonth() - i, 1);
+          const key = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`;
+          const label = d.toLocaleString('en-US', { month: 'short' });
+          const r = trendMap.get(key);
+          monthlyTrend.push({
+            month: label,
+            sales: Math.round(r?.sales || 0),
+            cost: Math.round(r?.cost || 0),
+            profit: Math.round(r?.profit || 0),
+            orders: r?.orders || 0,
+          });
+        }
+
+        const qMap: Record<string, number> = {};
+        let qTotal = 0;
+        for (const row of (quotationStatusCounts as any[]) || []) {
+          qMap[row._id || 'Pending'] = row.count || 0;
+          qTotal += row.count || 0;
+        }
+
+        const partners = (partnersList as any[]) || [];
+        const activePartners = partners.filter((p) => p.status === 'active');
+        const totalCapital = partners.reduce((s, p) => s + (p.capitalBalance || 0), 0);
+        const totalProfitEarned = partners.reduce((s, p) => s + (p.totalProfitEarned || 0), 0);
+        const totalProfitPaid = partners.reduce((s, p) => s + (p.totalProfitPaid || 0), 0);
+        const totalDueProfit = Math.max(0, totalProfitEarned - totalProfitPaid);
+        const totalLoanBalance = partners.reduce((s, p) => s + (p.loanBalance || 0), 0);
+
+        const distMap: Record<string, { count: number; totalNet: number }> = {};
+        for (const row of (profitDistStats as any[]) || []) {
+          distMap[row._id || 'pending'] = { count: row.count || 0, totalNet: row.totalNet || 0 };
+        }
+
+        return {
+          corporate: {
+            totalOrders: corpSum.totalOrders || 0,
+            totalSales: Math.round(corpSum.totalSales || 0),
+            totalCost: Math.round(corpSum.totalCost || 0),
+            netProfit: Math.round(corpSum.netProfit || 0),
+            customerDue: Math.round(corpSum.customerDue || 0),
+            supplierPayable: Math.round(corpSum.supplierPayable || 0),
+            byStatus: ((corpOrdersByStatus as any[]) || []).map((r) => ({
+              status: r._id || 'Confirmed',
+              count: r.count || 0,
+              sales: Math.round(r.sales || 0),
+            })),
+            monthlyTrend,
+          },
+          quotations: {
+            total: qTotal,
+            pending: (qMap['Pending'] || 0) + (qMap['New'] || 0),
+            quoted: qMap['Quoted'] || 0,
+            converted: qMap['Converted'] || 0,
+          },
+          partners: {
+            activeCount: activePartners.length,
+            totalCount: partners.length,
+            totalCapital: Math.round(totalCapital),
+            totalProfitEarned: Math.round(totalProfitEarned),
+            totalProfitPaid: Math.round(totalProfitPaid),
+            totalDueProfit: Math.round(totalDueProfit),
+            totalLoanBalance: Math.round(totalLoanBalance),
+            shares: partners.map((p) => ({
+              name: p.name,
+              capital: Math.round(p.capitalBalance || 0),
+              profitShare: p.profitSharePercent || 0,
+            })),
+          },
+          approvals: {
+            pendingPartnerTx: Number(pendingPartnerTxCount || 0),
+            pendingDistributions: distMap['pending']?.count || 0,
+          },
+          distributions: {
+            totalDistributed: Math.round(distMap['approved']?.totalNet || 0),
+            count: distMap['approved']?.count || 0,
+          },
+          portfolioCount: Number(portfolioCount || 0),
+        };
+      })()
     });
   } catch (error) {
     console.error('Dashboard Stats Error:', error);
