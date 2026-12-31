@@ -681,7 +681,14 @@ export default function DoubleEntryAccountingPage() {
                             setJournalForm({ ...journalForm, lines: next });
                           }}
                         >
-                          <SelectTrigger><SelectValue placeholder="Select COA account" /></SelectTrigger>
+                          <SelectTrigger>
+                            <SelectValue placeholder="Select COA account">
+                              {(() => {
+                                const sel = accounts.find((a) => a._id === line.accountId);
+                                return sel ? `${sel.code} — ${sel.name}` : undefined;
+                              })()}
+                            </SelectValue>
+                          </SelectTrigger>
                           <SelectContent>
                             {accounts.map((a) => (
                               <SelectItem key={a._id} value={a._id}>
@@ -907,7 +914,14 @@ export default function DoubleEntryAccountingPage() {
               </div>
               <div className="flex flex-wrap items-center gap-2">
                 <Select value={glAccountId} onValueChange={(v) => setGlAccountId(v || '')}>
-                  <SelectTrigger className="w-full sm:w-72"><SelectValue placeholder="Choose account" /></SelectTrigger>
+                  <SelectTrigger className="w-full sm:w-72">
+                    <SelectValue placeholder="Choose account">
+                      {(() => {
+                        const sel = accounts.find((a) => a._id === glAccountId);
+                        return sel ? `${sel.code} — ${sel.name}` : undefined;
+                      })()}
+                    </SelectValue>
+                  </SelectTrigger>
                   <SelectContent>
                     {accounts.map((a) => (
                       <SelectItem key={a._id} value={a._id}>
@@ -1245,7 +1259,14 @@ export default function DoubleEntryAccountingPage() {
                     value={recForm.accountId}
                     onValueChange={(v) => setRecForm({ ...recForm, accountId: v || '' })}
                   >
-                    <SelectTrigger><SelectValue placeholder="Select account" /></SelectTrigger>
+                    <SelectTrigger className="w-full">
+                      <SelectValue placeholder="Select account">
+                        {(() => {
+                          const sel = accounts.find((a) => a._id === recForm.accountId);
+                          return sel ? `${sel.code} — ${sel.name} (${fmt(sel.currentBalance)})` : undefined;
+                        })()}
+                      </SelectValue>
+                    </SelectTrigger>
                     <SelectContent>
                       {accounts
                         .filter((a) => ['bank', 'cash', 'mfs'].includes(a.subType))
