@@ -195,14 +195,40 @@ const HORIZONTAL_SHOWCASE_CSS = `
     max-height: 360px;
     width: 100%;
   }
+  .hs-pin-section {
+    height: auto;
+    overflow-x: auto;
+    overflow-y: hidden;
+    -webkit-overflow-scrolling: touch;
+    scroll-snap-type: x mandatory;
+    touch-action: pan-x pan-y;
+    scrollbar-width: none;
+  }
+  .hs-pin-section::-webkit-scrollbar {
+    display: none;
+  }
+  .hs-pin-wrap {
+    height: auto;
+    padding: 2rem 1.25rem;
+    gap: 1rem;
+    align-items: stretch;
+  }
+  .hs-pin-slide {
+    scroll-snap-align: center;
+  }
   .hs-pin-img {
-    height: 62vh;
-    min-width: 78vw;
+    height: 54vh;
+    max-height: 420px;
+    min-width: 80vw;
     max-width: 82vw;
   }
   .hs-pin-statement {
-    min-width: 80vw;
-    max-width: 80vw;
+    min-width: 82vw;
+    max-width: 82vw;
+    padding-right: 0.5rem;
+    scroll-snap-align: center;
+    display: flex;
+    align-items: center;
   }
 }
 
@@ -325,7 +351,7 @@ export function HorizontalShowcaseSection({
     const pinWrap = pinWrapRef.current;
     if (!pinSection || !pinWrap) return;
 
-    let ctx: any;
+    let mm: any;
     let cancelled = false;
     let refreshTimer: ReturnType<typeof setTimeout> | undefined;
 
@@ -339,7 +365,10 @@ export function HorizontalShowcaseSection({
         const ScrollTrigger = stMod.default || stMod.ScrollTrigger;
         gsap.registerPlugin(ScrollTrigger);
 
-        ctx = gsap.context(() => {
+        mm = gsap.matchMedia();
+        // Desktop (>= 768px): pinned vertical-wheel -> horizontal scroll
+        // Mobile (< 768px): native horizontal touch swipe / left-right drag
+        mm.add('(min-width: 768px)', () => {
           const getScrollDistance = () => {
             const wrap = pinWrapRef.current;
             if (!wrap) return 0;
@@ -372,7 +401,7 @@ export function HorizontalShowcaseSection({
     return () => {
       cancelled = true;
       if (refreshTimer) clearTimeout(refreshTimer);
-      ctx?.revert?.();
+      mm?.revert?.();
     };
   }, [config.enabled, config.galleryImages, config.pinStatement, portfolioItems]);
 
@@ -577,7 +606,7 @@ export function HorizontalShowcaseSection({
             <div ref={pinWrapRef} className="hs-pin-wrap">
               <h2 className="hs-pin-statement">{config.pinStatement}</h2>
               {displaySlides.map((slide, idx) => (
-                <div key={`${slide.image}-${idx}`} className="relative shrink-0 group">
+                <div key={`${slide.image}-${idx}`} className="hs-pin-slide relative shrink-0 group">
                   {isAdmin && (
                     <div className="absolute top-3 right-3 z-30">
                       <DropdownMenu>
@@ -655,7 +684,7 @@ export function HorizontalShowcaseSection({
                       className="hs-pin-img transition-transform duration-500 group-hover:scale-[1.03]"
                       loading="lazy"
                     />
-                    <div className="pointer-events-none absolute inset-x-0 bottom-0 bg-gradient-to-t from-foreground/90 via-foreground/45 to-transparent p-5 md:p-6 flex items-end justify-between gap-3">
+                    <div className="pointer-events-none absolute inset-x-0 bottom-0 bg-gradient-to-t from-foreground/90 via-foreground/45 to-transparent p-5 md:p-6">
                       <div className="min-w-0">
                         {slide.category && (
                           <span className="inline-block text-[10px] font-semibold uppercase tracking-[0.2em] text-background/80 mb-1">
@@ -671,10 +700,6 @@ export function HorizontalShowcaseSection({
                           </p>
                         )}
                       </div>
-                      <span className="shrink-0 inline-flex items-center gap-1 rounded-full bg-primary text-primary-foreground px-3 py-1.5 text-xs font-semibold shadow-sm group-hover:translate-x-0.5 transition-transform">
-                        Portfolio
-                        <ArrowUpRight className="size-3.5" />
-                      </span>
                     </div>
                   </Link>
                 </div>
